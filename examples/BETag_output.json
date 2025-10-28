@@ -1,0 +1,27 @@
+{
+  "Level3": ["Representation Learning", "Conditional Generation"],
+  "Level2": {
+    "Problem": ["Sparse Tag Distribution", "Unbalanced User Behavior"],
+    "Method": ["Behavior-conditioned Finetuning", "Low-rank Parameter Adaptation"],
+    "Relations": [
+      {
+        "source": "Unbalanced User Behavior",
+        "target": "Sparse Tag Distribution",
+        "relation": "causes"
+      },
+      {
+        "source": "Behavior-conditioned Finetuning",
+        "target": "Sparse Tag Distribution",
+        "relation": "mitigates"
+      },
+      {
+        "source": "Low-rank Parameter Adaptation",
+        "target": "Behavior-conditioned Finetuning",
+        "relation": "enables"
+      }
+    ]
+  },
+  "Level1": ["LoRA", "Multi-beam Generation", "Weighted Aggregation"]
+}
+
+

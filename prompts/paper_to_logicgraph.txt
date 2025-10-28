@@ -1,0 +1,31 @@
+You are a research reasoning analyzer.
+
+Given the following research paper text, deconstruct it into a 
+three-level Hierarchical Logic Graph (HLG) that reveals the core 
+problem–method–theory structure.
+
+Output in valid JSON with the schema:
+
+{
+  "Level3": [ list of abstract theoretical concepts ],
+  "Level2": {
+    "Problem": [ list of mid-level problem concepts ],
+    "Method": [ list of mid-level solution concepts ],
+    "Relations": [
+      {"source": "", "target": "", "relation": "causes/mitigates/enables/correlates/conflicts/is-part-of"}
+    ]
+  },
+  "Level1": [ list of concrete techniques, equations, or algorithms ]
+}
+
+Rules:
+- Keep all node labels short (≤4 words).
+- Use clear, human-readable concept names.
+- Avoid direct text from the paper; rewrite as conceptual terms.
+- Relation verbs must come from the following set:
+  ["causes", "mitigates", "enables", "correlates", "conflicts", "is-part-of"].
+- Ensure logical consistency (Problems should be mitigated by Methods).
+
+Return only the JSON output.
+
+
