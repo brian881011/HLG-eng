@@ -16,7 +16,12 @@ load_dotenv()
 
 
 class LLMParser:
-    """Parser that uses LLM to extract hierarchical logic graphs from research papers."""
+    """
+    Parser that uses LLM to extract hierarchical logic graphs from research papers.
+    
+    The prompt template is loaded from: prompts/paper_to_logicgraph.txt
+    Modify that file to customize how the LLM analyzes papers.
+    """
     
     def __init__(self, api_key: Optional[str] = None, model: str = "anthropic/claude-3.5-sonnet"):
         """
@@ -40,41 +45,31 @@ class LLMParser:
         self.prompt_template = self._load_prompt_template()
     
     def _load_prompt_template(self) -> str:
-        """Load the prompt template from file."""
+        """
+        Load the prompt template from file.
+        
+        The prompt is stored in prompts/paper_to_logicgraph.txt
+        Modify that file to customize the LLM's behavior.
+        
+        Returns:
+            Prompt template as string
+            
+        Raises:
+            FileNotFoundError: If prompt file is not found
+        """
+        prompt_path = "prompts/paper_to_logicgraph.txt"
         try:
-            with open("prompts/paper_to_logicgraph.txt", "r", encoding="utf-8") as f:
-                return f.read()
+            with open(prompt_path, "r", encoding="utf-8") as f:
+                template = f.read()
+                if not template.strip():
+                    raise ValueError(f"Prompt file {prompt_path} is empty")
+                return template
         except FileNotFoundError:
-            # Fallback to embedded template
-            return """You are a research reasoning analyzer.
-
-Given the following research paper text, deconstruct it into a 
-three-level Hierarchical Logic Graph (HLG) that reveals the core 
-problem–method–theory structure.
-
-Output in valid JSON with the schema:
-
-{
-  "Level3": [ list of abstract theoretical concepts ],
-  "Level2": {
-    "Problem": [ list of mid-level problem concepts ],
-    "Method": [ list of mid-level solution concepts ],
-    "Relations": [
-      {"source": "", "target": "", "relation": "causes/mitigates/enables/correlates/conflicts/is-part-of"}
-    ]
-  },
-  "Level1": [ list of concrete techniques, equations, or algorithms ]
-}
-
-Rules:
-- Keep all node labels short (≤4 words).
-- Use clear, human-readable concept names.
-- Avoid direct text from the paper; rewrite as conceptual terms.
-- Relation verbs must come from the following set:
-  ["causes", "mitigates", "enables", "correlates", "conflicts", "is-part-of"].
-- Ensure logical consistency (Problems should be mitigated by Methods).
-
-Return only the JSON output."""
+            raise FileNotFoundError(
+                f"Prompt template not found at '{prompt_path}'. "
+                f"Please ensure the file exists. "
+                f"This file contains the instructions for the LLM to parse research papers."
+            )
     
     def parse_paper(self, paper_text: str, max_chars: int = 15000) -> Dict:
         """
@@ -101,8 +96,9 @@ Return only the JSON output."""
                 messages=[
                     {"role": "user", "content": full_prompt}
                 ],
-                temperature=0.3,
-                max_tokens=2000
+                temperature=0.0,
+                max_tokens=2000,
+                seed=42  # For deterministic generation
             )
             
             # Extract the response
