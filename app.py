@@ -103,14 +103,27 @@ def main():
         st.markdown("""
         This tool uses LLMs to extract and visualize the logical structure of research papers.
         
+        **Smart Extraction:**
+        - 🎯 Prioritizes key sections (Abstract, Methods, Conclusions)
+        - 🚫 Skips low-value content (References, Acknowledgments)
+        - ⚡ Optimizes content for LLM analysis
+        
         **Three Levels:**
         - 🔵 **Level 3**: Abstract theoretical concepts
         - 🔴 **Level 2**: Problems (pink) & Methods (green)
         - ⚫ **Level 1**: Concrete techniques
         
-        **Relations:**
-        - causes, mitigates, enables
-        - correlates, conflicts, is-part-of
+        **Enhanced Relations (12 types):**
+        
+        *Problem Flow:* causes, motivates
+        
+        *Solution:* mitigates, improves, extends, conflicts
+        
+        *Structure:* is-part-of, implements
+        
+        *Dependencies:* requires, enables
+        
+        *Validation:* validates, supports
         """)
         
         st.markdown("---")
@@ -160,17 +173,21 @@ def main():
             
             with col1:
                 if st.button("🔍 Extract Text from PDF"):
-                    with st.spinner("Extracting text from PDF..."):
+                    with st.spinner("Extracting text from PDF (section-aware)..."):
                         try:
-                            # Extract text
+                            # Extract text with section-aware prioritization
                             pdf_bytes = uploaded_file.read()
-                            text = extract_text_from_pdf_bytes(pdf_bytes)
+                            text = extract_text_from_pdf_bytes(
+                                pdf_bytes,
+                                section_aware=True,
+                                max_chars=st.session_state.max_chars
+                            )
                             st.session_state.extracted_text = text
                             
                             # Reset to beginning for metadata extraction
                             uploaded_file.seek(0)
                             
-                            st.success(f"✅ Extracted {len(text)} characters")
+                            st.success(f"✅ Extracted {len(text)} characters (priority sections)")
                             
                             # Show preview
                             with st.expander("📖 Text Preview (first 1000 characters)"):

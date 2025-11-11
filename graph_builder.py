@@ -21,6 +21,31 @@ class GraphBuilder:
             "Level2_Method": "#50C878",  # Green - methods/solutions
             "Level1": "#9B9B9B"  # Gray - concrete techniques
         }
+        
+        # Edge styling based on relation type (12-edge research-optimized set)
+        self.edge_styles = {
+            # Problem flow - Red tones
+            "causes": {"color": "#E74C3C", "width": 2, "dashes": False},
+            "motivates": {"color": "#E67E22", "width": 2, "dashes": False},
+            
+            # Solution flow - Green/Blue tones
+            "mitigates": {"color": "#27AE60", "width": 3, "dashes": False},  # Thicker - important
+            "improves": {"color": "#3498DB", "width": 2, "dashes": False},
+            "extends": {"color": "#5DADE2", "width": 2, "dashes": True},
+            "conflicts": {"color": "#C0392B", "width": 2, "dashes": True},
+            
+            # Structure - Gray tones
+            "is-part-of": {"color": "#7F8C8D", "width": 2, "dashes": True},
+            "implements": {"color": "#95A5A6", "width": 2, "dashes": True},
+            
+            # Dependencies - Purple tones
+            "requires": {"color": "#8E44AD", "width": 2, "dashes": False},
+            "enables": {"color": "#9B59B6", "width": 1.5, "dashes": True},
+            
+            # Validation - Gold/Yellow tones
+            "validates": {"color": "#F39C12", "width": 2.5, "dashes": False},
+            "supports": {"color": "#F1C40F", "width": 1.5, "dashes": False},
+        }
     
     def build_graph(self, hlg: Dict) -> nx.DiGraph:
         """
@@ -82,12 +107,22 @@ class GraphBuilder:
             rel_type = relation.get("relation", "relates-to")
             
             if source and target:
+                # Get styling for this relation type
+                style = self.edge_styles.get(rel_type, {
+                    "color": "#666666",
+                    "width": 2,
+                    "dashes": False
+                })
+                
                 self.G.add_edge(
                     source,
                     target,
                     label=rel_type,
-                    title=rel_type,
-                    arrows="to"
+                    title=f"{rel_type}: {source} → {target}",
+                    arrows="to",
+                    color=style["color"],
+                    width=style["width"],
+                    dashes=style["dashes"]
                 )
         
         # Add implicit connections between levels
@@ -206,13 +241,15 @@ class GraphBuilder:
                 size=attrs.get("size", 20)
             )
         
-        # Add edges with attributes
+        # Add edges with attributes (including color and width)
         for source, target, attrs in self.G.edges(data=True):
             net.add_edge(
                 source,
                 target,
                 label=attrs.get("label", ""),
                 title=attrs.get("title", ""),
+                color=attrs.get("color", "#666666"),
+                width=attrs.get("width", 2),
                 dashes=attrs.get("dashes", False)
             )
         
@@ -286,16 +323,23 @@ class GraphBuilder:
 
 
 if __name__ == "__main__":
-    # Test with example data
+    # Test with example data showcasing new edge types
     example_hlg = {
         "Level3": ["Representation Learning", "Conditional Generation"],
         "Level2": {
             "Problem": ["Sparse Tag Distribution", "Unbalanced User Behavior"],
             "Method": ["Behavior-conditioned Finetuning", "Low-rank Parameter Adaptation"],
             "Relations": [
+                # Problem flow
                 {"source": "Unbalanced User Behavior", "target": "Sparse Tag Distribution", "relation": "causes"},
+                {"source": "Sparse Tag Distribution", "target": "Behavior-conditioned Finetuning", "relation": "motivates"},
+                
+                # Solution flow
                 {"source": "Behavior-conditioned Finetuning", "target": "Sparse Tag Distribution", "relation": "mitigates"},
-                {"source": "Low-rank Parameter Adaptation", "target": "Behavior-conditioned Finetuning", "relation": "enables"}
+                {"source": "Low-rank Parameter Adaptation", "target": "Behavior-conditioned Finetuning", "relation": "improves"},
+                
+                # Dependencies
+                {"source": "Behavior-conditioned Finetuning", "target": "Low-rank Parameter Adaptation", "relation": "requires"}
             ]
         },
         "Level1": ["LoRA", "Multi-beam Generation", "Weighted Aggregation"]

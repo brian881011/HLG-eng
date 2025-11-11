@@ -12,7 +12,7 @@ Output in valid JSON with the schema:
     "Problem": [ list of mid-level problem concepts ],
     "Method": [ list of mid-level solution concepts ],
     "Relations": [
-      {"source": "", "target": "", "relation": "causes/mitigates/enables/correlates/conflicts/is-part-of"}
+      {"source": "", "target": "", "relation": "<relation_type>"}
     ]
   },
   "Level1": [ list of concrete techniques, equations, or algorithms ]
@@ -22,9 +22,40 @@ Rules:
 - Keep all node labels short (≤4 words).
 - Use clear, human-readable concept names.
 - Avoid direct text from the paper; rewrite as conceptual terms.
-- Relation verbs must come from the following set:
-  ["causes", "mitigates", "enables", "correlates", "conflicts", "is-part-of"].
+- Create meaningful relations between concepts across all three levels.
 - Ensure logical consistency (Problems should be mitigated by Methods).
+
+RELATION TYPES (choose the most specific):
+
+Problem Flow:
+  "causes"      - Problem A leads to or creates Problem B
+  "motivates"   - Problem drives the development of a Method
+
+Solution Flow:
+  "mitigates"   - Method solves or reduces a Problem
+  "improves"    - Method A enhances Method B (incremental advance)
+  "extends"     - Method A builds upon or generalizes Method B
+  "conflicts"   - Methods are mutually exclusive or contradictory
+
+Structure:
+  "is-part-of"  - Component belongs to a larger system/concept
+  "implements"  - Concrete technique realizes an abstract method
+
+Dependencies:
+  "requires"    - Hard prerequisite (must have)
+  "enables"     - Soft prerequisite (makes possible)
+
+Evidence/Validation:
+  "validates"   - Experimental results confirm method/hypothesis
+  "supports"    - Evidence or theory provides backing
+
+Guidelines for choosing relations:
+- Use "motivates" (not "causes") for Problem → Method
+- Use "validates" for experimental confirmation
+- Use "improves"/"extends" for incremental research
+- Use "supports" for theoretical/empirical evidence
+- Avoid overusing "enables" - prefer more specific types
+- Use "requires" for hard dependencies, "enables" for soft
 
 Return only the JSON output.
 

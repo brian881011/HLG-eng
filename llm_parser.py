@@ -71,19 +71,20 @@ class LLMParser:
                 f"This file contains the instructions for the LLM to parse research papers."
             )
     
-    def parse_paper(self, paper_text: str, max_chars: int = 15000) -> Dict:
+    def parse_paper(self, paper_text: str, max_chars: Optional[int] = None) -> Dict:
         """
         Parse a research paper and extract hierarchical logic graph.
         
         Args:
-            paper_text: Raw text from the research paper
-            max_chars: Maximum characters to send to LLM (to avoid token limits)
+            paper_text: Raw text from the research paper (ideally from section-aware extraction)
+            max_chars: Optional max characters to send to LLM (for safety, though pdf_extractor
+                      should handle this). If None, no additional truncation is applied.
             
         Returns:
             Dictionary containing the hierarchical logic graph
         """
-        # Truncate if too long
-        if len(paper_text) > max_chars:
+        # Optional additional truncation (mainly for safety/backward compatibility)
+        if max_chars and len(paper_text) > max_chars:
             paper_text = paper_text[:max_chars] + "\n\n[...truncated...]"
         
         # Construct the full prompt
@@ -152,6 +153,20 @@ class LLMParser:
         Raises:
             ValueError if structure is invalid
         """
+        # Valid relation types (12-edge research-optimized set)
+        valid_relations = {
+            # Problem flow
+            "causes", "motivates",
+            # Solution flow
+            "mitigates", "improves", "extends", "conflicts",
+            # Structure
+            "is-part-of", "implements",
+            # Dependencies
+            "requires", "enables",
+            # Evidence/Validation
+            "validates", "supports"
+        }
+        
         required_keys = ["Level3", "Level2", "Level1"]
         for key in required_keys:
             if key not in hlg:
@@ -174,10 +189,17 @@ class LLMParser:
         if not isinstance(hlg["Level2"]["Relations"], list):
             raise ValueError("Level2 Relations must be a list")
         
-        # Validate relation structure
-        for relation in hlg["Level2"]["Relations"]:
+        # Validate relation structure and types
+        for i, relation in enumerate(hlg["Level2"]["Relations"]):
             if not all(k in relation for k in ["source", "target", "relation"]):
-                raise ValueError("Each relation must have source, target, and relation fields")
+                raise ValueError(f"Relation {i}: must have source, target, and relation fields")
+            
+            rel_type = relation.get("relation", "")
+            if rel_type not in valid_relations:
+                raise ValueError(
+                    f"Relation {i}: invalid relation type '{rel_type}'. "
+                    f"Must be one of: {', '.join(sorted(valid_relations))}"
+                )
 
 
 if __name__ == "__main__":
