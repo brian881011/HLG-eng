@@ -100,11 +100,13 @@ class GraphBuilder:
                 size=20
             )
         
-        # Add relations from Level 2
+        # Add relations from Level 2 (all relations now come from LLM)
         for relation in level2.get("Relations", []):
             source = relation.get("source")
             target = relation.get("target")
             rel_type = relation.get("relation", "relates-to")
+            confidence = relation.get("confidence", "N/A")
+            explanation = relation.get("explanation", "")
             
             if source and target:
                 # Get styling for this relation type
@@ -114,64 +116,27 @@ class GraphBuilder:
                     "dashes": False
                 })
                 
+                # Include confidence in the edge title
+                title_text = f"{rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                
                 self.G.add_edge(
                     source,
                     target,
                     label=rel_type,
-                    title=f"{rel_type}: {source} → {target}",
+                    title=title_text,
                     arrows="to",
                     color=style["color"],
                     width=style["width"],
                     dashes=style["dashes"]
                 )
         
-        # Add implicit connections between levels
-        self._add_level_connections(hlg)
+        # NO automatic edge creation - all edges come from LLM now
         
         return self.G
     
-    def _add_level_connections(self, hlg: Dict):
-        """
-        Add implicit connections between different levels.
-        This creates a more complete graph by connecting levels.
-        """
-        level3 = hlg.get("Level3", [])
-        level2_problems = hlg.get("Level2", {}).get("Problem", [])
-        level2_methods = hlg.get("Level2", {}).get("Method", [])
-        level1 = hlg.get("Level1", [])
-        
-        # Connect Level 3 to Level 2 (methods typically enable theories)
-        for method in level2_methods:
-            if level3 and self.G.has_node(method):
-                # Connect to first Level 3 concept (could be made smarter)
-                for concept in level3[:2]:  # Connect to first 2 concepts
-                    if self.G.has_node(concept):
-                        self.G.add_edge(
-                            method,
-                            concept,
-                            label="enables",
-                            title="enables",
-                            arrows="to",
-                            dashes=True
-                        )
-        
-        # Connect Level 1 to Level 2 methods (techniques implement methods)
-        for technique in level1:
-            if level2_methods and self.G.has_node(technique):
-                for method in level2_methods[:2]:  # Connect to first 2 methods
-                    if self.G.has_node(method):
-                        self.G.add_edge(
-                            technique,
-                            method,
-                            label="is-part-of",
-                            title="is-part-of",
-                            arrows="to",
-                            dashes=True
-                        )
-    
     def to_pyvis(self, height: str = "600px", width: str = "100%") -> Network:
         """
-        Convert NetworkX graph to PyVis interactive visualization.
+        Convert NetworkX graph to PyVis interactive visualization with hierarchical layout.
         
         Args:
             height: Height of the visualization
@@ -189,29 +154,34 @@ class GraphBuilder:
             font_color="black"
         )
         
-        # Configure physics for better layout
+        # Configure hierarchical layout (no bouncy physics!)
         net.set_options("""
         {
-          "physics": {
-            "enabled": true,
-            "barnesHut": {
-              "gravitationalConstant": -8000,
-              "centralGravity": 0.3,
-              "springLength": 200,
-              "springConstant": 0.04,
-              "damping": 0.09
-            },
-            "stabilization": {
+          "layout": {
+            "hierarchical": {
               "enabled": true,
-              "iterations": 200
+              "direction": "UD",
+              "sortMethod": "directed",
+              "nodeSpacing": 200,
+              "levelSeparation": 250,
+              "treeSpacing": 250,
+              "blockShifting": true,
+              "edgeMinimization": true,
+              "parentCentralization": true
             }
+          },
+          "physics": {
+            "enabled": false
           },
           "nodes": {
             "font": {
-              "size": 16
+              "size": 16,
+              "face": "Arial"
             },
             "borderWidth": 2,
-            "borderWidthSelected": 4
+            "borderWidthSelected": 4,
+            "shape": "box",
+            "margin": 10
           },
           "edges": {
             "font": {
@@ -225,20 +195,37 @@ class GraphBuilder:
               }
             },
             "smooth": {
-              "type": "continuous"
+              "enabled": true,
+              "type": "cubicBezier",
+              "roundness": 0.5
             }
+          },
+          "interaction": {
+            "dragNodes": true,
+            "dragView": true,
+            "zoomView": true
           }
         }
         """)
         
-        # Add nodes with attributes
+        # Add nodes with attributes and hierarchical level
         for node, attrs in self.G.nodes(data=True):
+            # Assign hierarchical level for proper positioning
+            level_map = {
+                "Level3": 0,  # Top level
+                "Level2_Problem": 1,  # Second level
+                "Level2_Method": 1,  # Second level
+                "Level1": 2  # Bottom level
+            }
+            node_level = level_map.get(attrs.get("level", "Level1"), 1)
+            
             net.add_node(
                 node,
                 label=node,
                 color=attrs.get("color", "#97C2FC"),
                 title=attrs.get("title", node),
-                size=attrs.get("size", 20)
+                size=attrs.get("size", 20),
+                level=node_level  # Explicit level for hierarchical layout
             )
         
         # Add edges with attributes (including color and width)

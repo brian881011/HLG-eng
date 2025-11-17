@@ -101,7 +101,13 @@ def main():
     with st.sidebar:
         st.header("📊 About")
         st.markdown("""
-        This tool uses LLMs to extract and visualize the logical structure of research papers.
+        This tool uses LLMs with a **two-pass approach** to extract and visualize the logical structure of research papers.
+        
+        **Two-Pass Analysis:**
+        - 📝 **Pass 1**: Extract all concepts (nodes) from paper
+        - 🔗 **Pass 2**: Find ALL relations **grounded in paper text**
+        - ✅ Every edge is evidence-based (no inferred/automatic connections)
+        - 🎯 Confidence scores reflect paper evidence, not general knowledge
         
         **Smart Extraction:**
         - 🎯 Prioritizes key sections (Abstract, Methods, Conclusions)
@@ -113,7 +119,7 @@ def main():
         - 🔴 **Level 2**: Problems (pink) & Methods (green)
         - ⚫ **Level 1**: Concrete techniques
         
-        **Enhanced Relations (12 types):**
+        **Relation Types:**
         
         *Problem Flow:* causes, motivates
         
@@ -124,6 +130,8 @@ def main():
         *Dependencies:* requires, enables
         
         *Validation:* validates, supports
+        
+        *...or any other type the LLM deems appropriate!*
         """)
         
         st.markdown("---")
@@ -235,6 +243,45 @@ def main():
                         
                         st.success("✅ Analysis complete!")
                         
+                        # Display token usage (two-pass breakdown)
+                        if "_token_usage" in hlg_data:
+                            usage = hlg_data["_token_usage"]
+                            
+                            st.markdown("### 🔢 Token Usage (Two-Pass Analysis)")
+                            
+                            # Total tokens
+                            col_t1, col_t2, col_t3 = st.columns(3)
+                            col_t1.metric("📝 Total Prompt Tokens", f"{usage['prompt_tokens']:,}")
+                            col_t2.metric("💬 Total Completion Tokens", f"{usage['completion_tokens']:,}")
+                            col_t3.metric("🔢 Total Tokens", f"{usage['total_tokens']:,}")
+                            
+                            # Pass breakdown
+                            with st.expander("📊 Pass-by-Pass Breakdown"):
+                                col_p1, col_p2 = st.columns(2)
+                                
+                                with col_p1:
+                                    st.markdown("**Pass 1: Node Extraction**")
+                                    st.write(f"Prompt: {usage.get('pass1_prompt_tokens', 0):,}")
+                                    st.write(f"Completion: {usage.get('pass1_completion_tokens', 0):,}")
+                                    st.write(f"Subtotal: {usage.get('pass1_prompt_tokens', 0) + usage.get('pass1_completion_tokens', 0):,}")
+                                
+                                with col_p2:
+                                    st.markdown("**Pass 2: Relation Finding**")
+                                    st.write(f"Prompt: {usage.get('pass2_prompt_tokens', 0):,}")
+                                    st.write(f"Completion: {usage.get('pass2_completion_tokens', 0):,}")
+                                    st.write(f"Subtotal: {usage.get('pass2_prompt_tokens', 0) + usage.get('pass2_completion_tokens', 0):,}")
+                        
+                        # Display overall confidence
+                        if "overall_confidence" in hlg_data:
+                            st.markdown(f"""
+                            <div class="info-box">
+                            <strong>🎯 Overall Analysis Confidence: {hlg_data['overall_confidence']}/10</strong><br>
+                            {hlg_data.get('overall_explanation', 'N/A')}
+                            </div>
+                            """, unsafe_allow_html=True)
+                        
+                        st.markdown("---")
+                        
                         # Display results
                         st.subheader("📊 Extracted Logic Graph")
                         
@@ -259,12 +306,36 @@ def main():
                             for item in hlg_data.get("Level1", []):
                                 st.markdown(f"- {item}")
                         
-                        # Relations
+                        # Relations with confidence scores
                         st.subheader("🔗 Relations")
                         relations = hlg_data.get("Level2", {}).get("Relations", [])
                         if relations:
-                            for rel in relations:
-                                st.markdown(f"**{rel.get('source')}** *{rel.get('relation')}* **{rel.get('target')}**")
+                            for i, rel in enumerate(relations, 1):
+                                confidence = rel.get('confidence', 'N/A')
+                                explanation = rel.get('explanation', '')
+                                
+                                # Color code confidence
+                                if isinstance(confidence, (int, float)):
+                                    if confidence >= 8:
+                                        confidence_color = "#50C878"  # Green
+                                    elif confidence >= 6:
+                                        confidence_color = "#FFD700"  # Yellow
+                                    elif confidence >= 4:
+                                        confidence_color = "#FFA500"  # Orange
+                                    else:
+                                        confidence_color = "#E85D75"  # Red
+                                    confidence_badge = f'<span style="background-color: {confidence_color}; color: white; padding: 2px 8px; border-radius: 4px; font-weight: bold;">{confidence}/10</span>'
+                                else:
+                                    confidence_badge = f'<span style="background-color: #999; color: white; padding: 2px 8px; border-radius: 4px;">N/A</span>'
+                                
+                                st.markdown(f"""
+                                **[{i}]** **{rel.get('source')}** → *{rel.get('relation')}* → **{rel.get('target')}** {confidence_badge}
+                                """, unsafe_allow_html=True)
+                                
+                                if explanation:
+                                    st.caption(f"💡 {explanation}")
+                                
+                                st.markdown("")  # Spacing
                         
                     except Exception as e:
                         st.error(f"❌ Error during analysis: {str(e)}")
@@ -309,7 +380,7 @@ def main():
                             html_content = html_file.read()
                             components.html(html_content, height=750, scrolling=True)
                 
-                st.info("💡 **Tip**: You can drag nodes, zoom in/out, and click on nodes to see details!")
+                st.info("💡 **Tip**: Clear hierarchical layout! Level 3 (theory) at top, Level 2 (problems/methods) in middle, Level 1 (techniques) at bottom. You can drag nodes and zoom in/out!")
                 
             except Exception as e:
                 st.error(f"❌ Error creating visualization: {str(e)}")

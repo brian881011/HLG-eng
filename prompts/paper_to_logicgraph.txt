@@ -10,10 +10,7 @@ Output in valid JSON with the schema:
   "Level3": [ list of abstract theoretical concepts ],
   "Level2": {
     "Problem": [ list of mid-level problem concepts ],
-    "Method": [ list of mid-level solution concepts ],
-    "Relations": [
-      {"source": "", "target": "", "relation": "<relation_type>"}
-    ]
+    "Method": [ list of mid-level solution concepts ]
   },
   "Level1": [ list of concrete techniques, equations, or algorithms ]
 }
@@ -22,10 +19,13 @@ Rules:
 - Keep all node labels short (≤4 words).
 - Use clear, human-readable concept names.
 - Avoid direct text from the paper; rewrite as conceptual terms.
-- Create meaningful relations between concepts across all three levels.
-- Ensure logical consistency (Problems should be mitigated by Methods).
+- Focus on extracting ALL relevant concepts at each level.
+- Extract concepts that span the entire research contribution.
+- Ensure logical consistency (Problems should be balanced with Methods).
 
-RELATION TYPES (choose the most specific):
+Note: Relations between concepts will be identified in a separate analysis step.
+
+RELATION TYPES (for reference only):
 
 Problem Flow:
   "causes"      - Problem A leads to or creates Problem B

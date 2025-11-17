@@ -41,15 +41,16 @@ class LLMParser:
             api_key=self.api_key,
         )
         
-        # Load prompt template
+        # Load prompt templates
         self.prompt_template = self._load_prompt_template()
+        self.relations_prompt_template = self._load_prompt_template("prompts/find_relations.txt")
     
-    def _load_prompt_template(self) -> str:
+    def _load_prompt_template(self, prompt_path: str = "prompts/paper_to_logicgraph.txt") -> str:
         """
-        Load the prompt template from file.
+        Load a prompt template from file.
         
-        The prompt is stored in prompts/paper_to_logicgraph.txt
-        Modify that file to customize the LLM's behavior.
+        Args:
+            prompt_path: Path to the prompt template file
         
         Returns:
             Prompt template as string
@@ -57,7 +58,6 @@ class LLMParser:
         Raises:
             FileNotFoundError: If prompt file is not found
         """
-        prompt_path = "prompts/paper_to_logicgraph.txt"
         try:
             with open(prompt_path, "r", encoding="utf-8") as f:
                 template = f.read()
@@ -67,13 +67,15 @@ class LLMParser:
         except FileNotFoundError:
             raise FileNotFoundError(
                 f"Prompt template not found at '{prompt_path}'. "
-                f"Please ensure the file exists. "
-                f"This file contains the instructions for the LLM to parse research papers."
+                f"Please ensure the file exists."
             )
     
     def parse_paper(self, paper_text: str, max_chars: Optional[int] = None) -> Dict:
         """
-        Parse a research paper and extract hierarchical logic graph.
+        Parse a research paper and extract hierarchical logic graph with confidence scores.
+        Uses a two-pass approach:
+        1. Extract all nodes (concepts at Level 1, 2, 3)
+        2. Find all relations between the nodes with confidence scores
         
         Args:
             paper_text: Raw text from the research paper (ideally from section-aware extraction)
@@ -81,12 +83,54 @@ class LLMParser:
                       should handle this). If None, no additional truncation is applied.
             
         Returns:
-            Dictionary containing the hierarchical logic graph
+            Dictionary containing:
+                - Hierarchical logic graph with confidence scores
+                - Token usage information under '_token_usage' key
         """
         # Optional additional truncation (mainly for safety/backward compatibility)
         if max_chars and len(paper_text) > max_chars:
             paper_text = paper_text[:max_chars] + "\n\n[...truncated...]"
         
+        # PASS 1: Extract nodes
+        nodes_data = self._extract_nodes(paper_text)
+        
+        # PASS 2: Find all relations between nodes (grounded in paper text)
+        relations_data = self._find_relations(nodes_data, paper_text)
+        
+        # Combine the results
+        hlg_data = {
+            "Level3": nodes_data.get("Level3", []),
+            "Level2": {
+                "Problem": nodes_data.get("Level2", {}).get("Problem", []),
+                "Method": nodes_data.get("Level2", {}).get("Method", []),
+                "Relations": relations_data.get("Relations", [])
+            },
+            "Level1": nodes_data.get("Level1", []),
+            "overall_confidence": relations_data.get("overall_confidence", 0),
+            "overall_explanation": relations_data.get("overall_explanation", ""),
+            "_token_usage": {
+                "pass1_prompt_tokens": nodes_data["_token_usage"]["prompt_tokens"],
+                "pass1_completion_tokens": nodes_data["_token_usage"]["completion_tokens"],
+                "pass2_prompt_tokens": relations_data["_token_usage"]["prompt_tokens"],
+                "pass2_completion_tokens": relations_data["_token_usage"]["completion_tokens"],
+                "prompt_tokens": nodes_data["_token_usage"]["prompt_tokens"] + relations_data["_token_usage"]["prompt_tokens"],
+                "completion_tokens": nodes_data["_token_usage"]["completion_tokens"] + relations_data["_token_usage"]["completion_tokens"],
+                "total_tokens": nodes_data["_token_usage"]["total_tokens"] + relations_data["_token_usage"]["total_tokens"]
+            }
+        }
+        
+        return hlg_data
+    
+    def _extract_nodes(self, paper_text: str) -> Dict:
+        """
+        PASS 1: Extract all nodes (concepts) from the paper.
+        
+        Args:
+            paper_text: Raw text from the research paper
+            
+        Returns:
+            Dictionary with Level1, Level2, Level3 nodes and token usage
+        """
         # Construct the full prompt
         full_prompt = f"{self.prompt_template}\n\n---\n\nPaper Text:\n\n{paper_text}"
         
@@ -108,13 +152,103 @@ class LLMParser:
             # Parse JSON from the response
             parsed_json = self._extract_json(content)
             
-            # Validate the structure
-            self._validate_hlg(parsed_json)
+            # Validate basic structure (without relations)
+            required_keys = ["Level3", "Level2", "Level1"]
+            for key in required_keys:
+                if key not in parsed_json:
+                    raise ValueError(f"Missing required key: {key}")
+            
+            # Add token usage information
+            parsed_json["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
             
             return parsed_json
         
         except Exception as e:
-            raise Exception(f"Error parsing paper with LLM: {str(e)}")
+            raise Exception(f"Error extracting nodes with LLM: {str(e)}")
+    
+    def _find_relations(self, nodes_data: Dict, paper_text: str) -> Dict:
+        """
+        PASS 2: Find all relations between the extracted nodes, grounded in paper text.
+        
+        Args:
+            nodes_data: Dictionary containing Level1, Level2, Level3 nodes
+            paper_text: Original paper text for grounding relations
+            
+        Returns:
+            Dictionary with Relations array (with confidence scores) and token usage
+        """
+        # Format the nodes for the prompt
+        nodes_text = f"""
+Level 3 (Abstract Theoretical Concepts):
+{chr(10).join(f"  - {node}" for node in nodes_data.get("Level3", []))}
+
+Level 2 - Problems:
+{chr(10).join(f"  - {node}" for node in nodes_data.get("Level2", {}).get("Problem", []))}
+
+Level 2 - Methods:
+{chr(10).join(f"  - {node}" for node in nodes_data.get("Level2", {}).get("Method", []))}
+
+Level 1 (Concrete Techniques):
+{chr(10).join(f"  - {node}" for node in nodes_data.get("Level1", []))}
+"""
+        
+        # Construct the prompt with both nodes and paper text
+        full_prompt = self.relations_prompt_template.replace("{nodes}", nodes_text)
+        full_prompt = full_prompt.replace("{paper_text}", paper_text)
+        
+        try:
+            # Call the LLM API
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "user", "content": full_prompt}
+                ],
+                temperature=0.0,
+                max_tokens=3000,  # More tokens for comprehensive relations
+                seed=42
+            )
+            
+            # Extract the response
+            content = response.choices[0].message.content
+            
+            # Parse JSON from the response
+            parsed_json = self._extract_json(content)
+            
+            # Validate relations structure
+            if "Relations" not in parsed_json:
+                raise ValueError("Missing required key: Relations")
+            
+            if not isinstance(parsed_json["Relations"], list):
+                raise ValueError("Relations must be a list")
+            
+            # Validate each relation
+            for i, relation in enumerate(parsed_json["Relations"]):
+                required_fields = ["source", "target", "relation", "confidence", "explanation"]
+                if not all(k in relation for k in required_fields):
+                    raise ValueError(
+                        f"Relation {i}: must have source, target, relation, confidence, and explanation fields"
+                    )
+                
+                # Validate confidence is within range
+                confidence = relation.get("confidence")
+                if not isinstance(confidence, (int, float)) or not (1 <= confidence <= 10):
+                    raise ValueError(f"Relation {i}: confidence must be a number between 1 and 10")
+            
+            # Add token usage information
+            parsed_json["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
+            
+            return parsed_json
+        
+        except Exception as e:
+            raise Exception(f"Error finding relations with LLM: {str(e)}")
     
     def _extract_json(self, text: str) -> Dict:
         """
@@ -143,67 +277,10 @@ class LLMParser:
         except json.JSONDecodeError as e:
             raise ValueError(f"Failed to parse JSON from LLM response: {str(e)}\n\nResponse:\n{text}")
     
-    def _validate_hlg(self, hlg: Dict) -> None:
-        """
-        Validate the hierarchical logic graph structure.
-        
-        Args:
-            hlg: Dictionary to validate
-            
-        Raises:
-            ValueError if structure is invalid
-        """
-        # Valid relation types (12-edge research-optimized set)
-        valid_relations = {
-            # Problem flow
-            "causes", "motivates",
-            # Solution flow
-            "mitigates", "improves", "extends", "conflicts",
-            # Structure
-            "is-part-of", "implements",
-            # Dependencies
-            "requires", "enables",
-            # Evidence/Validation
-            "validates", "supports"
-        }
-        
-        required_keys = ["Level3", "Level2", "Level1"]
-        for key in required_keys:
-            if key not in hlg:
-                raise ValueError(f"Missing required key: {key}")
-        
-        if not isinstance(hlg["Level3"], list):
-            raise ValueError("Level3 must be a list")
-        
-        if not isinstance(hlg["Level1"], list):
-            raise ValueError("Level1 must be a list")
-        
-        if not isinstance(hlg["Level2"], dict):
-            raise ValueError("Level2 must be a dictionary")
-        
-        level2_keys = ["Problem", "Method", "Relations"]
-        for key in level2_keys:
-            if key not in hlg["Level2"]:
-                raise ValueError(f"Level2 missing required key: {key}")
-        
-        if not isinstance(hlg["Level2"]["Relations"], list):
-            raise ValueError("Level2 Relations must be a list")
-        
-        # Validate relation structure and types
-        for i, relation in enumerate(hlg["Level2"]["Relations"]):
-            if not all(k in relation for k in ["source", "target", "relation"]):
-                raise ValueError(f"Relation {i}: must have source, target, and relation fields")
-            
-            rel_type = relation.get("relation", "")
-            if rel_type not in valid_relations:
-                raise ValueError(
-                    f"Relation {i}: invalid relation type '{rel_type}'. "
-                    f"Must be one of: {', '.join(sorted(valid_relations))}"
-                )
 
 
 if __name__ == "__main__":
-    # Test the parser
+    # Test the two-pass parser
     parser = LLMParser()
     
     test_text = """
@@ -215,9 +292,73 @@ if __name__ == "__main__":
     """
     
     try:
+        print("=" * 70)
+        print("TWO-PASS LLM PARSER TEST")
+        print("=" * 70)
+        print("\nStarting analysis...\n")
+        
         result = parser.parse_paper(test_text)
-        print(json.dumps(result, indent=2))
+        
+        # Display token usage (two-pass breakdown)
+        if "_token_usage" in result:
+            usage = result["_token_usage"]
+            print("=" * 70)
+            print("TOKEN USAGE (TWO-PASS)")
+            print("=" * 70)
+            print(f"\nPass 1 (Node Extraction):")
+            print(f"  Prompt tokens:     {usage.get('pass1_prompt_tokens', 0):,}")
+            print(f"  Completion tokens: {usage.get('pass1_completion_tokens', 0):,}")
+            print(f"  Subtotal:          {usage.get('pass1_prompt_tokens', 0) + usage.get('pass1_completion_tokens', 0):,}")
+            
+            print(f"\nPass 2 (Relation Finding):")
+            print(f"  Prompt tokens:     {usage.get('pass2_prompt_tokens', 0):,}")
+            print(f"  Completion tokens: {usage.get('pass2_completion_tokens', 0):,}")
+            print(f"  Subtotal:          {usage.get('pass2_prompt_tokens', 0) + usage.get('pass2_completion_tokens', 0):,}")
+            
+            print(f"\nTotal:")
+            print(f"  Prompt tokens:     {usage['prompt_tokens']:,}")
+            print(f"  Completion tokens: {usage['completion_tokens']:,}")
+            print(f"  Total tokens:      {usage['total_tokens']:,}")
+            print("=" * 70)
+            print()
+        
+        # Display confidence scores summary
+        print("=" * 70)
+        print("CONFIDENCE SCORES")
+        print("=" * 70)
+        
+        # Overall confidence
+        if "overall_confidence" in result:
+            print(f"\nOverall Analysis Confidence: {result['overall_confidence']}/10")
+            print(f"Explanation: {result.get('overall_explanation', 'N/A')}")
+        
+        # Per-relation confidence
+        if "Level2" in result and "Relations" in result["Level2"]:
+            relations = result["Level2"]["Relations"]
+            print(f"\n{len(relations)} Relations Found (ALL from LLM reasoning):\n")
+            
+            for i, rel in enumerate(relations, 1):
+                confidence = rel.get('confidence', 'N/A')
+                source = rel.get('source', 'N/A')
+                target = rel.get('target', 'N/A')
+                relation_type = rel.get('relation', 'N/A')
+                explanation = rel.get('explanation', 'N/A')
+                
+                print(f"[{i}] {source} --[{relation_type}]--> {target}")
+                print(f"    Confidence: {confidence}/10")
+                print(f"    Explanation: {explanation}")
+                print()
+        
+        print("=" * 70)
+        print()
+        
+        # Display the full hierarchical logic graph JSON
+        print("FULL JSON OUTPUT:")
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        
     except Exception as e:
         print(f"Error: {e}")
+        import traceback
+        traceback.print_exc()
 
 
