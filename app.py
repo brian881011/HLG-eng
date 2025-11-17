@@ -103,11 +103,14 @@ def main():
         st.markdown("""
         This tool uses LLMs with a **two-pass approach** to extract and visualize the logical structure of research papers.
         
-        **Two-Pass Analysis:**
+        **Two-Pass (or Three-Pass) Analysis:**
         - 📝 **Pass 1**: Extract all concepts (nodes) from paper
         - 🔗 **Pass 2**: Find ALL relations **grounded in paper text**
-        - ✅ Every edge is evidence-based (no inferred/automatic connections)
-        - 🎯 Confidence scores reflect paper evidence, not general knowledge
+        - 🔮 **Pass 3 (Optional)**: Infer contextual nodes & relations
+          - Adds concepts not in paper but relevant to research context
+          - Infers logical connections and broader research context
+          - Visually distinguished with dashed borders/lines
+        - ✅ Every element has confidence scores and explanations
         
         **Smart Extraction:**
         - 🎯 Prioritizes key sections (Abstract, Methods, Conclusions)
@@ -158,8 +161,15 @@ def main():
             help="Longer texts may take more time and tokens"
         )
         
+        enable_inference = st.checkbox(
+            "🔮 Enable Pass 3: Contextual Inference",
+            value=False,
+            help="Infer additional context nodes and relations beyond what's in the paper. Uses extra tokens."
+        )
+        
         st.session_state.model = model
         st.session_state.max_chars = max_chars
+        st.session_state.enable_inference = enable_inference
     
     # Main content
     tab1, tab2, tab3, tab4 = st.tabs(["📄 Upload", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
@@ -222,7 +232,8 @@ def main():
             <div class="info-box">
             <strong>Ready for Analysis</strong><br>
             Text length: {len(st.session_state.extracted_text)} characters<br>
-            Model: {st.session_state.model}
+            Model: {st.session_state.model}<br>
+            Pass 3 (Inference): {"✅ Enabled" if st.session_state.get('enable_inference', False) else "❌ Disabled"}
             </div>
             """, unsafe_allow_html=True)
             
@@ -232,10 +243,11 @@ def main():
                         # Initialize parser
                         parser = LLMParser(model=st.session_state.model)
                         
-                        # Parse the paper
+                        # Parse the paper (with optional Pass 3)
                         hlg_data = parser.parse_paper(
                             st.session_state.extracted_text,
-                            max_chars=st.session_state.max_chars
+                            max_chars=st.session_state.max_chars,
+                            enable_inference=st.session_state.get('enable_inference', False)
                         )
                         
                         st.session_state.hlg_data = hlg_data
@@ -243,11 +255,12 @@ def main():
                         
                         st.success("✅ Analysis complete!")
                         
-                        # Display token usage (two-pass breakdown)
+                        # Display token usage (with Pass 3 if enabled)
                         if "_token_usage" in hlg_data:
                             usage = hlg_data["_token_usage"]
+                            has_pass3 = 'pass3_prompt_tokens' in usage
                             
-                            st.markdown("### 🔢 Token Usage (Two-Pass Analysis)")
+                            st.markdown(f"### 🔢 Token Usage ({('Three' if has_pass3 else 'Two')}-Pass Analysis)")
                             
                             # Total tokens
                             col_t1, col_t2, col_t3 = st.columns(3)
@@ -257,7 +270,10 @@ def main():
                             
                             # Pass breakdown
                             with st.expander("📊 Pass-by-Pass Breakdown"):
-                                col_p1, col_p2 = st.columns(2)
+                                if has_pass3:
+                                    col_p1, col_p2, col_p3 = st.columns(3)
+                                else:
+                                    col_p1, col_p2 = st.columns(2)
                                 
                                 with col_p1:
                                     st.markdown("**Pass 1: Node Extraction**")
@@ -270,6 +286,13 @@ def main():
                                     st.write(f"Prompt: {usage.get('pass2_prompt_tokens', 0):,}")
                                     st.write(f"Completion: {usage.get('pass2_completion_tokens', 0):,}")
                                     st.write(f"Subtotal: {usage.get('pass2_prompt_tokens', 0) + usage.get('pass2_completion_tokens', 0):,}")
+                                
+                                if has_pass3:
+                                    with col_p3:
+                                        st.markdown("**Pass 3: Contextual Inference**")
+                                        st.write(f"Prompt: {usage.get('pass3_prompt_tokens', 0):,}")
+                                        st.write(f"Completion: {usage.get('pass3_completion_tokens', 0):,}")
+                                        st.write(f"Subtotal: {usage.get('pass3_prompt_tokens', 0) + usage.get('pass3_completion_tokens', 0):,}")
                         
                         # Display overall confidence
                         if "overall_confidence" in hlg_data:
@@ -306,8 +329,8 @@ def main():
                             for item in hlg_data.get("Level1", []):
                                 st.markdown(f"- {item}")
                         
-                        # Relations with confidence scores
-                        st.subheader("🔗 Relations")
+                        # Relations with confidence scores (PAPER-BASED)
+                        st.subheader("🔗 Relations from Paper")
                         relations = hlg_data.get("Level2", {}).get("Relations", [])
                         if relations:
                             for i, rel in enumerate(relations, 1):
@@ -336,6 +359,88 @@ def main():
                                     st.caption(f"💡 {explanation}")
                                 
                                 st.markdown("")  # Spacing
+                        
+                        # Display inferred nodes and relations (if Pass 3 was enabled)
+                        if "InferredNodes" in hlg_data and hlg_data["InferredNodes"]:
+                            st.markdown("---")
+                            st.subheader("🔮 Inferred Context (Pass 3)")
+                            
+                            # Inference confidence
+                            if "inference_confidence" in hlg_data:
+                                st.markdown(f"""
+                                <div class="info-box" style="border-left: 4px solid #9B59B6;">
+                                <strong>🎯 Inference Quality: {hlg_data['inference_confidence']}/10</strong><br>
+                                {hlg_data.get('inference_explanation', 'N/A')}
+                                </div>
+                                """, unsafe_allow_html=True)
+                            
+                            # Inferred Nodes
+                            inferred_nodes = hlg_data.get("InferredNodes", [])
+                            if inferred_nodes:
+                                st.markdown("### 🔮 Inferred Nodes")
+                                st.caption("Contextual concepts not explicitly in paper but relevant to understanding")
+                                
+                                for i, node in enumerate(inferred_nodes, 1):
+                                    node_name = node.get('node', 'N/A')
+                                    level = node.get('level', 'N/A')
+                                    confidence = node.get('confidence', 'N/A')
+                                    explanation = node.get('explanation', '')
+                                    
+                                    # Color code confidence
+                                    if isinstance(confidence, (int, float)):
+                                        if confidence >= 8:
+                                            confidence_color = "#9B59B6"  # Purple
+                                        elif confidence >= 6:
+                                            confidence_color = "#BB79C6"  # Light purple
+                                        elif confidence >= 4:
+                                            confidence_color = "#CDA5D6"  # Lighter purple
+                                        else:
+                                            confidence_color = "#DDB9E6"  # Very light purple
+                                        confidence_badge = f'<span style="background-color: {confidence_color}; color: white; padding: 2px 8px; border-radius: 4px; font-weight: bold;">{confidence}/10</span>'
+                                    else:
+                                        confidence_badge = f'<span style="background-color: #999; color: white; padding: 2px 8px; border-radius: 4px;">N/A</span>'
+                                    
+                                    st.markdown(f"""
+                                    **[{i}]** **{node_name}** ({level}) {confidence_badge}
+                                    """, unsafe_allow_html=True)
+                                    
+                                    if explanation:
+                                        st.caption(f"💡 {explanation}")
+                                    
+                                    st.markdown("")
+                            
+                            # Inferred Relations
+                            inferred_relations = hlg_data.get("InferredRelations", [])
+                            if inferred_relations:
+                                st.markdown("### 🔮 Inferred Relations")
+                                st.caption("Logical connections and transitive relations inferred from graph structure")
+                                
+                                for i, rel in enumerate(inferred_relations, 1):
+                                    confidence = rel.get('confidence', 'N/A')
+                                    explanation = rel.get('explanation', '')
+                                    
+                                    # Color code confidence (purple theme for inferred)
+                                    if isinstance(confidence, (int, float)):
+                                        if confidence >= 8:
+                                            confidence_color = "#9B59B6"  # Purple
+                                        elif confidence >= 6:
+                                            confidence_color = "#BB79C6"
+                                        elif confidence >= 4:
+                                            confidence_color = "#CDA5D6"
+                                        else:
+                                            confidence_color = "#DDB9E6"
+                                        confidence_badge = f'<span style="background-color: {confidence_color}; color: white; padding: 2px 8px; border-radius: 4px; font-weight: bold;">{confidence}/10</span>'
+                                    else:
+                                        confidence_badge = f'<span style="background-color: #999; color: white; padding: 2px 8px; border-radius: 4px;">N/A</span>'
+                                    
+                                    st.markdown(f"""
+                                    **[{i}]** **{rel.get('source')}** → *{rel.get('relation')}* → **{rel.get('target')}** {confidence_badge}
+                                    """, unsafe_allow_html=True)
+                                    
+                                    if explanation:
+                                        st.caption(f"💡 {explanation}")
+                                    
+                                    st.markdown("")
                         
                     except Exception as e:
                         st.error(f"❌ Error during analysis: {str(e)}")
@@ -380,7 +485,7 @@ def main():
                             html_content = html_file.read()
                             components.html(html_content, height=750, scrolling=True)
                 
-                st.info("💡 **Tip**: Clear hierarchical layout! Level 3 (theory) at top, Level 2 (problems/methods) in middle, Level 1 (techniques) at bottom. You can drag nodes and zoom in/out!")
+                st.info("💡 **Tip**: Clear hierarchical layout! Level 3 (theory) at top, Level 2 (problems/methods) in middle, Level 1 (techniques) at bottom. Inferred nodes have dashed borders, inferred relations have dashed lines. You can drag nodes and zoom in/out!")
                 
             except Exception as e:
                 st.error(f"❌ Error creating visualization: {str(e)}")

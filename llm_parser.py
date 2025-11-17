@@ -44,6 +44,7 @@ class LLMParser:
         # Load prompt templates
         self.prompt_template = self._load_prompt_template()
         self.relations_prompt_template = self._load_prompt_template("prompts/find_relations.txt")
+        self.inference_prompt_template = self._load_prompt_template("prompts/infer_context.txt")
     
     def _load_prompt_template(self, prompt_path: str = "prompts/paper_to_logicgraph.txt") -> str:
         """
@@ -70,22 +71,25 @@ class LLMParser:
                 f"Please ensure the file exists."
             )
     
-    def parse_paper(self, paper_text: str, max_chars: Optional[int] = None) -> Dict:
+    def parse_paper(self, paper_text: str, max_chars: Optional[int] = None, enable_inference: bool = False) -> Dict:
         """
         Parse a research paper and extract hierarchical logic graph with confidence scores.
-        Uses a two-pass approach:
+        Uses a two-pass (or three-pass) approach:
         1. Extract all nodes (concepts at Level 1, 2, 3)
         2. Find all relations between the nodes with confidence scores
+        3. (Optional) Infer additional context nodes and relations
         
         Args:
             paper_text: Raw text from the research paper (ideally from section-aware extraction)
             max_chars: Optional max characters to send to LLM (for safety, though pdf_extractor
                       should handle this). If None, no additional truncation is applied.
+            enable_inference: If True, runs Pass 3 to infer additional contextual nodes and relations
             
         Returns:
             Dictionary containing:
                 - Hierarchical logic graph with confidence scores
                 - Token usage information under '_token_usage' key
+                - Inferred nodes and relations (if enable_inference=True)
         """
         # Optional additional truncation (mainly for safety/backward compatibility)
         if max_chars and len(paper_text) > max_chars:
@@ -97,7 +101,7 @@ class LLMParser:
         # PASS 2: Find all relations between nodes (grounded in paper text)
         relations_data = self._find_relations(nodes_data, paper_text)
         
-        # Combine the results
+        # Combine Pass 1 & 2 results
         hlg_data = {
             "Level3": nodes_data.get("Level3", []),
             "Level2": {
@@ -118,6 +122,23 @@ class LLMParser:
                 "total_tokens": nodes_data["_token_usage"]["total_tokens"] + relations_data["_token_usage"]["total_tokens"]
             }
         }
+        
+        # PASS 3 (Optional): Infer contextual nodes and relations
+        if enable_inference:
+            inference_data = self._infer_context(hlg_data)
+            
+            # Add inferred elements to the graph
+            hlg_data["InferredNodes"] = inference_data.get("InferredNodes", [])
+            hlg_data["InferredRelations"] = inference_data.get("InferredRelations", [])
+            hlg_data["inference_confidence"] = inference_data.get("overall_confidence", 0)
+            hlg_data["inference_explanation"] = inference_data.get("overall_explanation", "")
+            
+            # Update token usage
+            hlg_data["_token_usage"]["pass3_prompt_tokens"] = inference_data["_token_usage"]["prompt_tokens"]
+            hlg_data["_token_usage"]["pass3_completion_tokens"] = inference_data["_token_usage"]["completion_tokens"]
+            hlg_data["_token_usage"]["prompt_tokens"] += inference_data["_token_usage"]["prompt_tokens"]
+            hlg_data["_token_usage"]["completion_tokens"] += inference_data["_token_usage"]["completion_tokens"]
+            hlg_data["_token_usage"]["total_tokens"] += inference_data["_token_usage"]["total_tokens"]
         
         return hlg_data
     
@@ -249,6 +270,103 @@ Level 1 (Concrete Techniques):
         
         except Exception as e:
             raise Exception(f"Error finding relations with LLM: {str(e)}")
+    
+    def _infer_context(self, hlg_data: Dict) -> Dict:
+        """
+        PASS 3: Infer additional contextual nodes and relations based on the existing graph.
+        
+        Args:
+            hlg_data: Dictionary containing the complete graph from Pass 1 & 2
+            
+        Returns:
+            Dictionary with InferredNodes and InferredRelations arrays (with confidence scores) and token usage
+        """
+        # Create a summary of the existing graph for the prompt
+        graph_summary = f"""
+NODES FROM PAPER:
+
+Level 3 (Abstract Theoretical Concepts):
+{chr(10).join(f"  - {node}" for node in hlg_data.get("Level3", []))}
+
+Level 2 - Problems:
+{chr(10).join(f"  - {node}" for node in hlg_data.get("Level2", {}).get("Problem", []))}
+
+Level 2 - Methods:
+{chr(10).join(f"  - {node}" for node in hlg_data.get("Level2", {}).get("Method", []))}
+
+Level 1 (Concrete Techniques):
+{chr(10).join(f"  - {node}" for node in hlg_data.get("Level1", []))}
+
+RELATIONS FROM PAPER:
+
+{chr(10).join(f"  - {rel.get('source')} --[{rel.get('relation')}]--> {rel.get('target')}" for rel in hlg_data.get("Level2", {}).get("Relations", []))}
+"""
+        
+        # Construct the prompt
+        full_prompt = self.inference_prompt_template.replace("{graph_summary}", graph_summary)
+        
+        try:
+            # Call the LLM API
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "user", "content": full_prompt}
+                ],
+                temperature=0.2,  # Slightly higher temperature for creative inference
+                max_tokens=3000,
+                seed=42
+            )
+            
+            # Extract the response
+            content = response.choices[0].message.content
+            
+            # Parse JSON from the response
+            parsed_json = self._extract_json(content)
+            
+            # Validate structure
+            if "InferredNodes" not in parsed_json:
+                raise ValueError("Missing required key: InferredNodes")
+            
+            if "InferredRelations" not in parsed_json:
+                raise ValueError("Missing required key: InferredRelations")
+            
+            # Validate inferred nodes
+            for i, node in enumerate(parsed_json["InferredNodes"]):
+                required_fields = ["node", "level", "confidence", "explanation"]
+                if not all(k in node for k in required_fields):
+                    raise ValueError(
+                        f"InferredNode {i}: must have node, level, confidence, and explanation fields"
+                    )
+                
+                # Validate confidence
+                confidence = node.get("confidence")
+                if not isinstance(confidence, (int, float)) or not (1 <= confidence <= 10):
+                    raise ValueError(f"InferredNode {i}: confidence must be a number between 1 and 10")
+            
+            # Validate inferred relations
+            for i, relation in enumerate(parsed_json["InferredRelations"]):
+                required_fields = ["source", "target", "relation", "confidence", "explanation"]
+                if not all(k in relation for k in required_fields):
+                    raise ValueError(
+                        f"InferredRelation {i}: must have source, target, relation, confidence, and explanation fields"
+                    )
+                
+                # Validate confidence
+                confidence = relation.get("confidence")
+                if not isinstance(confidence, (int, float)) or not (1 <= confidence <= 10):
+                    raise ValueError(f"InferredRelation {i}: confidence must be a number between 1 and 10")
+            
+            # Add token usage information
+            parsed_json["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
+            
+            return parsed_json
+        
+        except Exception as e:
+            raise Exception(f"Error inferring context with LLM: {str(e)}")
     
     def _extract_json(self, text: str) -> Dict:
         """

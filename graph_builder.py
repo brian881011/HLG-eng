@@ -49,7 +49,7 @@ class GraphBuilder:
     
     def build_graph(self, hlg: Dict) -> nx.DiGraph:
         """
-        Build a NetworkX graph from HLG data.
+        Build a NetworkX graph from HLG data (including inferred nodes if present).
         
         Args:
             hlg: Hierarchical logic graph dictionary
@@ -59,17 +59,18 @@ class GraphBuilder:
         """
         self.G = nx.DiGraph()
         
-        # Add Level 3 nodes (abstract theoretical concepts)
+        # Add Level 3 nodes (abstract theoretical concepts) - PAPER-BASED
         for concept in hlg.get("Level3", []):
             self.G.add_node(
                 concept,
                 level="Level3",
                 color=self.level_colors["Level3"],
-                title=f"Level 3: {concept}",
-                size=30
+                title=f"Level 3 (Paper): {concept}",
+                size=30,
+                is_inferred=False
             )
         
-        # Add Level 2 nodes (problems and methods)
+        # Add Level 2 nodes (problems and methods) - PAPER-BASED
         level2 = hlg.get("Level2", {})
         
         for problem in level2.get("Problem", []):
@@ -77,8 +78,9 @@ class GraphBuilder:
                 problem,
                 level="Level2_Problem",
                 color=self.level_colors["Level2_Problem"],
-                title=f"Level 2 Problem: {problem}",
-                size=25
+                title=f"Level 2 Problem (Paper): {problem}",
+                size=25,
+                is_inferred=False
             )
         
         for method in level2.get("Method", []):
@@ -86,21 +88,23 @@ class GraphBuilder:
                 method,
                 level="Level2_Method",
                 color=self.level_colors["Level2_Method"],
-                title=f"Level 2 Method: {method}",
-                size=25
+                title=f"Level 2 Method (Paper): {method}",
+                size=25,
+                is_inferred=False
             )
         
-        # Add Level 1 nodes (concrete techniques)
+        # Add Level 1 nodes (concrete techniques) - PAPER-BASED
         for technique in hlg.get("Level1", []):
             self.G.add_node(
                 technique,
                 level="Level1",
                 color=self.level_colors["Level1"],
-                title=f"Level 1: {technique}",
-                size=20
+                title=f"Level 1 (Paper): {technique}",
+                size=20,
+                is_inferred=False
             )
         
-        # Add relations from Level 2 (all relations now come from LLM)
+        # Add PAPER-BASED relations from Level 2
         for relation in level2.get("Relations", []):
             source = relation.get("source")
             target = relation.get("target")
@@ -117,7 +121,7 @@ class GraphBuilder:
                 })
                 
                 # Include confidence in the edge title
-                title_text = f"{rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                title_text = f"[PAPER] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
                 
                 self.G.add_edge(
                     source,
@@ -127,10 +131,76 @@ class GraphBuilder:
                     arrows="to",
                     color=style["color"],
                     width=style["width"],
-                    dashes=style["dashes"]
+                    dashes=style["dashes"],
+                    is_inferred=False
                 )
         
-        # NO automatic edge creation - all edges come from LLM now
+        # Add INFERRED nodes (if present)
+        for inferred_node in hlg.get("InferredNodes", []):
+            node_name = inferred_node.get("node")
+            node_level = inferred_node.get("level")
+            confidence = inferred_node.get("confidence", "N/A")
+            explanation = inferred_node.get("explanation", "")
+            
+            # Map level to color and attributes
+            if node_level == "Level3":
+                color = self.level_colors["Level3"]
+                size = 30
+                level_key = "Level3"
+            elif node_level == "Level2":
+                # Assume inferred Level2 nodes are methods by default
+                color = self.level_colors["Level2_Method"]
+                size = 25
+                level_key = "Level2_Method"
+            else:  # Level1
+                color = self.level_colors["Level1"]
+                size = 20
+                level_key = "Level1"
+            
+            # Make inferred nodes slightly transparent/lighter
+            title_text = f"[INFERRED] {node_level}: {node_name}\nConfidence: {confidence}/10\n{explanation}"
+            
+            self.G.add_node(
+                node_name,
+                level=level_key,
+                color=color,
+                title=title_text,
+                size=size,
+                is_inferred=True,
+                borderWidth=2,
+                shapeProperties={"borderDashes": [5, 5]}  # Dashed border for inferred nodes
+            )
+        
+        # Add INFERRED relations (if present)
+        for inferred_relation in hlg.get("InferredRelations", []):
+            source = inferred_relation.get("source")
+            target = inferred_relation.get("target")
+            rel_type = inferred_relation.get("relation", "relates-to")
+            confidence = inferred_relation.get("confidence", "N/A")
+            explanation = inferred_relation.get("explanation", "")
+            
+            if source and target:
+                # Get styling for this relation type
+                style = self.edge_styles.get(rel_type, {
+                    "color": "#666666",
+                    "width": 2,
+                    "dashes": False
+                })
+                
+                # Inferred relations always have dashed lines
+                title_text = f"[INFERRED] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                
+                self.G.add_edge(
+                    source,
+                    target,
+                    label=rel_type,
+                    title=title_text,
+                    arrows="to",
+                    color=style["color"],
+                    width=style["width"],
+                    dashes=True,  # Always dashed for inferred relations
+                    is_inferred=True
+                )
         
         return self.G
     
@@ -219,14 +289,23 @@ class GraphBuilder:
             }
             node_level = level_map.get(attrs.get("level", "Level1"), 1)
             
-            net.add_node(
-                node,
-                label=node,
-                color=attrs.get("color", "#97C2FC"),
-                title=attrs.get("title", node),
-                size=attrs.get("size", 20),
-                level=node_level  # Explicit level for hierarchical layout
-            )
+            # Check if this is an inferred node
+            is_inferred = attrs.get("is_inferred", False)
+            
+            # Apply dashed border for inferred nodes
+            node_params = {
+                "label": node,
+                "color": attrs.get("color", "#97C2FC"),
+                "title": attrs.get("title", node),
+                "size": attrs.get("size", 20),
+                "level": node_level
+            }
+            
+            if is_inferred:
+                node_params["shapeProperties"] = {"borderDashes": [5, 5]}
+                node_params["borderWidth"] = 3
+            
+            net.add_node(node, **node_params)
         
         # Add edges with attributes (including color and width)
         for source, target, attrs in self.G.edges(data=True):
