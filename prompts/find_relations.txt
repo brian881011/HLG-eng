@@ -17,10 +17,16 @@ YOUR TASK:
 3. Ensure EVERY node has at least one connection (unless truly isolated in the paper)
 4. Ground your relations in paper evidence - NOT general knowledge
 5. Create relations that capture:
-   - How Level 1 techniques implement or contribute to Level 2 methods (as described in paper)
-   - How Level 2 methods address problems or enable theories (as stated in paper)
-   - How Level 2 connects to Level 3 abstract concepts (as discussed in paper)
-   - How concepts within the same level relate to each other (if paper mentions)
+   - How Level 3 problems relate to each other (e.g., one problem causes another, problems are related, one extends another)
+   - How Level 3 problems are formulated into Level 2 mathematical/conceptual frameworks (as described in paper)
+   - How Level 2 formulations are solved by Level 1 techniques (as stated in paper)
+   - How Level 1 techniques implement or realize Level 2 formulations (as discussed in paper)
+   - How concepts within the same level relate to each other (if paper mentions these connections)
+
+LEVEL DEFINITIONS:
+- Level 3: High-level research field problems and challenges
+- Level 2: Mathematical/conceptual formulations of those problems
+- Level 1: Specific techniques and algorithms that solve the formulated problems
 
 Output in valid JSON with the schema:
 
@@ -40,27 +46,36 @@ Output in valid JSON with the schema:
 
 RELATION TYPES (choose the most specific or create your own):
 
-Problem Flow:
-  "causes"      - Problem A leads to or creates Problem B
-  "motivates"   - Problem drives the development of a Method
+Problem-to-Formulation (Level 3 → Level 2):
+  "formulated-as"     - Problem is expressed as a mathematical/conceptual framework
+  "reduced-to"        - Problem is simplified or transformed into a formulation
+  "modeled-as"        - Problem is represented using a specific formulation
 
-Solution Flow:
-  "mitigates"   - Method solves or reduces a Problem
-  "improves"    - Method A enhances Method B (incremental advance)
-  "extends"     - Method A builds upon or generalizes Method B
-  "conflicts"   - Methods are mutually exclusive or contradictory
+Formulation-to-Solution (Level 2 → Level 1):
+  "solved-by"         - Formulation is addressed by a specific technique
+  "implemented-via"   - Formulation is realized through a technique
+  "optimized-by"      - Formulation is optimized using a technique
 
-Structure:
-  "is-part-of"  - Component belongs to a larger system/concept
-  "implements"  - Concrete technique realizes an abstract method
+Solution-to-Formulation (Level 1 → Level 2):
+  "implements"        - Technique realizes or executes a formulation
+  "approximates"      - Technique provides approximate solution to formulation
+
+Within-Level Relations:
+  "causes"            - One concept leads to or creates another (especially L3→L3: one problem causes another)
+  "related-to"        - Concepts are connected or complementary (any level, including L3→L3)
+  "improves"          - One concept enhances another (L1→L1, L2→L2, or L3→L3)
+  "extends"           - Builds upon or generalizes another concept (any level)
+  "conflicts"         - Mutually exclusive or contradictory approaches (any level)
+  "is-part-of"        - Component belongs to larger system (any level)
+  "contributes-to"    - One problem contributes to another broader problem (especially L3→L3)
 
 Dependencies:
-  "requires"    - Hard prerequisite (must have)
-  "enables"     - Soft prerequisite (makes possible)
+  "requires"          - Hard prerequisite (must have)
+  "enables"           - Soft prerequisite (makes possible)
 
 Evidence/Validation:
-  "validates"   - Experimental results confirm method/hypothesis
-  "supports"    - Evidence or theory provides backing
+  "validates"         - Experimental results confirm formulation/technique
+  "supports"          - Evidence provides backing
 
 Note: You can use other relation types if they better describe the relationship.
 
@@ -80,7 +95,14 @@ IMPORTANT RULES:
 - In explanations, briefly cite what the paper says (not what you know about the concepts)
 - Create comprehensive connections - aim for every node to have at least 1-2 edges
 - Focus on meaningful relationships that are grounded in the paper
-- Cross-level connections are especially important (Level 1 → Level 2 → Level 3)
+- **PAY SPECIAL ATTENTION to Level 3 → Level 3 relations**:
+  * If the paper discusses how one research problem relates to another (e.g., causes, contributes to, conflicts with)
+  * These connections are often found in Introduction, Related Work, or Discussion sections
+  * Example: "Data imbalance causes model generalization issues" → ("Data Imbalance" causes "Model Generalization")
+- Cross-level connections are especially important (Level 3 → Level 2 → Level 1):
+  * Problems should connect to their mathematical formulations
+  * Formulations should connect to techniques that implement them
+  * This creates a clear problem-solving narrative
 - If a concept truly cannot be connected based on paper text, explain why in overall_explanation
 - Do NOT infer relations just because concepts typically relate in research - use paper evidence!
 

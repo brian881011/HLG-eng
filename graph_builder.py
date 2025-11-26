@@ -16,27 +16,36 @@ class GraphBuilder:
         """Initialize the graph builder."""
         self.G = nx.DiGraph()
         self.level_colors = {
-            "Level3": "#4A90E2",  # Blue - abstract theoretical concepts
-            "Level2_Problem": "#E85D75",  # Red/Pink - problems
-            "Level2_Method": "#50C878",  # Green - methods/solutions
-            "Level1": "#9B9B9B"  # Gray - concrete techniques
+            "Level3": "#4A90E2",  # Blue - research field problems & challenges
+            "Level2_Problem": "#9B59B6",  # Purple - mathematical/conceptual problem formulations
+            "Level2_Method": "#50C878",  # Green - mathematical/conceptual solution approaches
+            "Level1": "#9B9B9B"  # Gray - concrete technical implementations
         }
         
-        # Edge styling based on relation type (12-edge research-optimized set)
+        # Edge styling based on relation type
         self.edge_styles = {
-            # Problem flow - Red tones
-            "causes": {"color": "#E74C3C", "width": 2, "dashes": False},
-            "motivates": {"color": "#E67E22", "width": 2, "dashes": False},
+            # Problem-to-Formulation (L3 → L2) - Blue tones
+            "formulated-as": {"color": "#3498DB", "width": 3, "dashes": False},
+            "reduced-to": {"color": "#5DADE2", "width": 2.5, "dashes": False},
+            "modeled-as": {"color": "#85C1E9", "width": 2.5, "dashes": False},
             
-            # Solution flow - Green/Blue tones
-            "mitigates": {"color": "#27AE60", "width": 3, "dashes": False},  # Thicker - important
-            "improves": {"color": "#3498DB", "width": 2, "dashes": False},
-            "extends": {"color": "#5DADE2", "width": 2, "dashes": True},
-            "conflicts": {"color": "#C0392B", "width": 2, "dashes": True},
+            # Formulation-to-Solution (L2 → L1) - Green tones
+            "solved-by": {"color": "#27AE60", "width": 3, "dashes": False},
+            "implemented-via": {"color": "#52BE80", "width": 2.5, "dashes": False},
+            "optimized-by": {"color": "#7DCEA0", "width": 2.5, "dashes": False},
             
-            # Structure - Gray tones
-            "is-part-of": {"color": "#7F8C8D", "width": 2, "dashes": True},
+            # Solution-to-Formulation (L1 → L2) - Gray-Green tones
             "implements": {"color": "#95A5A6", "width": 2, "dashes": True},
+            "approximates": {"color": "#A9DFBF", "width": 2, "dashes": True},
+            
+            # Within-Level - Various
+            "causes": {"color": "#E74C3C", "width": 2, "dashes": False},
+            "related-to": {"color": "#BDC3C7", "width": 1.5, "dashes": True},
+            "improves": {"color": "#16A085", "width": 2, "dashes": False},
+            "extends": {"color": "#1ABC9C", "width": 2, "dashes": True},
+            "conflicts": {"color": "#C0392B", "width": 2, "dashes": True},
+            "is-part-of": {"color": "#7F8C8D", "width": 2, "dashes": True},
+            "contributes-to": {"color": "#E67E22", "width": 2, "dashes": False},
             
             # Dependencies - Purple tones
             "requires": {"color": "#8E44AD", "width": 2, "dashes": False},
@@ -45,6 +54,89 @@ class GraphBuilder:
             # Validation - Gold/Yellow tones
             "validates": {"color": "#F39C12", "width": 2.5, "dashes": False},
             "supports": {"color": "#F1C40F", "width": 1.5, "dashes": False},
+            
+            # Legacy relation types (for backward compatibility)
+            "motivates": {"color": "#E67E22", "width": 2, "dashes": False},
+            "mitigates": {"color": "#27AE60", "width": 3, "dashes": False},
+        }
+        
+        # Edge color schemes for different relation types
+        self.intra_paper_same_level_color = "#2ECC71"  # Green - same level connections
+        self.intra_paper_cross_level_color = "#3498DB"  # Blue - cross level connections
+        self.cross_paper_color = "#FF00FF"  # Magenta - cross paper connections
+    
+    def _get_node_level_number(self, node_id: str) -> int:
+        """
+        Get numeric level (1, 2, or 3) for a node.
+        
+        Args:
+            node_id: Node identifier (may include paper prefix)
+            
+        Returns:
+            Integer level (1, 2, or 3), or 0 if unknown
+        """
+        if not self.G.has_node(node_id):
+            return 0
+        
+        node_data = self.G.nodes[node_id]
+        level = node_data.get('level', '')
+        
+        if level == 'Level3':
+            return 3
+        elif level in ['Level2_Problem', 'Level2_Method']:
+            return 2
+        elif level == 'Level1':
+            return 1
+        else:
+            return 0
+    
+    def _determine_edge_color(self, source: str, target: str, is_cross_paper: bool = False, 
+                             is_inferred: bool = False, rel_type: str = "") -> dict:
+        """
+        Determine edge color and styling based on relation type.
+        
+        Args:
+            source: Source node ID
+            target: Target node ID
+            is_cross_paper: Whether this is a cross-paper relation
+            is_inferred: Whether this is an inferred relation
+            rel_type: Relation type string
+            
+        Returns:
+            Dictionary with color, width, and dashes styling
+        """
+        # Cross-paper relations always get magenta
+        if is_cross_paper:
+            return {
+                "color": self.cross_paper_color,
+                "width": 4,
+                "dashes": [10, 5]
+            }
+        
+        # For intra-paper relations, check if same-level or cross-level
+        source_level = self._get_node_level_number(source)
+        target_level = self._get_node_level_number(target)
+        
+        if source_level == target_level and source_level > 0:
+            # Same level - Green
+            color = self.intra_paper_same_level_color
+            width = 2
+        elif source_level > 0 and target_level > 0:
+            # Cross level - Blue
+            color = self.intra_paper_cross_level_color
+            width = 2.5
+        else:
+            # Unknown - Gray (fallback)
+            color = "#666666"
+            width = 2
+        
+        # Inferred relations use dashed lines
+        dashes = True if is_inferred else False
+        
+        return {
+            "color": color,
+            "width": width,
+            "dashes": dashes
         }
     
     def build_graph(self, hlg: Dict) -> nx.DiGraph:
@@ -59,18 +151,18 @@ class GraphBuilder:
         """
         self.G = nx.DiGraph()
         
-        # Add Level 3 nodes (abstract theoretical concepts) - PAPER-BASED
+        # Add Level 3 nodes (research field problems & challenges) - PAPER-BASED
         for concept in hlg.get("Level3", []):
             self.G.add_node(
                 concept,
                 level="Level3",
                 color=self.level_colors["Level3"],
-                title=f"Level 3 (Paper): {concept}",
+                title=f"Level 3 - Problem (Paper): {concept}",
                 size=30,
                 is_inferred=False
             )
         
-        # Add Level 2 nodes (problems and methods) - PAPER-BASED
+        # Add Level 2 nodes (mathematical/conceptual formulations) - PAPER-BASED
         level2 = hlg.get("Level2", {})
         
         for problem in level2.get("Problem", []):
@@ -78,7 +170,7 @@ class GraphBuilder:
                 problem,
                 level="Level2_Problem",
                 color=self.level_colors["Level2_Problem"],
-                title=f"Level 2 Problem (Paper): {problem}",
+                title=f"Level 2 - Problem Formulation (Paper): {problem}",
                 size=25,
                 is_inferred=False
             )
@@ -88,18 +180,18 @@ class GraphBuilder:
                 method,
                 level="Level2_Method",
                 color=self.level_colors["Level2_Method"],
-                title=f"Level 2 Method (Paper): {method}",
+                title=f"Level 2 - Solution Approach (Paper): {method}",
                 size=25,
                 is_inferred=False
             )
         
-        # Add Level 1 nodes (concrete techniques) - PAPER-BASED
+        # Add Level 1 nodes (concrete technical implementations) - PAPER-BASED
         for technique in hlg.get("Level1", []):
             self.G.add_node(
                 technique,
                 level="Level1",
                 color=self.level_colors["Level1"],
-                title=f"Level 1 (Paper): {technique}",
+                title=f"Level 1 - Technical Solution (Paper): {technique}",
                 size=20,
                 is_inferred=False
             )
@@ -113,12 +205,9 @@ class GraphBuilder:
             explanation = relation.get("explanation", "")
             
             if source and target:
-                # Get styling for this relation type
-                style = self.edge_styles.get(rel_type, {
-                    "color": "#666666",
-                    "width": 2,
-                    "dashes": False
-                })
+                # Determine edge styling based on same-level vs cross-level
+                style = self._determine_edge_color(source, target, is_cross_paper=False, 
+                                                   is_inferred=False, rel_type=rel_type)
                 
                 # Include confidence in the edge title
                 title_text = f"[PAPER] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
@@ -180,12 +269,9 @@ class GraphBuilder:
             explanation = inferred_relation.get("explanation", "")
             
             if source and target:
-                # Get styling for this relation type
-                style = self.edge_styles.get(rel_type, {
-                    "color": "#666666",
-                    "width": 2,
-                    "dashes": False
-                })
+                # Determine edge styling based on same-level vs cross-level (inferred)
+                style = self._determine_edge_color(source, target, is_cross_paper=False, 
+                                                   is_inferred=True, rel_type=rel_type)
                 
                 # Inferred relations always have dashed lines
                 title_text = f"[INFERRED] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
@@ -200,6 +286,221 @@ class GraphBuilder:
                     width=style["width"],
                     dashes=True,  # Always dashed for inferred relations
                     is_inferred=True
+                )
+        
+        return self.G
+    
+    def build_multi_paper_graph(self, multi_paper_data: Dict) -> nx.DiGraph:
+        """
+        Build a NetworkX graph from multi-paper analysis data.
+        
+        Args:
+            multi_paper_data: Dictionary containing:
+                - papers: List of paper dicts with hlg_data and color info
+                - cross_paper_relations: List of cross-paper relation dicts
+                
+        Returns:
+            NetworkX directed graph with all papers and cross-paper relations
+        """
+        self.G = nx.DiGraph()
+        
+        papers = multi_paper_data.get('papers', [])
+        cross_paper_relations = multi_paper_data.get('cross_paper_relations', [])
+        
+        # Add nodes from each paper with paper-specific colors
+        for paper in papers:
+            paper_id = paper['id']
+            paper_name = paper['name']
+            hlg = paper['hlg_data']
+            colors = paper['color']
+            
+            # Level 3 nodes
+            for concept in hlg.get("Level3", []):
+                node_id = f"{paper_id}::{concept}"
+                self.G.add_node(
+                    node_id,
+                    level="Level3",
+                    color=colors['l3'],
+                    title=f"Level 3 - Problem [{paper_name}]: {concept}",
+                    size=30,
+                    is_inferred=False,
+                    paper_id=paper_id,
+                    original_name=concept
+                )
+            
+            # Level 2 Problem nodes
+            for problem in hlg.get("Level2", {}).get("Problem", []):
+                node_id = f"{paper_id}::{problem}"
+                self.G.add_node(
+                    node_id,
+                    level="Level2_Problem",
+                    color=colors['l2p'],
+                    title=f"Level 2 - Problem Formulation [{paper_name}]: {problem}",
+                    size=25,
+                    is_inferred=False,
+                    paper_id=paper_id,
+                    original_name=problem
+                )
+            
+            # Level 2 Method nodes
+            for method in hlg.get("Level2", {}).get("Method", []):
+                node_id = f"{paper_id}::{method}"
+                self.G.add_node(
+                    node_id,
+                    level="Level2_Method",
+                    color=colors['l2m'],
+                    title=f"Level 2 - Solution Approach [{paper_name}]: {method}",
+                    size=25,
+                    is_inferred=False,
+                    paper_id=paper_id,
+                    original_name=method
+                )
+            
+            # Level 1 nodes
+            for technique in hlg.get("Level1", []):
+                node_id = f"{paper_id}::{technique}"
+                self.G.add_node(
+                    node_id,
+                    level="Level1",
+                    color=colors['l1'],
+                    title=f"Level 1 - Technical Solution [{paper_name}]: {technique}",
+                    size=20,
+                    is_inferred=False,
+                    paper_id=paper_id,
+                    original_name=technique
+                )
+            
+            # Add intra-paper relations
+            for relation in hlg.get("Level2", {}).get("Relations", []):
+                source = relation.get("source")
+                target = relation.get("target")
+                rel_type = relation.get("relation", "relates-to")
+                confidence = relation.get("confidence", "N/A")
+                explanation = relation.get("explanation", "")
+                
+                if source and target:
+                    source_id = f"{paper_id}::{source}"
+                    target_id = f"{paper_id}::{target}"
+                    
+                    # Determine edge styling based on same-level vs cross-level
+                    style = self._determine_edge_color(source_id, target_id, is_cross_paper=False, 
+                                                       is_inferred=False, rel_type=rel_type)
+                    
+                    title_text = f"[PAPER: {paper_name}] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                    
+                    self.G.add_edge(
+                        source_id,
+                        target_id,
+                        label=rel_type,
+                        title=title_text,
+                        arrows="to",
+                        color=style["color"],
+                        width=style["width"],
+                        dashes=style["dashes"],
+                        is_cross_paper=False
+                    )
+            
+            # Add inferred nodes (if present)
+            for inferred_node in hlg.get("InferredNodes", []):
+                node_name = inferred_node.get("node")
+                node_level = inferred_node.get("level")
+                confidence = inferred_node.get("confidence", "N/A")
+                explanation = inferred_node.get("explanation", "")
+                
+                node_id = f"{paper_id}::{node_name}"
+                
+                # Map level to color
+                if node_level == "Level3":
+                    color = colors['l3']
+                    size = 30
+                    level_key = "Level3"
+                elif node_level == "Level2":
+                    color = colors['l2m']
+                    size = 25
+                    level_key = "Level2_Method"
+                else:
+                    color = colors['l1']
+                    size = 20
+                    level_key = "Level1"
+                
+                title_text = f"[INFERRED - {paper_name}] {node_level}: {node_name}\nConfidence: {confidence}/10\n{explanation}"
+                
+                self.G.add_node(
+                    node_id,
+                    level=level_key,
+                    color=color,
+                    title=title_text,
+                    size=size,
+                    is_inferred=True,
+                    borderWidth=2,
+                    shapeProperties={"borderDashes": [5, 5]},
+                    paper_id=paper_id,
+                    original_name=node_name
+                )
+            
+            # Add inferred intra-paper relations (if present)
+            for inferred_relation in hlg.get("InferredRelations", []):
+                source = inferred_relation.get("source")
+                target = inferred_relation.get("target")
+                rel_type = inferred_relation.get("relation", "relates-to")
+                confidence = inferred_relation.get("confidence", "N/A")
+                explanation = inferred_relation.get("explanation", "")
+                
+                if source and target:
+                    source_id = f"{paper_id}::{source}"
+                    target_id = f"{paper_id}::{target}"
+                    
+                    # Determine edge styling based on same-level vs cross-level (inferred)
+                    style = self._determine_edge_color(source_id, target_id, is_cross_paper=False, 
+                                                       is_inferred=True, rel_type=rel_type)
+                    
+                    title_text = f"[INFERRED - {paper_name}] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                    
+                    self.G.add_edge(
+                        source_id,
+                        target_id,
+                        label=rel_type,
+                        title=title_text,
+                        arrows="to",
+                        color=style["color"],
+                        width=style["width"],
+                        dashes=True,
+                        is_cross_paper=False
+                    )
+        
+        # Add cross-paper relations (distinct styling)
+        for cross_rel in cross_paper_relations:
+            source = cross_rel.get("source")
+            source_paper = cross_rel.get("source_paper")
+            target = cross_rel.get("target")
+            target_paper = cross_rel.get("target_paper")
+            rel_type = cross_rel.get("relation", "relates-to")
+            confidence = cross_rel.get("confidence", "N/A")
+            explanation = cross_rel.get("explanation", "")
+            
+            if source and target and source_paper and target_paper:
+                source_id = f"{source_paper}::{source}"
+                target_id = f"{target_paper}::{target}"
+                
+                # Get source and target paper names
+                source_paper_data = next((p for p in papers if p['id'] == source_paper), None)
+                target_paper_data = next((p for p in papers if p['id'] == target_paper), None)
+                source_paper_name = source_paper_data['name'] if source_paper_data else source_paper
+                target_paper_name = target_paper_data['name'] if target_paper_data else target_paper
+                
+                # Cross-paper edges have special styling (thick magenta dashed line)
+                title_text = f"[CROSS-PAPER] {rel_type}\n[{source_paper_name}] {source} → [{target_paper_name}] {target}\nConfidence: {confidence}/10\n{explanation}"
+                
+                self.G.add_edge(
+                    source_id,
+                    target_id,
+                    label=rel_type,
+                    title=title_text,
+                    arrows="to",
+                    color="#FF00FF",  # Magenta for cross-paper
+                    width=4,  # Thicker line
+                    dashes=[10, 5],  # Distinct dashed pattern
+                    is_cross_paper=True
                 )
         
         return self.G
@@ -292,9 +593,15 @@ class GraphBuilder:
             # Check if this is an inferred node
             is_inferred = attrs.get("is_inferred", False)
             
+            # Get display label (remove paper prefix for multi-paper mode)
+            display_label = attrs.get("original_name", node)
+            if display_label == node and "::" in node:
+                # This is from multi-paper mode, extract the concept name
+                display_label = node.split("::", 1)[1] if "::" in node else node
+            
             # Apply dashed border for inferred nodes
             node_params = {
-                "label": node,
+                "label": display_label,
                 "color": attrs.get("color", "#97C2FC"),
                 "title": attrs.get("title", node),
                 "size": attrs.get("size", 20),

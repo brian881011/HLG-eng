@@ -11,6 +11,9 @@ This tool automatically analyzes research papers (PDF) and generates a **three-l
 
 The structure follows: **Problem → Formulation → Solution**
 
+### 🆕 **Multi-Paper Comparison Mode**
+Compare multiple research papers (2-5) and automatically identify cross-paper relations! Perfect for literature reviews, approach comparison, and understanding how papers relate to each other. See [MULTI_PAPER_MODE.md](MULTI_PAPER_MODE.md) for details.
+
 ### 🔍 Multi-Pass Analysis System
 
 The application uses an intelligent **two-pass (or three-pass) approach**:
@@ -77,11 +80,13 @@ research-logic-graph/
 ├── .env                            # API keys (create this file)
 ├── README.md                       # This file
 ├── QUICKSTART.md                   # Quick start guide
+├── MULTI_PAPER_MODE.md             # Multi-paper comparison guide
 ├── IMPROVEMENTS.md                 # Development notes
 ├── prompts/
 │   ├── paper_to_logicgraph.txt    # Pass 1: Node extraction prompt
 │   ├── find_relations.txt          # Pass 2: Relation finding prompt
 │   ├── infer_context.txt           # Pass 3: Contextual inference prompt
+│   ├── cross_paper_relations.txt   # Pass 4: Cross-paper relation finding (multi-paper mode)
 │   └── README.md                   # Prompt documentation
 ├── examples/
 │   └── BETag_output.json          # Example output
@@ -234,13 +239,19 @@ Use these scores to filter or prioritize connections when working with the extra
 
 ## 🔗 Supported Relations
 
+### Problem-to-Problem (L3→L3)
+- `causes` - One research problem leads to or creates another
+- `contributes-to` - One problem contributes to a broader problem
+- `related-to` - Problems are connected or complementary
+- `extends` - One problem builds upon another
+- `conflicts` - Mutually exclusive problem framings
+
 ### Cross-Level (Problem-Solving Flow)
 - `formulated-as`, `reduced-to`, `modeled-as` - Problem → Formulation (L3→L2)
 - `solved-by`, `implemented-via`, `optimized-by` - Formulation → Solution (L2→L1)
 - `implements`, `approximates` - Solution → Formulation (L1→L2)
 
-### Within-Level
-- `causes` - One concept leads to another
+### Within-Level (L2→L2, L1→L1)
 - `related-to` - Concepts are connected
 - `improves`, `extends` - Incremental improvements
 - `conflicts` - Contradictory approaches
@@ -271,6 +282,8 @@ Modify these files to adjust how the LLM analyzes papers and extracts logic grap
 
 ## 📊 Example Usage
 
+### Single Paper Mode
+
 1. **Upload**: Upload a research paper PDF
 2. **Extract**: Click "Extract Text from PDF" (uses smart section-aware extraction)
 3. **Configure** (Optional): In sidebar, adjust settings:
@@ -287,6 +300,21 @@ Modify these files to adjust how the LLM analyzes papers and extracts logic grap
    - Hover over nodes/edges to see confidence scores and explanations
 7. **Export**: Download JSON, HTML, or graph structure from "Export" tab
 
+### Multi-Paper Mode
+
+1. **Select Mode**: Click "📚 Multi-Paper Mode" at the top
+2. **Upload**: Upload 2-5 research papers (PDFs)
+3. **Extract**: Click "Extract Text from All Papers"
+4. **Configure**: Adjust settings in sidebar (same as single paper mode)
+5. **Analyze**: Click "Analyze All Papers & Find Cross-Paper Relations"
+   - Phase 1: Analyzes each paper individually
+   - Phase 2: Finds cross-paper relations
+6. **Review**: View per-paper results and cross-paper relations
+7. **Visualize**: View combined graph with color-coded papers and magenta cross-paper edges
+8. **Export**: Download multi-paper analysis JSON or HTML
+
+For detailed multi-paper mode instructions, see [MULTI_PAPER_MODE.md](MULTI_PAPER_MODE.md)
+
 ## 🔐 API Keys
 
 This project uses OpenRouter for LLM access. Get your API key at:
@@ -296,11 +324,14 @@ https://openrouter.ai/
 
 ### ✅ Implemented Features:
 - ✅ Multi-pass analysis system (2-pass or 3-pass)
+- ✅ Multi-paper comparison mode (2-5 papers)
+- ✅ Cross-paper relation detection
 - ✅ Confidence scoring for all relations
 - ✅ Contextual inference (Pass 3)
 - ✅ Section-aware PDF extraction
 - ✅ Token usage tracking
 - ✅ Visual distinction for inferred elements
+- ✅ Level 3→Level 3 problem relations
 
 ### 🔮 Future Extensions:
 - **Graph Diffusion Mode**: Generate variations of logic graphs

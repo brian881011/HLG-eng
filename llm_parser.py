@@ -45,6 +45,7 @@ class LLMParser:
         self.prompt_template = self._load_prompt_template()
         self.relations_prompt_template = self._load_prompt_template("prompts/find_relations.txt")
         self.inference_prompt_template = self._load_prompt_template("prompts/infer_context.txt")
+        self.cross_paper_prompt_template = self._load_prompt_template("prompts/cross_paper_relations.txt")
     
     def _load_prompt_template(self, prompt_path: str = "prompts/paper_to_logicgraph.txt") -> str:
         """
@@ -367,6 +368,110 @@ RELATIONS FROM PAPER:
         
         except Exception as e:
             raise Exception(f"Error inferring context with LLM: {str(e)}")
+    
+    def find_cross_paper_relations(self, papers: list) -> Dict:
+        """
+        PASS 4 (Multi-Paper Mode): Find relations between concepts from different papers.
+        
+        Args:
+            papers: List of paper dictionaries, each containing:
+                - id: paper identifier
+                - name: paper filename
+                - text: extracted paper text (for context)
+                - hlg_data: HLG data from individual analysis
+                
+        Returns:
+            Dictionary with cross-paper relations array (with confidence scores) and token usage
+        """
+        # Format papers data for the prompt
+        papers_text = ""
+        for paper in papers:
+            hlg = paper['hlg_data']
+            
+            # Get paper abstract/intro (first 2000 chars for context)
+            paper_excerpt = paper['text'][:2000] if len(paper['text']) > 2000 else paper['text']
+            
+            papers_text += f"""
+========================================
+PAPER ID: {paper['id']}
+PAPER NAME: {paper['name']}
+========================================
+
+PAPER EXCERPT (for context):
+{paper_excerpt}
+
+EXTRACTED CONCEPTS:
+
+Level 3 (Problems & Challenges):
+{chr(10).join(f"  - {node}" for node in hlg.get("Level3", []))}
+
+Level 2 - Problem Formulations:
+{chr(10).join(f"  - {node}" for node in hlg.get("Level2", {}).get("Problem", []))}
+
+Level 2 - Solution Approaches:
+{chr(10).join(f"  - {node}" for node in hlg.get("Level2", {}).get("Method", []))}
+
+Level 1 (Techniques & Implementations):
+{chr(10).join(f"  - {node}" for node in hlg.get("Level1", []))}
+
+"""
+        
+        # Construct the prompt
+        full_prompt = self.cross_paper_prompt_template.replace("{papers_data}", papers_text.strip())
+        
+        try:
+            # Call the LLM API
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "user", "content": full_prompt}
+                ],
+                temperature=0.1,  # Low temperature for accurate comparison
+                max_tokens=3000,
+                seed=42
+            )
+            
+            # Extract the response
+            content = response.choices[0].message.content
+            
+            # Parse JSON from the response
+            parsed_json = self._extract_json(content)
+            
+            # Validate structure
+            if "relations" not in parsed_json:
+                raise ValueError("Missing required key: relations")
+            
+            if not isinstance(parsed_json["relations"], list):
+                raise ValueError("relations must be a list")
+            
+            # Validate each cross-paper relation
+            for i, relation in enumerate(parsed_json["relations"]):
+                required_fields = ["source", "source_paper", "target", "target_paper", "relation", "confidence", "explanation"]
+                if not all(k in relation for k in required_fields):
+                    raise ValueError(
+                        f"Cross-paper relation {i}: must have source, source_paper, target, target_paper, relation, confidence, and explanation fields"
+                    )
+                
+                # Validate confidence
+                confidence = relation.get("confidence")
+                if not isinstance(confidence, (int, float)) or not (1 <= confidence <= 10):
+                    raise ValueError(f"Cross-paper relation {i}: confidence must be a number between 1 and 10")
+                
+                # Validate that source_paper != target_paper
+                if relation.get("source_paper") == relation.get("target_paper"):
+                    raise ValueError(f"Cross-paper relation {i}: source_paper and target_paper must be different")
+            
+            # Add token usage information
+            parsed_json["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
+            
+            return parsed_json
+        
+        except Exception as e:
+            raise Exception(f"Error finding cross-paper relations with LLM: {str(e)}")
     
     def _extract_json(self, text: str) -> Dict:
         """

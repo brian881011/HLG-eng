@@ -11,11 +11,13 @@ YOUR TASK:
 Given this specific combination of concepts and relations, identify:
 
 1. **Inferred Nodes** (new concepts NOT in the paper but highly relevant):
-   - Underlying theories or principles that connect these concepts
-   - Broader research areas or paradigms this work relates to
-   - Related methodologies or approaches not explicitly mentioned
-   - Implicit assumptions or foundational concepts
+   - Level 3: Broader research problems or challenges this work connects to
+   - Level 2: Related mathematical formulations or frameworks not explicitly mentioned
+   - Level 1: Underlying technical components or implicit implementations
+   - Foundational concepts or theories that underpin the research
    - Adjacent research topics that naturally connect to this work
+
+REMEMBER: The hierarchy is Problem (L3) → Formulation (L2) → Solution (L1)
 
 2. **Inferred Relations**:
    - Connections between inferred nodes and existing nodes
@@ -70,15 +72,16 @@ For Inferred Relations:
   * 3-4: Weak inference, somewhat speculative
   * 1-2: Highly speculative, minimal evidence
 
-RELATION TYPES (same as before):
+RELATION TYPES:
 
-Problem Flow: causes, motivates
-Solution Flow: mitigates, improves, extends, conflicts
-Structure: is-part-of, implements
+Problem-to-Formulation (L3→L2): formulated-as, reduced-to, modeled-as
+Formulation-to-Solution (L2→L1): solved-by, implemented-via, optimized-by
+Solution-to-Formulation (L1→L2): implements, approximates
+Within-Level: causes, related-to, improves, extends, conflicts, is-part-of
 Dependencies: requires, enables
 Evidence/Validation: validates, supports
 
-Or create your own relation types if more appropriate.
+Or create your own relation types if more appropriate to capture the inference.
 
 RULES:
 - Focus on QUALITY over quantity (3-5 inferred nodes is often enough)
@@ -86,7 +89,10 @@ RULES:
 - Inferred relations should help explain "why these specific concepts matter together"
 - Be specific to this paper's domain and focus
 - Use exact node names (case-sensitive) when referencing existing nodes
-- Mark appropriate level for inferred nodes (Level1/Level2/Level3)
+- Mark appropriate level for inferred nodes:
+  * Level3 = Research field problems/challenges
+  * Level2 = Mathematical/conceptual formulations
+  * Level1 = Technical solutions/algorithms
 
 Return only the JSON output.
 

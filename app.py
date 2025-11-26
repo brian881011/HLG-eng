@@ -78,6 +78,7 @@ def load_custom_css():
 
 def initialize_session_state():
     """Initialize session state variables."""
+    # Single paper mode
     if 'extracted_text' not in st.session_state:
         st.session_state.extracted_text = None
     if 'hlg_data' not in st.session_state:
@@ -86,6 +87,16 @@ def initialize_session_state():
         st.session_state.graph_html = None
     if 'processing_complete' not in st.session_state:
         st.session_state.processing_complete = False
+    
+    # Multi-paper mode
+    if 'multi_papers' not in st.session_state:
+        st.session_state.multi_papers = []  # List of {id, name, text, hlg_data, color}
+    if 'multi_graph_data' not in st.session_state:
+        st.session_state.multi_graph_data = None
+    if 'multi_graph_html' not in st.session_state:
+        st.session_state.multi_graph_html = None
+    if 'multi_processing_complete' not in st.session_state:
+        st.session_state.multi_processing_complete = False
 
 
 def main():
@@ -95,7 +106,17 @@ def main():
     
     # Header
     st.markdown('<div class="main-header">🧠 Research Logic Graph Extractor</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">建立論文的三層分層邏輯圖 (Hierarchical Logic Graph)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">建立論文的問題→形式化→解法三層邏輯圖 (Problem→Formulation→Solution)</div>', unsafe_allow_html=True)
+    
+    # Mode Selection
+    mode = st.radio(
+        "Select Mode:",
+        ["📄 Single Paper Mode", "📚 Multi-Paper Mode"],
+        horizontal=True,
+        help="Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers"
+    )
+    
+    st.markdown("---")
     
     # Sidebar
     with st.sidebar:
@@ -117,18 +138,22 @@ def main():
         - 🚫 Skips low-value content (References, Acknowledgments)
         - ⚡ Optimizes content for LLM analysis
         
-        **Three Levels:**
-        - 🔵 **Level 3**: Abstract theoretical concepts
-        - 🔴 **Level 2**: Problems (pink) & Methods (green)
-        - ⚫ **Level 1**: Concrete techniques
+        **Three Levels (Problem → Formulation → Solution):**
+        - 🔵 **Level 3**: Research field problems & challenges
+        - 🟣 **Level 2**: Mathematical/conceptual formulations
+        - ⚫ **Level 1**: Technical solutions & algorithms
         
         **Relation Types:**
         
-        *Problem Flow:* causes, motivates
+        *Problem → Problem (L3→L3):* causes, contributes-to, related-to, extends, conflicts
         
-        *Solution:* mitigates, improves, extends, conflicts
+        *Problem → Formulation (L3→L2):* formulated-as, reduced-to, modeled-as
         
-        *Structure:* is-part-of, implements
+        *Formulation → Solution (L2→L1):* solved-by, implemented-via, optimized-by
+        
+        *Solution → Formulation (L1→L2):* implements, approximates
+        
+        *Within-Level (L2→L2, L1→L1):* related-to, improves, extends, conflicts, is-part-of
         
         *Dependencies:* requires, enables
         
@@ -171,6 +196,17 @@ def main():
         st.session_state.max_chars = max_chars
         st.session_state.enable_inference = enable_inference
     
+    # ==================== SINGLE PAPER MODE ====================
+    if mode == "📄 Single Paper Mode":
+        render_single_paper_mode()
+    
+    # ==================== MULTI-PAPER MODE ====================
+    else:
+        render_multi_paper_mode()
+
+
+def render_single_paper_mode():
+    """Render the single paper analysis mode."""
     # Main content
     tab1, tab2, tab3, tab4 = st.tabs(["📄 Upload", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
     
@@ -311,21 +347,25 @@ def main():
                         col1, col2, col3 = st.columns(3)
                         
                         with col1:
-                            st.markdown("### 🔵 Level 3: Theory")
+                            st.markdown("### 🔵 Level 3: Problems")
+                            st.caption("Research field problems & challenges")
                             for item in hlg_data.get("Level3", []):
                                 st.markdown(f"- {item}")
                         
                         with col2:
-                            st.markdown("### 🔴 Level 2: Problems")
+                            st.markdown("### 🟣 Level 2: Formulations")
+                            st.caption("Mathematical/conceptual frameworks")
                             for item in hlg_data.get("Level2", {}).get("Problem", []):
                                 st.markdown(f"- {item}")
                             
-                            st.markdown("### 🟢 Level 2: Methods")
+                            st.markdown("### 🟣 Level 2: Methods")
+                            st.caption("(Alternative formulations)")
                             for item in hlg_data.get("Level2", {}).get("Method", []):
                                 st.markdown(f"- {item}")
                         
                         with col3:
-                            st.markdown("### ⚫ Level 1: Techniques")
+                            st.markdown("### ⚫ Level 1: Solutions")
+                            st.caption("Technical implementations & algorithms")
                             for item in hlg_data.get("Level1", []):
                                 st.markdown(f"- {item}")
                         
@@ -336,23 +376,16 @@ def main():
                             for i, rel in enumerate(relations, 1):
                                 confidence = rel.get('confidence', 'N/A')
                                 explanation = rel.get('explanation', '')
+                                source = rel.get('source', '')
+                                target = rel.get('target', '')
                                 
-                                # Color code confidence
-                                if isinstance(confidence, (int, float)):
-                                    if confidence >= 8:
-                                        confidence_color = "#50C878"  # Green
-                                    elif confidence >= 6:
-                                        confidence_color = "#FFD700"  # Yellow
-                                    elif confidence >= 4:
-                                        confidence_color = "#FFA500"  # Orange
-                                    else:
-                                        confidence_color = "#E85D75"  # Red
-                                    confidence_badge = f'<span style="background-color: {confidence_color}; color: white; padding: 2px 8px; border-radius: 4px; font-weight: bold;">{confidence}/10</span>'
-                                else:
-                                    confidence_badge = f'<span style="background-color: #999; color: white; padding: 2px 8px; border-radius: 4px;">N/A</span>'
+                                # Get level badges for source and target
+                                source_badge = get_node_level_badge(source, hlg_data)
+                                target_badge = get_node_level_badge(target, hlg_data)
+                                confidence_badge = render_confidence_badge(confidence)
                                 
                                 st.markdown(f"""
-                                **[{i}]** **{rel.get('source')}** → *{rel.get('relation')}* → **{rel.get('target')}** {confidence_badge}
+                                **[{i}]** {source_badge} **{source}** → *{rel.get('relation')}* → {target_badge} **{target}** {confidence_badge}
                                 """, unsafe_allow_html=True)
                                 
                                 if explanation:
@@ -418,6 +451,12 @@ def main():
                                 for i, rel in enumerate(inferred_relations, 1):
                                     confidence = rel.get('confidence', 'N/A')
                                     explanation = rel.get('explanation', '')
+                                    source = rel.get('source', '')
+                                    target = rel.get('target', '')
+                                    
+                                    # Get level badges for source and target
+                                    source_badge = get_node_level_badge(source, hlg_data)
+                                    target_badge = get_node_level_badge(target, hlg_data)
                                     
                                     # Color code confidence (purple theme for inferred)
                                     if isinstance(confidence, (int, float)):
@@ -434,7 +473,7 @@ def main():
                                         confidence_badge = f'<span style="background-color: #999; color: white; padding: 2px 8px; border-radius: 4px;">N/A</span>'
                                     
                                     st.markdown(f"""
-                                    **[{i}]** **{rel.get('source')}** → *{rel.get('relation')}* → **{rel.get('target')}** {confidence_badge}
+                                    **[{i}]** {source_badge} **{source}** → *{rel.get('relation')}* → {target_badge} **{target}** {confidence_badge}
                                     """, unsafe_allow_html=True)
                                     
                                     if explanation:
@@ -547,6 +586,520 @@ def main():
                 )
             except Exception as e:
                 st.error(f"❌ Error generating graph structure: {str(e)}")
+
+
+def render_confidence_badge(confidence):
+    """Helper function to render confidence badge with color coding."""
+    if isinstance(confidence, (int, float)):
+        if confidence >= 8:
+            confidence_color = "#50C878"  # Green
+        elif confidence >= 6:
+            confidence_color = "#FFD700"  # Yellow
+        elif confidence >= 4:
+            confidence_color = "#FFA500"  # Orange
+        else:
+            confidence_color = "#E85D75"  # Red
+        return f'<span style="background-color: {confidence_color}; color: white; padding: 2px 8px; border-radius: 4px; font-weight: bold;">{confidence}/10</span>'
+    else:
+        return f'<span style="background-color: #999; color: white; padding: 2px 8px; border-radius: 4px;">N/A</span>'
+
+
+def get_node_level_badge(node_name, hlg_data):
+    """Helper function to get level badge for a node based on HLG data."""
+    # Check Level 3
+    if node_name in hlg_data.get("Level3", []):
+        return '<span style="background-color: #4A90E2; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold;">L3</span>'
+    
+    # Check Level 2 - Problem
+    if node_name in hlg_data.get("Level2", {}).get("Problem", []):
+        return '<span style="background-color: #9B59B6; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold;">L2</span>'
+    
+    # Check Level 2 - Method
+    if node_name in hlg_data.get("Level2", {}).get("Method", []):
+        return '<span style="background-color: #50C878; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold;">L2</span>'
+    
+    # Check Level 1
+    if node_name in hlg_data.get("Level1", []):
+        return '<span style="background-color: #9B9B9B; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold;">L1</span>'
+    
+    # Check Inferred Nodes
+    for inferred_node in hlg_data.get("InferredNodes", []):
+        if inferred_node.get("node") == node_name:
+            level = inferred_node.get("level", "")
+            if level == "Level3":
+                return '<span style="background-color: #4A90E2; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold; border: 1px dashed white;">L3*</span>'
+            elif level == "Level2":
+                return '<span style="background-color: #9B59B6; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold; border: 1px dashed white;">L2*</span>'
+            elif level == "Level1":
+                return '<span style="background-color: #9B9B9B; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold; border: 1px dashed white;">L1*</span>'
+    
+    # Unknown level
+    return '<span style="background-color: #666; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em;">?</span>'
+
+
+def render_multi_paper_mode():
+    """Render the multi-paper analysis mode."""
+    # Define paper colors for visualization
+    PAPER_COLORS = [
+        {"name": "Blue", "hex": "#4A90E2", "l3": "#4A90E2", "l2p": "#9B59B6", "l2m": "#50C878", "l1": "#9B9B9B"},
+        {"name": "Red", "hex": "#E74C3C", "l3": "#E74C3C", "l2p": "#E67E22", "l2m": "#F39C12", "l1": "#BDC3C7"},
+        {"name": "Green", "hex": "#27AE60", "l3": "#27AE60", "l2p": "#16A085", "l2m": "#1ABC9C", "l1": "#95A5A6"},
+        {"name": "Purple", "hex": "#8E44AD", "l3": "#8E44AD", "l2p": "#9B59B6", "l2m": "#BB79C6", "l1": "#A9AEAF"},
+        {"name": "Orange", "hex": "#D35400", "l3": "#D35400", "l2p": "#E67E22", "l2m": "#F39C12", "l1": "#BDC3C7"}
+    ]
+    
+    st.header("📚 Multi-Paper Comparison Mode")
+    st.markdown("Upload and compare multiple research papers to find cross-paper relations and insights.")
+    
+    tab1, tab2, tab3, tab4 = st.tabs(["📄 Upload Papers", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
+    
+    # Tab 1: Upload Papers
+    with tab1:
+        st.header("📄 Upload Research Papers")
+        st.markdown("Upload 2-5 papers for comparative analysis")
+        
+        # File uploader for multiple files
+        uploaded_files = st.file_uploader(
+            "Choose PDF files",
+            type=['pdf'],
+            accept_multiple_files=True,
+            help="Upload 2-5 research papers in PDF format"
+        )
+        
+        if uploaded_files:
+            st.success(f"✅ {len(uploaded_files)} file(s) uploaded")
+            
+            # Display uploaded papers
+            st.subheader("📋 Uploaded Papers")
+            
+            for idx, uploaded_file in enumerate(uploaded_files):
+                color = PAPER_COLORS[idx % len(PAPER_COLORS)]
+                
+                col1, col2, col3 = st.columns([3, 2, 1])
+                
+                with col1:
+                    st.markdown(f"**Paper {idx+1}:** {uploaded_file.name}")
+                    st.markdown(f"<span style='background-color: {color['hex']}; color: white; padding: 2px 8px; border-radius: 4px;'>{color['name']}</span>", unsafe_allow_html=True)
+                
+                with col2:
+                    # Check if already extracted
+                    existing_paper = next((p for p in st.session_state.multi_papers if p['name'] == uploaded_file.name), None)
+                    if existing_paper and existing_paper.get('text'):
+                        st.success(f"✓ Extracted ({len(existing_paper['text'])} chars)")
+                    else:
+                        st.info("⏳ Not extracted")
+                
+                with col3:
+                    if st.button(f"🗑️", key=f"remove_{idx}"):
+                        st.session_state.multi_papers = [p for p in st.session_state.multi_papers if p['name'] != uploaded_file.name]
+                        st.rerun()
+            
+            st.markdown("---")
+            
+            # Extract all papers button
+            if st.button("🔍 Extract Text from All Papers"):
+                with st.spinner("Extracting text from all papers..."):
+                    try:
+                        st.session_state.multi_papers = []
+                        
+                        for idx, uploaded_file in enumerate(uploaded_files):
+                            color = PAPER_COLORS[idx % len(PAPER_COLORS)]
+                            
+                            # Extract text
+                            pdf_bytes = uploaded_file.read()
+                            text = extract_text_from_pdf_bytes(
+                                pdf_bytes,
+                                section_aware=True,
+                                max_chars=st.session_state.max_chars
+                            )
+                            
+                            # Store paper data
+                            paper_data = {
+                                'id': f"paper_{idx+1}",
+                                'name': uploaded_file.name,
+                                'text': text,
+                                'color': color,
+                                'hlg_data': None
+                            }
+                            st.session_state.multi_papers.append(paper_data)
+                            
+                            # Reset to beginning for next iteration
+                            uploaded_file.seek(0)
+                        
+                        st.success(f"✅ Extracted text from {len(st.session_state.multi_papers)} papers!")
+                        
+                        # Show preview
+                        with st.expander("📖 Preview Extracted Texts"):
+                            for paper in st.session_state.multi_papers:
+                                st.markdown(f"**{paper['name']}** ({len(paper['text'])} chars)")
+                                st.text(paper['text'][:500] + "..." if len(paper['text']) > 500 else paper['text'])
+                                st.markdown("---")
+                    
+                    except Exception as e:
+                        st.error(f"❌ Error extracting text: {str(e)}")
+        
+        else:
+            st.info("👆 Please upload 2 or more PDF files to begin")
+        
+        # Display current papers in session
+        if st.session_state.multi_papers:
+            st.markdown("---")
+            st.subheader("✅ Papers Ready for Analysis")
+            for paper in st.session_state.multi_papers:
+                st.markdown(f"- **{paper['name']}** ({len(paper['text'])} chars) - {paper['color']['name']}")
+    
+    # Tab 2: Analysis
+    with tab2:
+        st.header("🔍 Multi-Paper Analysis")
+        
+        if not st.session_state.multi_papers or len(st.session_state.multi_papers) < 2:
+            st.warning("⚠️ Please upload and extract text from at least 2 papers (Tab: Upload Papers)")
+        else:
+            st.markdown(f"""
+            <div class="info-box">
+            <strong>Ready for Analysis</strong><br>
+            Papers: {len(st.session_state.multi_papers)}<br>
+            Model: {st.session_state.model}<br>
+            Pass 3 (Inference): {"✅ Enabled" if st.session_state.get('enable_inference', False) else "❌ Disabled"}
+            </div>
+            """, unsafe_allow_html=True)
+            
+            if st.button("🚀 Analyze All Papers & Find Cross-Paper Relations"):
+                with st.spinner("🧠 Analyzing papers... This may take a few minutes..."):
+                    try:
+                        parser = LLMParser(model=st.session_state.model)
+                        
+                        # Phase 1: Analyze each paper individually
+                        st.markdown("### Phase 1: Analyzing Individual Papers")
+                        progress_bar = st.progress(0)
+                        
+                        for idx, paper in enumerate(st.session_state.multi_papers):
+                            st.write(f"📄 Analyzing {paper['name']}...")
+                            
+                            hlg_data = parser.parse_paper(
+                                paper['text'],
+                                max_chars=st.session_state.max_chars,
+                                enable_inference=st.session_state.get('enable_inference', False)
+                            )
+                            
+                            paper['hlg_data'] = hlg_data
+                            progress_bar.progress((idx + 1) / len(st.session_state.multi_papers))
+                        
+                        st.success("✅ Phase 1 Complete: All papers analyzed individually")
+                        
+                        # Phase 2: Find cross-paper relations
+                        st.markdown("### Phase 2: Finding Cross-Paper Relations")
+                        
+                        cross_paper_data = parser.find_cross_paper_relations(
+                            st.session_state.multi_papers
+                        )
+                        
+                        st.session_state.multi_graph_data = {
+                            'papers': st.session_state.multi_papers,
+                            'cross_paper_relations': cross_paper_data.get('relations', []),
+                            'cross_paper_confidence': cross_paper_data.get('overall_confidence', 'N/A'),
+                            'cross_paper_explanation': cross_paper_data.get('overall_explanation', ''),
+                            '_cross_paper_token_usage': cross_paper_data.get('_token_usage', {})
+                        }
+                        
+                        st.session_state.multi_processing_complete = True
+                        st.success("✅ Phase 2 Complete: Cross-paper relations identified!")
+                        
+                        # Display results
+                        st.markdown("---")
+                        st.subheader("📊 Analysis Results")
+                        
+                        # Display per-paper relations in separate blocks
+                        for paper in st.session_state.multi_papers:
+                            hlg = paper['hlg_data']
+                            paper_color = paper['color']['hex']
+                            
+                            st.markdown("---")
+                            
+                            # Paper header with color
+                            st.markdown(f"""
+                            <div style="background-color: {paper_color}; color: white; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                                <h3 style="margin: 0;">📄 {paper['name']}</h3>
+                                <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 0.9em;">Intra-Paper Relations</p>
+                            </div>
+                            """, unsafe_allow_html=True)
+                            
+                            # Statistics
+                            col1, col2, col3, col4 = st.columns(4)
+                            with col1:
+                                st.metric("Level 3 Nodes", len(hlg.get('Level3', [])))
+                            with col2:
+                                l2_count = len(hlg.get('Level2', {}).get('Problem', [])) + len(hlg.get('Level2', {}).get('Method', []))
+                                st.metric("Level 2 Nodes", l2_count)
+                            with col3:
+                                st.metric("Level 1 Nodes", len(hlg.get('Level1', [])))
+                            with col4:
+                                st.metric("Relations", len(hlg.get('Level2', {}).get('Relations', [])))
+                            
+                            # Display relations with confidence scores and explanations
+                            relations = hlg.get('Level2', {}).get('Relations', [])
+                            if relations:
+                                st.markdown(f"#### 🔗 {len(relations)} Relations Found")
+                                
+                                for i, rel in enumerate(relations, 1):
+                                    confidence = rel.get('confidence', 'N/A')
+                                    explanation = rel.get('explanation', '')
+                                    source = rel.get('source', '')
+                                    target = rel.get('target', '')
+                                    
+                                    # Get level badges for source and target
+                                    source_badge = get_node_level_badge(source, hlg)
+                                    target_badge = get_node_level_badge(target, hlg)
+                                    confidence_badge = render_confidence_badge(confidence)
+                                    
+                                    st.markdown(f"""
+                                    **[{i}]** {source_badge} **{source}** → *{rel.get('relation')}* → {target_badge} **{target}** {confidence_badge}
+                                    """, unsafe_allow_html=True)
+                                    
+                                    if explanation:
+                                        st.caption(f"💡 {explanation}")
+                                    
+                                    st.markdown("")  # Spacing
+                            else:
+                                st.info("No intra-paper relations found.")
+                            
+                            # Show token usage in expander
+                            if "_token_usage" in hlg:
+                                with st.expander(f"🔢 Token Usage for {paper['name'][:30]}..."):
+                                    usage = hlg["_token_usage"]
+                                    col1, col2, col3 = st.columns(3)
+                                    col1.metric("Prompt", f"{usage.get('prompt_tokens', 0):,}")
+                                    col2.metric("Completion", f"{usage.get('completion_tokens', 0):,}")
+                                    col3.metric("Total", f"{usage.get('total_tokens', 0):,}")
+                        
+                        # Cross-paper relations (separate block)
+                        st.markdown("---")
+                        
+                        st.markdown("""
+                        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                            <h3 style="margin: 0;">🔗 Cross-Paper Relations</h3>
+                            <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 0.9em;">Relations between concepts from different papers</p>
+                        </div>
+                        """, unsafe_allow_html=True)
+                        
+                        cross_paper_relations = st.session_state.multi_graph_data.get('cross_paper_relations', [])
+                        
+                        if cross_paper_relations:
+                            # Overall confidence
+                            st.markdown(f"""
+                            <div class="info-box">
+                            <strong>🎯 Cross-Paper Analysis Confidence: {st.session_state.multi_graph_data['cross_paper_confidence']}/10</strong><br>
+                            {st.session_state.multi_graph_data['cross_paper_explanation']}
+                            </div>
+                            """, unsafe_allow_html=True)
+                            
+                            st.markdown(f"#### 🔗 {len(cross_paper_relations)} Cross-Paper Relations Found")
+                            
+                            for i, rel in enumerate(cross_paper_relations, 1):
+                                confidence = rel.get('confidence', 'N/A')
+                                explanation = rel.get('explanation', '')
+                                source_paper_id = rel.get('source_paper', 'Unknown')
+                                target_paper_id = rel.get('target_paper', 'Unknown')
+                                source = rel.get('source', '')
+                                target = rel.get('target', '')
+                                
+                                # Find paper colors and names
+                                source_paper_data = next((p for p in st.session_state.multi_papers if p['id'] == source_paper_id), None)
+                                target_paper_data = next((p for p in st.session_state.multi_papers if p['id'] == target_paper_id), None)
+                                
+                                source_color = source_paper_data['color']['hex'] if source_paper_data else '#666'
+                                target_color = target_paper_data['color']['hex'] if target_paper_data else '#666'
+                                source_name = source_paper_data['name'][:25] if source_paper_data else source_paper_id
+                                target_name = target_paper_data['name'][:25] if target_paper_data else target_paper_id
+                                
+                                # Get level badges from respective papers
+                                source_level_badge = get_node_level_badge(source, source_paper_data['hlg_data']) if source_paper_data else ''
+                                target_level_badge = get_node_level_badge(target, target_paper_data['hlg_data']) if target_paper_data else ''
+                                
+                                confidence_badge = render_confidence_badge(confidence)
+                                
+                                st.markdown(f"""
+                                **[{i}]** <span style="background-color: {source_color}; color: white; padding: 2px 6px; border-radius: 3px;" title="{source_paper_data['name'] if source_paper_data else source_paper_id}">{source_name}</span> 
+                                {source_level_badge} **{source}** → *{rel.get('relation')}* → 
+                                <span style="background-color: {target_color}; color: white; padding: 2px 6px; border-radius: 3px;" title="{target_paper_data['name'] if target_paper_data else target_paper_id}">{target_name}</span> 
+                                {target_level_badge} **{target}** {confidence_badge}
+                                """, unsafe_allow_html=True)
+                                
+                                if explanation:
+                                    st.caption(f"💡 {explanation}")
+                                
+                                st.markdown("")  # Spacing
+                        else:
+                            st.info("ℹ️ No cross-paper relations found. This may indicate that the papers cover different topics or use different terminology.")
+                        
+                        # Overall Token usage summary
+                        st.markdown("---")
+                        with st.expander("🔢 Overall Token Usage Summary"):
+                            st.markdown("#### Per-Paper Analysis (Phase 1)")
+                            for paper in st.session_state.multi_papers:
+                                if "_token_usage" in paper['hlg_data']:
+                                    usage = paper['hlg_data']['_token_usage']
+                                    st.markdown(f"**{paper['name'][:40]}...**: {usage.get('total_tokens', 0):,} tokens")
+                            
+                            st.markdown("#### Cross-Paper Analysis (Phase 2)")
+                            if '_cross_paper_token_usage' in st.session_state.multi_graph_data:
+                                usage = st.session_state.multi_graph_data['_cross_paper_token_usage']
+                                st.markdown(f"**Cross-Paper Relations**: {usage.get('total_tokens', 0):,} tokens")
+                            
+                            st.markdown("#### Grand Total")
+                            total_tokens = sum(
+                                p['hlg_data'].get('_token_usage', {}).get('total_tokens', 0) 
+                                for p in st.session_state.multi_papers
+                            )
+                            if '_cross_paper_token_usage' in st.session_state.multi_graph_data:
+                                total_tokens += st.session_state.multi_graph_data['_cross_paper_token_usage'].get('total_tokens', 0)
+                            st.markdown(f"**🎯 Total Tokens Used**: {total_tokens:,}")
+                        
+                    except Exception as e:
+                        st.error(f"❌ Error during analysis: {str(e)}")
+                        import traceback
+                        with st.expander("🐛 Error Details"):
+                            st.code(traceback.format_exc())
+    
+    # Tab 3: Visualization
+    with tab3:
+        st.header("🎨 Multi-Paper Graph Visualization")
+        
+        if not st.session_state.multi_graph_data:
+            st.warning("⚠️ Please complete the analysis first (Tab: Analysis)")
+        else:
+            try:
+                # Paper Filter Toggles
+                st.markdown("### 🔘 Paper Filters")
+                st.caption("Toggle papers on/off to focus on specific papers or see the complete graph")
+                
+                filter_cols = st.columns(len(st.session_state.multi_papers))
+                active_papers = []
+                
+                for idx, (col, paper) in enumerate(zip(filter_cols, st.session_state.multi_papers)):
+                    with col:
+                        # Use paper name as part of key to make it unique
+                        is_active = st.checkbox(
+                            f"📄 {paper['name'][:15]}...",
+                            value=True,  # All papers active by default
+                            key=f"filter_{paper['id']}",
+                            help=f"Show/hide {paper['name']}"
+                        )
+                        
+                        # Show color indicator
+                        st.markdown(f"""
+                        <div style="background-color: {paper['color']['hex']}; color: white; padding: 5px; border-radius: 3px; text-align: center; font-size: 0.8em;">
+                        {paper['color']['name']}
+                        </div>
+                        """, unsafe_allow_html=True)
+                        
+                        if is_active:
+                            active_papers.append(paper['id'])
+                
+                st.markdown("---")
+                
+                # Validate at least one paper is active
+                if not active_papers:
+                    st.warning("⚠️ Please select at least one paper to visualize")
+                else:
+                    # Filter graph data based on active papers
+                    filtered_graph_data = {
+                        'papers': [p for p in st.session_state.multi_graph_data['papers'] if p['id'] in active_papers],
+                        'cross_paper_relations': [
+                            rel for rel in st.session_state.multi_graph_data.get('cross_paper_relations', [])
+                            if rel.get('source_paper') in active_papers and rel.get('target_paper') in active_papers
+                        ]
+                    }
+                    
+                    # Build filtered multi-paper graph
+                    builder = GraphBuilder()
+                    G = builder.build_multi_paper_graph(filtered_graph_data)
+                    
+                    # Display statistics
+                    stats = builder.get_statistics()
+                    
+                    col1, col2, col3, col4 = st.columns(4)
+                    col1.metric("Total Nodes", stats['total_nodes'])
+                    col2.metric("Total Edges", stats['total_edges'])
+                    col3.metric("Active Papers", len(active_papers))
+                    col4.metric("Cross-Paper Relations", len(filtered_graph_data.get('cross_paper_relations', [])))
+                    
+                    # Paper legend (only active papers)
+                    st.markdown("### 📊 Active Papers")
+                    legend_cols = st.columns(len(active_papers))
+                    active_paper_objs = [p for p in st.session_state.multi_papers if p['id'] in active_papers]
+                    for idx, (col, paper) in enumerate(zip(legend_cols, active_paper_objs)):
+                        with col:
+                            st.markdown(f"""
+                            <div style="background-color: {paper['color']['hex']}; color: white; padding: 10px; border-radius: 5px; text-align: center;">
+                            <strong>{paper['name'][:20]}...</strong>
+                            </div>
+                            """, unsafe_allow_html=True)
+                    
+                    st.markdown("---")
+                    
+                    # Generate visualization with filtered data
+                    with st.spinner("Generating interactive graph..."):
+                        net = builder.to_pyvis(height="700px", width="100%")
+                        
+                        # Save to temporary file
+                        with tempfile.NamedTemporaryFile(delete=False, suffix='.html', mode='w', encoding='utf-8') as f:
+                            net.save_graph(f.name)
+                            st.session_state.multi_graph_html = f.name
+                            
+                            # Read and display
+                            with open(f.name, 'r', encoding='utf-8') as html_file:
+                                html_content = html_file.read()
+                                components.html(html_content, height=750, scrolling=True)
+                    
+                    # Dynamic tip based on number of active papers
+                    if len(active_papers) == 1:
+                        st.info("💡 **Tip**: Viewing single paper mode. Toggle other papers on to see cross-paper relations!")
+                    else:
+                        st.info("💡 **Tip**: Papers are color-coded! Cross-paper relations shown with thick magenta dashed lines. Toggle papers on/off to focus. You can drag nodes and zoom in/out!")
+                
+            except Exception as e:
+                st.error(f"❌ Error creating visualization: {str(e)}")
+                import traceback
+                with st.expander("🐛 Error Details"):
+                    st.code(traceback.format_exc())
+    
+    # Tab 4: Export
+    with tab4:
+        st.header("💾 Export Multi-Paper Results")
+        
+        if not st.session_state.multi_graph_data:
+            st.warning("⚠️ Please complete the analysis first (Tab: Analysis)")
+        else:
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                st.subheader("📄 Download JSON")
+                json_str = json.dumps(st.session_state.multi_graph_data, indent=2, ensure_ascii=False)
+                st.download_button(
+                    label="⬇️ Download Multi-Paper Analysis JSON",
+                    data=json_str,
+                    file_name="multi_paper_analysis.json",
+                    mime="application/json"
+                )
+                
+                with st.expander("👁️ Preview JSON"):
+                    st.json(st.session_state.multi_graph_data)
+            
+            with col2:
+                st.subheader("🌐 Download Graph HTML")
+                if st.session_state.multi_graph_html and os.path.exists(st.session_state.multi_graph_html):
+                    with open(st.session_state.multi_graph_html, 'r', encoding='utf-8') as f:
+                        html_content = f.read()
+                    
+                    st.download_button(
+                        label="⬇️ Download Interactive Graph",
+                        data=html_content,
+                        file_name="multi_paper_graph.html",
+                        mime="text/html"
+                    )
+                else:
+                    st.info("📊 Generate visualization first (Tab: Visualization)")
 
 
 if __name__ == "__main__":
