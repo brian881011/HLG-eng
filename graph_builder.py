@@ -525,20 +525,12 @@ class GraphBuilder:
             font_color="black"
         )
         
-        # Configure hierarchical layout (no bouncy physics!)
+        # Configure layout (no bouncy physics, free dragging on both axes!)
         net.set_options("""
         {
           "layout": {
             "hierarchical": {
-              "enabled": true,
-              "direction": "UD",
-              "sortMethod": "directed",
-              "nodeSpacing": 200,
-              "levelSeparation": 250,
-              "treeSpacing": 250,
-              "blockShifting": true,
-              "edgeMinimization": true,
-              "parentCentralization": true
+              "enabled": false
             }
           },
           "physics": {
@@ -552,7 +544,8 @@ class GraphBuilder:
             "borderWidth": 2,
             "borderWidthSelected": 4,
             "shape": "box",
-            "margin": 10
+            "margin": 10,
+            "mass": 1
           },
           "edges": {
             "font": {
@@ -574,21 +567,68 @@ class GraphBuilder:
           "interaction": {
             "dragNodes": true,
             "dragView": true,
-            "zoomView": true
+            "zoomView": true,
+            "hover": true,
+            "hoverConnectedEdges": true,
+            "selectConnectedEdges": true,
+            "multiselect": true,
+            "navigationButtons": true,
+            "keyboard": {
+              "enabled": true,
+              "speed": {
+                "x": 10,
+                "y": 10,
+                "zoom": 0.02
+              }
+            },
+            "tooltipDelay": 100
+          },
+          "manipulation": {
+            "enabled": false
           }
         }
         """)
         
-        # Add nodes with attributes and hierarchical level
+        # Add nodes with attributes and explicit positioning
+        # Count nodes per level for better spacing
+        nodes_by_level = {"Level3": [], "Level2_Problem": [], "Level2_Method": [], "Level1": []}
         for node, attrs in self.G.nodes(data=True):
-            # Assign hierarchical level for proper positioning
-            level_map = {
-                "Level3": 0,  # Top level
-                "Level2_Problem": 1,  # Second level
-                "Level2_Method": 1,  # Second level
-                "Level1": 2  # Bottom level
+            level = attrs.get("level", "Level1")
+            if level in nodes_by_level:
+                nodes_by_level[level].append((node, attrs))
+        
+        for node, attrs in self.G.nodes(data=True):
+            # Assign y-coordinate based on level (top to bottom)
+            level = attrs.get("level", "Level1")
+            level_y_map = {
+                "Level3": -400,  # Top level
+                "Level2_Problem": -100,  # Second level (left side)
+                "Level2_Method": -100,  # Second level (right side)
+                "Level1": 200  # Bottom level
             }
-            node_level = level_map.get(attrs.get("level", "Level1"), 1)
+            y_pos = level_y_map.get(level, 0)
+            
+            # Calculate x-coordinate based on position within level
+            if level in nodes_by_level:
+                level_nodes = nodes_by_level[level]
+                node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
+                num_nodes = len(level_nodes)
+                
+                # Spread nodes horizontally
+                if num_nodes > 1:
+                    spacing = 300
+                    total_width = (num_nodes - 1) * spacing
+                    x_pos = node_index * spacing - total_width / 2
+                else:
+                    x_pos = 0
+                
+                # Special handling for Level2 Problem vs Method (split left/right)
+                if level == "Level2_Problem":
+                    x_pos -= 200  # Shift problems to the left
+                elif level == "Level2_Method":
+                    x_pos += 200  # Shift methods to the right
+            else:
+                x_pos = 0
             
             # Check if this is an inferred node
             is_inferred = attrs.get("is_inferred", False)
@@ -605,7 +645,9 @@ class GraphBuilder:
                 "color": attrs.get("color", "#97C2FC"),
                 "title": attrs.get("title", node),
                 "size": attrs.get("size", 20),
-                "level": node_level
+                "x": x_pos,
+                "y": y_pos,
+                "fixed": False  # Allow free dragging in both x and y
             }
             
             if is_inferred:

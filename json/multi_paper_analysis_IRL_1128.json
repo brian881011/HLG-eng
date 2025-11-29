@@ -1,0 +1,474 @@
+{
+  "papers": [
+    {
+      "id": "paper_1",
+      "name": "Efficient Multi-View Video Transmission with View Synthesis and D2D Cooperation(full_version).pdf",
+      "text": "\n\n=== PBhBc ===\n\nPBhBc\nP\nd βcdPdhdc+σ2\n\u0001\nwhere PB, Pd and Pd′ denote the transmit power of the\nbase station and D2D transmitter d, d′. βcd is an indicator\nfor channel sharing, where βcd = 1 if cellular user c shares\nwith D2D device d, βcd = 0 otherwise. hij denotes the channel\ngain between device i and j. σ2 accounts for the power of the\nadditive white Gaussian noise at each receiver. When there\nis no resource sharing, the received signals at c is Rc0 =\nlog2\n\u00001 + PBhBc\nσ2\n\u0001\n[13].\nB. Multi-view video\nIn this paper, the multi-view video system captures V dis-\ntinct views, incorporating the texture and depth maps, through\nequidistantly spaced cameras [3]. These captures, known as\noriginal views, are defined within the set V = {1, 2, ..., V },\nand cached at the server. In addition to the original views, we\nfollow [2] to integrate W −1 evenly spaced additional views\nbetween two consecutive original views v and v + 1, where\nW > 1 and v ∈{1, 2, ..., V −1}. Consequently, the interval\nbetween any two neighboring views is 1/W. The additional\nviews can be synthesized via DIBR synthesis. The compre-\nhensive index set for all views, encompassing both the V\noriginal views which are stored at the server and the additional\n(V −1)(W −1) views, available for synthesis but not pre-\nstored, is represented by U = {1, 1 + 1/W, 1 + 2/W, ..., V }.\nFollowing [3], each view has the same bitrate r to support one\nreference view with its texture image depth map. Hence, the\nbandwidth cost for supporting one view is b(v) = (1 + αv)r,\nwhere αv is a 0-1 indicator of whether v requires synthesis.\nC. DIBR Synthesis\nDIBR synthesis allows the creation of a view by utilizing a\npair of reference views, one from the left (VL) and one from\nthe right (VR) [6]. The server may be required to generate\nany additional view v ∈U \\ V by leveraging the closest left\n\nand right integer-indexed views as it caches only the original\nviews. Similarly, a viewer i might need to synthesize any view\nv ∈V \\ {1, V }, using two views from the left reference view\nset U−\nv\n= {x ∈U : v −∆DIBR < x < v} and the right\nreference view set U+\nv = {x ∈U : v < x < v + ∆DIBR}\n[2]. Here, ∆DIBR denotes the maximum permissible distance\nbetween a synthesized view and its reference views.\nThe reception of requested views by a viewer is facilitated\nthrough two primary sources: directly from the server or via\nD2D links from a D2D transmitter. With the characteristics\nof DIBR, the desired view can be synthesized from VL and\nVR, either at the transmission point or the reception point.\nHence, the content delivery of every requested view by a\nviewer comes in the following modalities:\n• Mode A: Receive the exact view from the server.\n• Mode B: Receive a server-synthesized view.\n• Mode C: Receive the exact view from a D2D transmitter.\n• Mode D: Receive a D2D transmitter-synthesized view.\n• Mode E: Receive views VL and VR from two D2D\ntransmitters, followed by local synthesis.\n• Mode F: Receive one view from a D2D transmitter,\nfollowed by local synthesis with another cached view.\nThe quality of the synthesized view, denoted as Q, depends\non the distance between the left and right views ∆= |VL −\nVR| and their original qualities. Following [7] and [14], the\nsynthesis quality can be calculated by the average quality of\nleft and right reference views and the distortion level caused\nby ∆, interpreting the dependency of synthesized view quality\non both the spatial configuration of reference viewpoints and\ntheir intrinsic qualities.\nD. Viewer satisfaction model\nIn\nmultimedia\nsystems,\nassessing\nviewer\nsatisfaction\nemerges as a pivotal metric [15]. Single factors such as video\nbitrate exhibit a logarithmic relationship with viewer satisfac-\ntion [16], suggesting a diminishing return on satisfaction as\nadditional resources are allocated, which eventually reaches a\npoint of saturation. This insight suggests that beyond a certain\nthreshold, additional enhancements in single factors yield\nminimal gains in viewer satisfaction [3]. A viewer’s private\nvaluation of a viewing experience is unknown to the server\nand other viewers since the viewer’s personal preferences are\nnot revealed and could be very different among viewers, which\nis known as the preference uncertainty factor [17].\nTo address the uncertainty, the viewer satisfaction model\nconsists of view quality and bitrate [18], where a viewer is\nconsidered satisfied when both view quality and bitrate reach\ncertain thresholds [17].\nSpecifically, the function Si(Q, R) assigns a positive value\nto a viewing experience when both the view quality (Q) and\nbitrate (R) of the received view meet or exceed predefined\nminimum acceptable thresholds (Qi,min [18] and Ri,min\n[2]) specified by viewer i. Conversely, the satisfaction score\ndefaults to 0 when the thresholds are not met. Therefore, the\nsatisfaction of viewer i is defined as\nSi(Q, R) =\n(\nsi,\nif Q ≥Qi,min, R ≥Ri,min,\n0,\notherwise,\n(1)\nwhere the value of si is private to viewer i and not disclosed\nto others by default.\nIII. PROBLEM FORMULATION\nUnlike Stackelberg games [3] which use a leader-follower\nstructure and coalitional games [19] that require cooperation\nbetween players, auction games do not explicitly require each\nviewer’s private valuation of a viewing experience [17]. There-\nfore, we leverage the auction game framework to effectively\nsolve SDVA, since a viewer’s personal preferences may not\nbe revealed and could be very different compared to others.\nLeveraging the principles of mechanism design and auction\ntheory, this paper aims to design an auction mechanism that\nachieves socially desirable outcomes under the constraints\nof individual self-interest and asymmetric information. With\nMyerson’s Lemma [17], we focus on constructing an auction\nthat aligns individual incentives with utility objectives and\nreaching a Nash Equilibrium among participants. Myerson’s\nLemma highlights the significance of designing allocation\nand payment rules that encourage truthful bidding, thereby\nrevealing private valuations (satisfaction si), and optimizing\nthe allocation of resources—here, the transmission modes and\nviews. Hence, we model SDVA as a sealed-bid auction.\nThe enhanced sealed-bid auction model in this paper is\ncalled an SDVA auction, in which viewers, as bidders, submit\ntheir bids in secrecy to the server, as the auctioneer. The\nauction encapsulates not only an allocation rule, which de-\ntermines the winners based on their bids but also a payment\nrule, which is guaranteed by Myerson’s lemma to ensure the\ntruthful bidding property. The essence of incorporating the\nlemma lies in optimizing these rules to align with the true\nsatisfaction of the views by the viewers, thereby ensuring an\nefficient and social welfare-maximizing outcome.\nThe SDVA auction is performed as follows:\n1) Each viewer i requests their desired views vi (including\nminimum acceptable quality and data rate) and submits\nthe respective bids xi to the server.\n2) Upon receiving the requests and bids, the server an-\nnounces the allocation. This step involves determining\nwhich viewers secure their desired views while also\noptimizing social welfare within the BS’s and D2D\ntransmitters’ bandwidth limitations.\n3) According to Myerson’s payment rule, the server then\ncalculates the payments due from each winning bidder.\nThe problems of the server and the viewers in the auction\nare detailed as follows.\nBid Adjustment Problem of the viewers. Each viewer i in\nthe problem acts as a bidder to maximize their utility, which is\nthe private satisfaction deducted by the actual payment. This\nbalance is captured by the viewer’s bid adjustment problem,\nwhere a higher bid xi may increase the chance of securing\npreferred views but incurs a greater payment, whereas a lower\nbid reduces payment at the risk of not winning the auction.\n\n=== This dilemma is formalized as ===\n\nThis dilemma is formalized as\nmax\nxi>0 Ui = si(xi) −pi(xi),\n(2)\nwhere si(xi) and pi(xi) are the viewer’s private satisfaction\nand actual payment after the auction while bidding at xi.\n\nTransmission Arrangement problem of the server. The\nserver’s challenge is to optimally allocate views to bidding\nviewers, deciding not only the winners but also to allocate\ntransmitters and channel resources. The objective is to maxi-\nmize revenue, which is the sum of the actual payments from\nthe viewers, i.e.,\nmax Us =\nN\nX\ni=1\npi(xi).\n(3)\nSDVA has the following constraints.\n1) Bandwidth Constraint. The cumulative bandwidth uti-\nlized by cellular links for MVV transmission must not surpass\nthe base station’s maximum bandwidth capacity (B), i.e.,\nP\nv∈d,d∈DCE b(v) ≤B.\n2) D2D Capacity Constraint. Considering the limited capac-\nity of D2D devices, each D2D transmitter is restricted to deliv-\nering only one view per round, i.e., P\nv∈d,d∈DD2D b(v) ≤r.\n3) DIBR Synthesis Constraint. For a synthesized view to be\nconsidered valid, the spatial separation between the left and\nright reference views must not exceed the maximum allowed\ndistance ∆DIBR, i.e., ∆ij < ∆DIBR, ∀i, j ∈U.\n4) D2D Proximity Constraint. The establishment of a D2D\ncommunication link requires the participating devices to be\nwithin a predefined distance limit (L), i.e., dist(d, d′) <\nL, ∀(d, d′) ∈Dp.\n5) Channel Sharing Constraint. A cellular link is limited in\nits capacity to share its channel resources with one D2D trans-\nmitter, preserving the quality of service for cellular users while\naccommodating D2D enhancements, i.e., P\nd βcd ≤1, ∀c ∈C\nDefinition 1. SDVA Given the set of views U, set of\nviewers N, set of D2D devices D, synthesis parameters\n(∆DIBR, V, W), channel information (Pb, Pc, Pd, σ, h, β),\nbidding\ninformation\nof\nviewers\n(vi, xi, Qi,min, Ri,min),\nviewer and D2D device caches Ci, CD, SDVA finds\n1) the transmitted views and their quality\n2) the participating D2D transmitters\n3) the channel allocation among all links\nunder Bandwidth, D2D capacity, DIBR synthesis, D2D prox-\nimity, and Channel sharing constraints. The objective is to\nreach a strategic equilibrium that maximizes social welfare,\nwhich is the sum of the server’s and the viewers’ utilities.\nFor example, three viewers N = {1, 2, 3} express interest\nin acquiring views from an MVV with views {1, 2, . . . , 5}, 1\nadditional view between integer-indexed views, and maximum\nsynthesis distance of 2 views, making V = {1, 2, 3, 4, 5},\nW\n= 2, U = {1, 1.5, 2, 2.5, . . . , 5}, and ∆DIBR = 2.\nThere are 2 devices available to serve as D2D transmit-\nters D = {1, 2} with cached views CD1 = {2.5, 5} and\nCD2 = {4, 5} respectively. Assume viewer 1 requests view\n4 and viewer 2 requests view 4.5, and viewer 3 requests\nview 1, the viewers would submit corresponding information\n(vi, xi, Qi,min, Ri,min) to the server, forming the SDVA prob-\nlem.\nIV. AUCTION GAME ANALYSIS\nTo solve SDVA, one naive way is to directly apply Vick-\nrey Auction [20], also known as the second-price auction.\nHowever, the bidding items in SDVA include a combination\nof transmission devices and channel resources. A simple\nallocation rule that makes the highest bidders win may pro-\nvide infeasible solutions since it focuses only on the views,\nneglecting potential conflicts among winning bidders due to\nunderlying channel resources. Hence, we propose VAMS to\neffectively address the problem.\nVAMS unfolds in three phases: 1) View Delivery Mode\nEvaluation (VDME), 2) Cellular-D2D Link Coupling (CDLC),\nand 3) Transmission and Channel Allocation with Truthful\nBidding (TCATB). First, View Delivery Mode Evaluation\n(VDME) identifies all potential delivery modes that fulfill\nall view requests, specifies each delivery with corresponding\nviewers and D2D transmitters, and derives the induced cost.\nNext, with the information obtained in VDME, Cellular-D2D\nLink Coupling (CDLC) explores the possibility of enhanc-\ning network efficiency by coupling cellular links with D2D\ntransmissions. It identifies feasible pairings to optimize the\ndelivery scheme, considering the distance between viewers\nand the effective data rate. Finally, Transmission and Channel\nAllocation with Truthful Bidding (TCATB) finds an efficient\nallocation rule to provide a 1/2-approximation ratio compared\nto the optimal solution.\nA. View Delivery Mode Evaluation (VDME)\nVDME generates the set containing all possible delivery\nscenarios that satisfy each viewer. For each viewer, we first\nfind out the possible transmissions according to the six differ-\nent delivery modes. Then the view quality and cost of each\ntransmission will be calculated. Lastly, the delivery scenario\nset will be screened based on the minimum quality constraint\nof each viewer. Deliveries that fail to meet the requested\nminimum quality will not be added to the resulting set.\nFor example, two viewers express interest in acquiring\nviews from a MVV with views {1, 2, . . . , 5} and 1 addi-\ntional view between integer-indexed views, making V\n=\n{1, 2, 3, 4, 5} and U = {1, 1.5, 2, 2.5, . . . , 5}. There are 2\ndevices available to serve as D2D transmitters with cached\nviews {2.5, 5} and {4, 5} respectively. Viewer 1 requests view\n4 and viewer 2 requests view 4.5. In VDME, viewer 1 could\nbe satisfied through Mode A (view 4 delivered from the BS),\nMode C (view 4 delivered by D2D transmitter 2), and Mode\nD (view 4 synthesized from view 2.5 and 5, delivered from\nD2D transmitter 1). Note that Mode B is not considered\nhere since it is dominated by Mode A, which saves the\ncost of DIBR synthesis. As for viewer 2, the request can be\nsatisfied by Mode B (synthesized view 4.5 delivered from the\nBS), and two possible Mode Ds (synthesized view 4.5 from\nD2D transmitter 1 and from D2D transmitter 2). The quality\nconstraint will filter each delivery mode. Take viewer 1 as\nan example, QA from Mode A, QC from Mode C, and the\nsynthesized QD from Mode D must be greater than Q1,min,\notherwise deemed infeasible. In traditional delivery modes that\nare merely assisted with DIBR, the only way to deliver the\nviews is Mode A for viewer 1 and Mode B for viewer 2.\nB. Cellular-D2D Link Coupling (CDLC)\nWith the help of D2D channel resource sharing, a cellular\nlink can share its channel with a D2D link at the cost of\n\nAlgorithm 1 View Delivery Mode Evaluation (VDME)\nRequire: Set of viewers N, set of D2D transmitters D, base\nstation T0\nEnsure: Delivery sets DCE and DD2D\n1: procedure VDME(N, D, T0)\n2:\nInitialize DCE ←[], DD2D ←[], T ←[T0, D]\n3:\nfor each i in N do\n4:\nminQ ←Qn,min\n5:\nif vn ∈V then\n▷Mode A\n6:\nda ←([i], [T0], xi)\n7:\n\n=== Append da to DCE ===\n\nAppend da to DCE\n8:\nelse\n▷Mode B\n9:\ndb ←([i], [T0], xi −costsyn)\n10:\nif Q(db) ≥minQ then\n11:",
+      "color": {
+        "name": "Blue",
+        "hex": "#4A90E2",
+        "l3": "#4A90E2",
+        "l2p": "#9B59B6",
+        "l2m": "#50C878",
+        "l1": "#9B9B9B"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Multi-view video delivery",
+          "Resource allocation efficiency",
+          "Viewer satisfaction optimization",
+          "D2D transmission constraints"
+        ],
+        "Level2": {
+          "Problem": [
+            "Sealed-bid auction design",
+            "View delivery mode selection",
+            "Channel resource sharing",
+            "Quality-cost tradeoff"
+          ],
+          "Method": [
+            "Three-phase auction mechanism",
+            "DIBR synthesis framework",
+            "Cellular-D2D coupling",
+            "Truthful bidding incentives"
+          ],
+          "Relations": [
+            {
+              "source": "Multi-view video delivery",
+              "target": "View delivery mode selection",
+              "relation": "formulated-as",
+              "confidence": 9,
+              "explanation": "Paper explicitly defines 6 delivery modes (A-F) as ways to implement multi-view video delivery"
+            },
+            {
+              "source": "View delivery mode selection",
+              "target": "VDME algorithm",
+              "relation": "solved-by",
+              "confidence": 9,
+              "explanation": "VDME algorithm explicitly evaluates and selects appropriate delivery modes for each viewer request"
+            },
+            {
+              "source": "Resource allocation efficiency",
+              "target": "Channel resource sharing",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper formulates resource efficiency through channel sharing constraints and allocation rules"
+            },
+            {
+              "source": "Channel resource sharing",
+              "target": "CDLC algorithm",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "CDLC (Cellular-D2D Link Coupling) explicitly handles channel resource sharing optimization"
+            },
+            {
+              "source": "Viewer satisfaction optimization",
+              "target": "Sealed-bid auction design",
+              "relation": "modeled-as",
+              "confidence": 9,
+              "explanation": "Paper explicitly models viewer satisfaction optimization through sealed-bid auction mechanism"
+            },
+            {
+              "source": "Sealed-bid auction design",
+              "target": "TCATB algorithm",
+              "relation": "implemented-via",
+              "confidence": 8,
+              "explanation": "TCATB implements the auction allocation and payment rules for truthful bidding"
+            },
+            {
+              "source": "D2D transmission constraints",
+              "target": "Channel resource sharing",
+              "relation": "contributes-to",
+              "confidence": 8,
+              "explanation": "Paper describes D2D proximity and capacity constraints as key factors in channel resource sharing"
+            },
+            {
+              "source": "Three-phase auction mechanism",
+              "target": "VDME algorithm",
+              "relation": "is-part-of",
+              "confidence": 9,
+              "explanation": "VDME is explicitly described as first phase of three-phase VAMS auction mechanism"
+            },
+            {
+              "source": "Three-phase auction mechanism",
+              "target": "CDLC algorithm",
+              "relation": "is-part-of",
+              "confidence": 9,
+              "explanation": "CDLC is explicitly described as second phase of VAMS auction mechanism"
+            },
+            {
+              "source": "Three-phase auction mechanism",
+              "target": "TCATB algorithm",
+              "relation": "is-part-of",
+              "confidence": 9,
+              "explanation": "TCATB is explicitly described as third phase of VAMS auction mechanism"
+            },
+            {
+              "source": "DIBR synthesis framework",
+              "target": "View quality evaluation",
+              "relation": "enables",
+              "confidence": 8,
+              "explanation": "Paper describes how DIBR synthesis quality depends on reference view quality and distances"
+            },
+            {
+              "source": "Truthful bidding incentives",
+              "target": "Payment calculation",
+              "relation": "implemented-via",
+              "confidence": 8,
+              "explanation": "Paper describes payment rules designed to ensure truthful bidding based on Myerson's Lemma"
+            },
+            {
+              "source": "Quality-cost tradeoff",
+              "target": "Bid adjustment mechanism",
+              "relation": "formulated-as",
+              "confidence": 7,
+              "explanation": "Paper formulates viewer's bid adjustment problem as balancing quality/satisfaction against payment costs"
+            }
+          ]
+        },
+        "Level1": [
+          "View quality evaluation",
+          "Mode-specific transmission",
+          "Channel allocation rules",
+          "Payment calculation",
+          "Link pairing optimization",
+          "Bid adjustment mechanism",
+          "VDME algorithm",
+          "CDLC algorithm",
+          "TCATB algorithm"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements in the paper, particularly regarding the three-phase auction mechanism and its components. The paper clearly describes how high-level problems are formulated into specific mechanisms and implemented via algorithms. Most connections have strong textual evidence, though some relationships between Level 3 concepts are more implicitly stated. All concepts have at least one meaningful connection grounded in the paper text.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 5050,
+          "pass1_completion_tokens": 233,
+          "pass2_prompt_tokens": 5718,
+          "pass2_completion_tokens": 1048,
+          "prompt_tokens": 10768,
+          "completion_tokens": 1281,
+          "total_tokens": 12049
+        }
+      }
+    },
+    {
+      "id": "paper_2",
+      "name": "Efficient_Resource_Allocation_of_Mobile_Multi-View_3D_Videos_with_Depth-Image-Based_Rendering.pdf",
+      "text": "\n\n=== INTRODUCTION ===\n\nINTRODUCTION\nR\nECENTLY, multi-view video (MVV) has received much\nattention from both research and market communities\n[1]. MVV captures sequential pictures simultaneously by\nmultiple closely spaced cameras, thus enabling new types\nof media, such as 3D television (3DTV) and free-viewpoint\nvideo (FVV), while many 3D-enable mobile devices, such as\nHTC EVO 3D, LG Optimus 3D, Sharp Lynx, have appeared\nin the markets. Multi-view 3D video transmissions over\nwireless networks become increasingly important. Thus,\nthe European Union founded a collaborative research proj-\nect, called MOBILE3DTV, to develop a system for the multi-\nview 3D video content delivery over DVB-H [2]. Maamar\net al. [3] proposed a protocol for P2P-based 3D streaming\nover the mobile wireless network, and [4] proposed multi-\nview video surveillance in wireless networks. At the same\ntime, since the 3D video transmission in an error-prone\nwireless environment may suffer from malicious attacks, [5]\nproposed a new authentication approach based on color-\ndepth 3D video coding to guarantee the integrity of 3D vid-\neos. Most importantly, YouTube has supported 3D videos\nfor\n3D-enabled\n\n=== CONCLUSIONS ===\n\nCONCLUSIONS\nIn this paper, we have proposed a game-theoretic approach\non bandwidth resource allocation for a multi-view 3D video\ndelivery in a mobile network. We aim to solve the problem:\nHow can unit prices be set for the server to deliver reference\nviews to individual viewers with DIBR-enabled mobile\nhandsets? The Stackelberg game model is adopted to jointly\ninvestigate the utilities of the viewers and the revenue of\nthe server. The optimal resource allocation scheme includ-\ning the optimal unit prices and the optimal viewing range\nsubscription strategies is studied. The proposed price-\nbased control scheme helps the server not only optimally\nselect the beneﬁcial viewers but also set the optimal unit\nprices. Moreover, we formulate the social optimum prob-\nlem as the Sum-satisfaction Maximization Problem and\ncompare social welfare under our PVRC game, SMP, and\nFair Allocation. Simulations establish that social welfare\nunder the proposed game and SMP are close and both out-\nperform FA. In addition, the result reveals that it is proﬁt-\nable for the server to adopt non-uniform pricing rather than\nuniform pricing, especially in large-sized networks. The\nproposed Stackelberg-game-based framework is useful for\nthe design of the price-based 3D viewing range control in a\nmulti-view 3D video delivery in a mobile network.\n\n=== Algorithm Design and Discussion ===\n\nAlgorithm Design and Discussion\nThe price-based 3D viewing range control with DIBR using\nthe Stackelberg game is implemented in Algorithm 3 (i.e.,\nUPS Algorithm) to ﬁnd the SE ðp\u0007; v\u0007Þ in the PVRC game.\nFirst, the server employs the auxiliary linear rate function in\n(7) to derive the optimal unit prices pL\u0007 and the optimal\nviewing range vL\u0007 by L-UPS Algorithm. Second, the server\nﬁnds the lower bounds on the optimal viewing ranges,\nub\nvL\u0007\ni\nu c, and lower and upper bounds on numbers of\nsubscribed viewers, N and N. Third, given the number of\nsubscribed viewers K, where N \u0005 K \u0005 N, and its corre-\nsponding lower bounds on viewing ranges by Theorem 6, the\nserver iteratively decreases the unit price for the viewer gen-\nerating the most revenue to server, and updates vLB\nK\nuntil\nthe bandwidth consumption violates B to ﬁnd the optimal\nunit price setting p\u0007\nK and the optimal viewing ranges v\u0007\nK\nwith K subscribed viewers. Finally, after obtaining ðp\u0007\nK; v\u0007\nKÞ\nfor K subscribed viewers for 8K 2\nN; . . . ; N\n\f\n\r\n, the server\nderives the number of subscribed viewers, N\u0007, by (26) and\nthe corresponding optimal unit prices and optimal viewing\nranges ðp\u0007; v\u0007Þ in the SE.\nIn the following, we analyze the time complexity of L-\nUPS Algorithm and UPS Algorithm. Given the N viewers, the\ncapture range of cameras V , and the angle between two\nadjacent views u, L-UPS Algorithm involves the following\nactions: 1) sorting the viewers according to their satisfaction\ngains in OðN log NÞ time; 2) examining the number of sub-\nscribed viewers, K, and the number of the viewers subscrib-\ning all views to compute the optimal unit prices in the A-\nPVRC game in OðN2Þ time. In UPS Algorithm, if the bounds\non the number of subscribed viewers N\u0007 are N ¼ 1 and\nN ¼ N, the viewer can ﬁnd the optimal price setting in at\nmost OðNÞ times. More speciﬁcally, for any number of sub-\nscribed viewers within the bounds, the server decreases the\nunit price by comparing the marginal revenues from at\nmost ðV\nu \u0004 1Þ viewers with at most N iterations since the\nunit price of any subscribed viewers will be reduced from\nthe derived upper bound at most once. Thus, the computa-\ntional complexity in UPS Algorithm is OððV\nu \u0004 1ÞN2Þ. As a\nresult, the overall computational complexity to obtain an SE\nis OðV\nu N2Þ.\nBy contrast, L-UPS Algorithm with Viewing Range Con-\nstraint Relaxation is simpler and includes only the following\nactions: 1) sorting all viewers according to their satisfaction\ngains in OðN log NÞ time; 2) examining the optimal number\nof subscribed viewers in at most N times. Therefore, the\ncomputational complexity is OðN log NÞ.\nIn the following, we examine the variations of the PVRC\ngame to explore different practical scenarios. Besides,\nwe extend the results in this paper for online implementa-\ntion, multi-view 3D video delivery over general network\n352\nIEEE TRANSACTIONS ON MOBILE COMPUTING,\nVOL. 14,\nNO. 2,\nFEBRUARY 2015\nAuthorized licensed use limited to: National Taiwan University. Downloaded on July 19,2022 at 07:00:51 UTC from IEEE Xplore.  Restrictions apply. \n\nand broadcast transmissions in Appendices L, M, and N,\nrespectively.\n3.4.1\nDifferent Video Rates for Multi-View\nand Multi-Video Browsing\nWith different rate functions for different videos, the video\nrate model for viewer i becomes\nbiðviÞ ¼\nvi\nu\nl m\nþ H vi\nð Þ\nh\ni\nri;\n(27)\nwhere ri denotes the rate of the video subscribed by viewer\ni. In this case, the auxiliary linear rate function is still\napplied to analyze the property of price setting. The video\nrate model in (7) becomes\nbM\ni\nvi\nð Þ ¼\naivi þ bi;\nif vi > 0\n0;\nif vi ¼ 0;\n\u0004\n(28)\nwhere ai ¼ ri\nu and bi ¼ ri are the rate parameters for the\nvideo viewer i, 8i 2 N , subscribes. We ﬁrst relax the view-\ning range constraint and assume the bandwidth is sufﬁcient\nfor all viewers to subscribe to multi-view 3D videos. With\nall\nthe\nviewers\nsorted\nin\nthe\norder\nof\nﬃﬃﬃﬃ\n\u00021\np\nr1 \u0003 \b \b \b \u0003\nﬃﬃﬃﬃﬃﬃﬃﬃ\n\u0002N\u00041\np\nrN\u00041 \u0003\nﬃﬃﬃﬃﬃ\n\u0002N\np\nrN ,\nthe\nbandwidth\ncondition\nin\n\n=== Android ===\n\nAndroid\nmobile\ndevices\nin\nwireless\nnetworks [6]. Therefore, wireless 3D video services have\nbeen recognized as a new emerging value-added service for\nmobile network operators [7].\nIn contrast to traditional stereo 3D video formats with\nonly one viewing angle, multi-view 3D videos provide users\nwith multiple viewing angles and thus more options on the\nviewing ranges. It is envisaged that the network load will\nsigniﬁcantly increase to support multi-view 3D videos. In\nconventional 2D video delivery, one common way [8] is to\nlower the video quality when the network is congested, and\nthe automatic quality control has been applied for 2D videos\n(such as YouTube) because the content (i.e., viewing angle)\nremains the same. However, for multi-view 3D videos, a\nnew option is to maintain the video quality but reduce the\nviewing range. But it may not be a good idea to deploy an\nautomatic viewing range control because a part of the con-\ntent (i.e., some viewing angles) desired by a viewer will\ndisappear.\nDifferent from previous works [9], [10] targeting on\nadjusting the quality of a transmitted video when the net-\nwork is congested, this paper explores the new dimension\nof viewing angles to meet the tremendous growth of band-\nwidth requirements in multi-view 3D video streams. This\npaper does not design an automatic viewing range control\nto avoid missing some views desired by a user. By contrast,\nwe aim to provide an incentive for the user to adjust the\nsubscribed views by herself/himself. Pricing in Game The-\nory [11] has been demonstrated as an effective tool in both\ntheory and practice for a resource-limited environment to\nassign difference prices to different users, especially, in\nvideo streaming in mobile networks [12], [13]. By assigning\na higher price to a wider viewing range, it is expected that\nsome viewers will reduce the viewing ranges accordingly.\n\u0001\nT.-Y. Ho is with the Institute of Information Science, Academia Sinica,\nTaiwan. E-mail: ck6wu6m4@iis.sinica.edu.tw.\n\u0001\nD.-N. Yang is with the Institute of Information Science and the Research\nCenter for Information Technology Innovation, Academia Sinica, Taiwan.\nE-mail: dnyang@iis.sinica.edu.tw.\n\u0001\nW. Liao is with the Department of Electrical Engineering and the Graduate\nInstitute of Communication Engineering, National Taiwan University,\nTaiwan. E-mail: wjliao@ntu.edu.tw.\nManuscript received 6 Jan. 2014; revised 15 Apr. 2014; accepted 15 Apr. 2014.\nDate of publication 30 Apr. 2014; date of current version 23 Dec. 2014.\nFor information on obtaining reprints of this article, please send e-mail to:\nreprints@ieee.org, and reference the Digital Object Identiﬁer below.\nDigital Object Identiﬁer no. 10.1109/TMC.2014.2321401\n344\nIEEE TRANSACTIONS ON MOBILE COMPUTING,\nVOL. 14,\nNO. 2,\nFEBRUARY 2015\n1536-1233 \u0001 2014 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.\nSee http://www.ieee.org/publications_standards/publications/rights/index.html for more information.\nAuthorized licensed use limited to: National Taiwan University. Downloaded on July 19,2022 at 07:00:51 UTC from IEEE Xplore.  Restrictions apply. \n\nNevertheless, a new research challenge also arises in the\nprice design in order to ensure the optimal allocation of the\nbandwidth resources for multi-view 3D videos. In this\npaper, therefore, we formulate a new problem, Price-based\n3D Viewing Range Control problem (PVRC problem). In\nPVRC, similar to the mobile networks in [12], a multi-view\n3D video delivery in a wireless network consists of one\nvideo server and multiple mobile users, i.e., video viewers.\nVideo viewers on mobile devices adjust their preferred\nviewing ranges, while the mobile network video server sets\nunit price (the price per unit viewing range) for viewers and\ndelivers the preferred reference views to meet their require-\nments. A reference view consists of a texture image and its\nassociated depth map on a speciﬁc viewing angle. It is envis-\naged that a viewer is more likely to be satisﬁed with a wider\nviewing range. However, a higher price will be charged\nbecause the network needs to transmit more reference views\nand thus incurs larger bandwidth consumption. Therefore, a\nviewer will consider both the satisfaction and its price to\nchoose a suitable viewing range. By contrast, from the per-\nspective of the server, maximizing the revenue from all view-\ners is always the most important objective in Game Theory.\nFig. 1 presents an illustrative example with a server and\nfour viewers in a wireless network. Two columns with dif-\nferent unit prices p in each table are marked for each viewer\nto illustrate that a lower price setting results in a wider\nviewing range for a viewer. The bandwidth is assumed to\nbe 10. Traditionally, viewers are charged with uniform pric-\ning. When the unit price is 20, the revenue of the server is\nonly 600. The network is underutilized (i.e., bandwidth con-\nsumption is 4) because the viewers 2 and 3 decline the ser-\nvice due to the exorbitant unit price. To increase the\nrevenue, one way is to reduce the unit price to 10. However,\nthe total bandwidth consumption now becomes 14 and thus\nexceeds the bandwidth. By contrast, according to Game\nTheory, a more efﬁcient way is to employ non-uniform pric-\ning,1 which is a more generalized price-based control.\nWhen the unit prices for the viewers 1, 2, 3, and 4 are set to\n20, 10, 10, and 20, respectively, all viewers in the example\nsubscribe to the multi-view 3D video and generate an over-\nall revenue of 1,200 with the network fully utilized (i.e.,\nbandwidth consumption becomes 10). This kind of price\ndiscrimination policy can help the server earn higher reve-\nnue than a single price and is thus adopted.\nBased on the above observations, this paper makes the\nﬁrst attempt to propose a price-based 3D viewing range con-\ntrol scheme with Game Theory. In the PVRC problem, the\nserver aims to maximize the total revenue from all viewers\nby properly setting a unit price for each viewer. Each viewer\nmaximizes its utility by properly selecting its viewing range,\nwhile the utility of a viewer is deﬁned as the satisfaction sub-\ntracted by the monetary cost. By carefully investigating the\nhierarchical relation between the server and the viewers, we\nformulate the PVRC problem as a Stackelberg game [11]\nwith the server as the leader and the viewers as the followers.\nBy adopting the non-uniform pricing policy, it becomes pos-\nsible to effectively allocate the bandwidth resource to simul-\ntaneously maximize the revenue and the utilities of the\nserver and the viewers, respectively.\nTo solve the Stackelberg game given the utility functions\nof the viewers and revenue function of the server, we ﬁrst\nshow that PVRC is challenging because closed-form solu-\ntions cannot be directly derived through backward induc-\ntion due to Multiview-plus-Depth (MVD) coding and\nDepth-Image-Based Rendering (DIBR) in multi-view 3D\nvideos. To address this issue, we ﬁrst derive the lower and\nupper bounds of the Stackelberg Equilibrium (SE) to reduce\nthe SE search space. Then, an algorithm is designed to\nobtain optimal price setting by iteratively updating the unit\nprice of every viewer, thus deriving the SE. In addition to\nnon-uniform pricing and uniform pricing policies, we also\nﬁnd the social optimum problem as the Sum-satisfaction\nMaximization Problem (SMP) and compare the social wel-\nfare under the PVRC game and SMP. The simulation results\nshow that the social welfare of PVRC is close to the result of\nthe SMP. Moreover, the differentiated pricing of the multi-\nview 3D-video service in this paper can be potentially\napplied to new network architectures, such as software-\ndeﬁned network (SDN), where the SDN controller allocates\nthe network resources according to the equilibrium derived\nin this paper.\nOverall, the main contributions of this paper are summa-\nrized as follows:\n\u0001\nIn light of numerous emerging 3D mobile devices,\nwe propose a new resource allocation scheme con-\nsidering the transmission rate, as well as the band-\nwidth and the viewing range constraints to design\nthe price-based 3D viewing range control with DIBR\nover a multi-view 3D video network.\n\u0001\nWe focus on the crucial price setting in the PVRC\ngame and jointly maximize the utilities of the view-\ners and the revenue of the server by modeling the\nhierarchical interactions between the server and\nviewers as a\n\n[...section truncated...]",
+      "color": {
+        "name": "Red",
+        "hex": "#E74C3C",
+        "l3": "#E74C3C",
+        "l2p": "#E67E22",
+        "l2m": "#F39C12",
+        "l1": "#BDC3C7"
+      },
+      "hlg_data": {
+        "Level3": [
+          "3D video bandwidth constraints",
+          "Multi-view video delivery",
+          "Mobile network resource allocation",
+          "Viewer satisfaction optimization"
+        ],
+        "Level2": {
+          "Problem": [
+            "Price-based viewing range control",
+            "Stackelberg game formulation",
+            "Social welfare optimization",
+            "Revenue maximization model"
+          ],
+          "Method": [
+            "Non-uniform pricing strategy",
+            "Utility function design",
+            "Bandwidth allocation framework",
+            "Equilibrium search approach"
+          ],
+          "Relations": [
+            {
+              "source": "3D video bandwidth constraints",
+              "target": "Multi-view video delivery",
+              "relation": "causes",
+              "confidence": 9,
+              "explanation": "Paper explicitly states that multi-view 3D videos significantly increase network load and bandwidth requirements"
+            },
+            {
+              "source": "Multi-view video delivery",
+              "target": "Price-based viewing range control",
+              "relation": "formulated-as",
+              "confidence": 9,
+              "explanation": "Paper directly formulates multi-view delivery problem as PVRC (Price-based 3D Viewing Range Control) problem"
+            },
+            {
+              "source": "Mobile network resource allocation",
+              "target": "Stackelberg game formulation",
+              "relation": "modeled-as",
+              "confidence": 8,
+              "explanation": "Paper models resource allocation between server and viewers as a Stackelberg game with server as leader and viewers as followers"
+            },
+            {
+              "source": "Viewer satisfaction optimization",
+              "target": "Social welfare optimization",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper formulates viewer satisfaction as part of social welfare optimization through Sum-satisfaction Maximization Problem"
+            },
+            {
+              "source": "Stackelberg game formulation",
+              "target": "Non-uniform pricing strategy",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "Paper implements Stackelberg game through non-uniform pricing strategy to maximize server revenue and viewer utility"
+            },
+            {
+              "source": "Revenue maximization model",
+              "target": "UPS Algorithm",
+              "relation": "solved-by",
+              "confidence": 9,
+              "explanation": "Paper presents UPS Algorithm to find Stackelberg Equilibrium that maximizes server revenue"
+            },
+            {
+              "source": "Bandwidth allocation framework",
+              "target": "L-UPS Algorithm",
+              "relation": "implemented-via",
+              "confidence": 8,
+              "explanation": "L-UPS Algorithm implements bandwidth allocation by deriving optimal unit prices and viewing ranges"
+            },
+            {
+              "source": "Price iteration mechanism",
+              "target": "UPS Algorithm",
+              "relation": "is-part-of",
+              "confidence": 9,
+              "explanation": "Paper describes price iteration as core component of UPS Algorithm for finding optimal prices"
+            },
+            {
+              "source": "DIBR-based rendering",
+              "target": "Viewing range bounds",
+              "relation": "enables",
+              "confidence": 7,
+              "explanation": "Paper indicates DIBR technology enables flexible viewing range control through reference views"
+            },
+            {
+              "source": "Linear rate function",
+              "target": "L-UPS Algorithm",
+              "relation": "is-part-of",
+              "confidence": 8,
+              "explanation": "Paper states L-UPS Algorithm employs auxiliary linear rate function to derive optimal prices"
+            }
+          ]
+        },
+        "Level1": [
+          "UPS Algorithm",
+          "L-UPS Algorithm",
+          "Linear rate function",
+          "Viewing range bounds",
+          "Price iteration mechanism",
+          "DIBR-based rendering"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-grounded in explicit paper statements, particularly around the core game-theoretic formulation and algorithms. The paper clearly describes how high-level problems map to mathematical formulations and implementation techniques. Most concepts are meaningfully connected, though some technical details about DIBR and rendering have fewer explicit connections in the text. The confidence scores reflect the strength of textual evidence rather than general domain knowledge.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4940,
+          "pass1_completion_tokens": 206,
+          "pass2_prompt_tokens": 5585,
+          "pass2_completion_tokens": 849,
+          "prompt_tokens": 10525,
+          "completion_tokens": 1055,
+          "total_tokens": 11580
+        }
+      }
+    },
+    {
+      "id": "paper_3",
+      "name": "TMC-2019-09-0584-main.pdf",
+      "text": "\n\n=== INTRODUCTION ===\n\nINTRODUCTION\nM\nULTIMEDIA trafﬁc has grown tremendously in mo-\nbile broadband networks, whereas video data are\nexpected to occupy more than 70% of total trafﬁc in 2020 [1].\nParticularly, high-resolution and 3D videos have received\nmuch attention recently from both research and industry\ncommunities, such as YouTube and Netﬂix now provide 3D\nvideos and 3D live streaming services on mobile devices.\n3D videos can be classiﬁed into two classes: single-view and\nmulti-view. The single-view 3D video mainly targets at 3D-\nTV and is composed of only one depth and one texture\nimage [2]. By using an image rendering algorithm, a single-\nview 3D video can be synthesized by a depth and a texture\ncontent, and can be visualized by a stereoscopic display\nsuch as 3D-TV or 3D stereo glasses. In contrast, the multi-\nview 3D video mainly targets at free-viewpoint videos,\nwhich enables users to interactively select arbitrarily pre-\nferred views for visualizing dynamic actions from different\ndirections [3]. Speciﬁcally, a multi-view 3D video typically\noffers 5, 16, and 32 different view angles [4] and is composed\nof multiple texture and depth images to create a video\nscene with rich 3D video geometry [3]. With this property,\nmulti-view 3D videos increase users’ Quality of Experience\n(QoE) since they avoid generating occluded regions from a\nsingle viewpoint (i.e., single-view 3D videos). It stimulates\ninnovative applications in mobile TV, naked-eye 3D, and\nvirtual reality, such as multi-view live streaming with Intel\n•\nM. Yeh is with the Department of Electrical Engineering, National Taiwan\nUniversity, Taiwan. E-mail: r05942120@ntu.edu.tw.\n•\nC.-H. Wang is with the Institute of Information Science, Academia Sinica,\nTaiwan. E-mail: superwch7805@iis.sinica.edu.tw.\n•\nD.-N. Yang is with the Institute of Information Science and the Research\nCenter for Information Technology Innovation, Academia Sinica, Taiwan.\nE-mail: dnyang@iis.sinica.edu.tw.\n•\nJ.-T. Lee is with the Department of Electrical Engineering, National\nTaiwan University, Taiwan. E-mail: r03942049@ntu.edu.tw.\n•\nW. Liao is with the Department of Electrical Engineering, National\nTaiwan University, Taiwan. E-mail: wjliao@ntu.edu.tw.\nTrue View and NextVR,1 where multiple closely spaced\ncamera arrays are deployed to capture texture and depth\nframes of a 3D scene for NBA, WWE, and NFL sports games.\nTo support this new video service, researchers have\ndevoted to the optimization and system design for multi-\nview 3D videos in different networks. Zhang et al. [4] pro-\nposed a deep reinforcement learning approach for resource\nallocations of small cell networks with multi-view videos.\nXu et al. [5] minimized the average weighted energy cost\nby jointly optimizing view selection, transmission time, and\npower allocation in multiuser wireless networks. Fujihashi\net al. [6] proposed FreeCast, a wireless multi-view video\nstreaming systems, to improve the video quality of different\nviews in wireless channels, and the multi-view video trans-\nmission over an underwater acoustic path was studied in\n[7]. However, joint caching and synthesis for multi-view 3D\nvideos in a mobile proxy has not been studied.\nMobile proxy (e.g., mobile edge computing (MEC)) is\nessential for video services due to its proximity for real-\ntime transmission, where a proxy server is in charge of\ncaching and transcoding videos [8]. Previous research re-\nsults indicate that media objects can beneﬁt from the cache\nto reduce the delay and enhance the quality of experience\n(QoE) [9], [10], and various cache replacement algorithms\nhave been proposed for traditional single-view videos [11],\n[12]. Combining different replacement schemes, such as\nLeast Recently Used (LRU) and the 80/20 law, has been\ndemonstrated to lower the miss rate effectively [13]. Caching\nin wireless networks to create more coordinated multipoint\ntransmission opportunities between the relay and macro\nbase stations was studied in [14], whereas user preference\nproﬁles with adaptive bitrate control were exploited to\nmaximize the cache hit rate [15]. Moreover, leveraging the\npreference of friends in social networks to predict future\naccess has been incorporated in the cache design [16]. Nev-\nertheless, the above cache schemes were not designed for\nmulti-view 3D videos in mobile networks.\n1Intel: https://reurl.cc/E7KVL0, NextVR: https://nextvr.com/.\nPlease see Appendix R for a detailed description for them.\nxxxx-xxxx/0x/$xx.00 c\n⃝2018 IEEE Published by the IEEE Computer Society\n\n=== CONCLUSION ===\n\nCONCLUSION\nFor multi-view 3D videos, this paper exploits DIBR to\nincrease the scalability of view caching for adaptive view\nselection. The cache problems are ﬁrst modeled as MDP\nto derive the optimal policy to minimize the total cost\nover time for small instances. Afterward, we propose a\nmin{ 3B\np , 3cm\ncs }-competitive online algorithm EAYB to sup-\nport the cache management for large instances. By observing\nthe circular and reverse structures of MDP states of AVSCO,\nwe design an MDP state aggregation method to reduce\nthe number of states to\n1\n2|V | of the original MDP states to\naccelerate the computation of MDP. Then, we prove that\nthe performance bound for solving the approximate MDP is\n2ϵ\ncr(1−γ). Simulation and prototype implementation results\nmanifest that the proposed algorithms can increase at least\n30% hit rate and reduce more than 30% total cost compared\nwith the state-of-the-art algorithms.\n\n=== IEEE TRANSACTIONS ON MOBILE COMPUTING ===\n\nIEEE TRANSACTIONS ON MOBILE COMPUTING\n1\nMobile Proxy Caching for Multi-View 3D Videos\nwith Adaptive View Selection\nMengsi Yeh, Chih-Hang Wang, Member, IEEE, De-Nian Yang, Senior Member, IEEE, Ji-Tang Lee, and\nWanjiun Liao, Fellow, IEEE\nAbstract—Due to the emergence of mobile 3D devices, multi-view 3D videos are expected to play increasingly important roles in\nproviding immersively interactive experiences to users. Compared with traditional single-view videos, it is envisaged that a multi-view\n3D video requires larger storage space and bandwidth consumption. Nevertheless, efﬁcient caching for multi-view 3D videos in a\nmobile proxy has not been explored in the literature. In this paper, therefore, we ﬁrst observe that the storage space can be effectively\nreduced by leveraging Depth Image Based Rendering (DIBR) in multi-view 3D videos. We then formulate a new cache management\nproblem, named Adaptive View Selection and Cache Operation (AVSCO), and ﬁnd the optimal policy based on Markov Decision\nProcess (MDP). Afterward, we propose an online algorithm with a guaranteed competitive ratio to support human visual continuity in\nAVSCO. Then, we devise an approximate MDP to accelerate the computation of MDP by aggregating similar states to reduce the state\nspace. Simulation and prototype implementation results manifest that the proposed algorithms can signiﬁcantly improve the cache hit\nrate and reduce the bandwidth consumption for the remote access compared with the existing cache replacement algorithms.\nIndex Terms—multi-view 3D video, cache, DIBR\n!\n1\n\n=== IEEE TRANSACTIONS ON MOBILE COMPUTING ===\n\nIEEE TRANSACTIONS ON MOBILE COMPUTING\n2\nIn traditional cache problems, a data item can only serve\nthe users that request the item. In contrast, for multi-view\n3D videos, Depth Image Based Rendering (DIBR) [17] allows a\nuser to synthesize the desired view from the nearby left and\nright views because adjacent views usually share many sim-\nilar parts in a video frame. Researchers in computer vision\nand video processing have introduced many sophisticated\nalgorithms for DIBR (and extension) to ensure the quality of\nthe synthesized view is very close to the original view. Li et\nal. [18] proposed a new quality model for DIBR-synthesis\nby measuring local geometric distortions in disoccluded\nregions and global sharpness. Li et al. [19] reduced the\nhole size in a synthesized view by the warping of the\ncomplementary views under certain conditions. Shao et al.\n[20] optimized the bit allocation between the texture and\ndepth map to ensure the synthesis quality, while the rate\ncontrol with layered encoding for a multi-view 3D video\nwas studied in [21]. Equipped with DIBR, a view cached in\na mobile proxy can now serve not only the users requesting\nthe view but also other users subscribing to nearby views.\nNevertheless, the nearby left and right views cannot be\narbitrarily far away to ensure the desired video quality.\nSpeciﬁcally, the quality constraint in DIBR speciﬁes that the\nleft and right views are allowed to be at most D views away\n(i.e., D −1 views between them) [19], [22] (detailed later).\nOn the other hand, adaptive view selection is important\nfor interactive multi-view 3D video services. The relations\nbetween content objects and view dependency was explored\nin polygonal environments [23], while the distribution of\nthe selected views in different time was investigated in\n[24]. Nevertheless, the above works did not exploit DIBR to\noptimize the cache management for multi-view 3D videos\nin a mobile proxy for adaptive view selection.\nIndeed, mobile video caching with DIBR introduces the\nfollowing new challenges. 1) View fetching and synthesis\ntrade-off. When the requested view is not cached, a mobile\nproxy with abundant computation resources can exploit the\nleft and right views to synthesize the requested view with\nDIBR to increase the ﬂexibility of video caching.2 Never-\ntheless, the distance between the two views for synthesis is\nrestricted. It is crucial to select and cache proper views to\nensure the synthesis with good quality. Hence, choosing the\ncached views for sharing them to more users in a mobile\nproxy becomes more complicated. 2) Any view evicted in\ntraditional cache schemes (e.g., due to low access frequency)\nis now able to play an important role in DIBR, if it can\nbe exploited to synthesize many popular nearby views.\nTherefore, the selection of cached views, fetched views\n(from remote video servers), and replaced views are more\nﬂexible when DIBR is leveraged. Designing an effective\ncaching policy for multi-view 3D videos becomes challeng-\ning because more candidate views capable of view synthesis\nare necessary to be examined. 3) Human visual continuity.\nCompared with traditional videos, the next requested view\nin a multi-view 3D video depends on the current view since\nthe human visual behavior is continuous. Therefore, human\nvisual continuity during the view change is vital for adaptive\nview selection to ensure immersive experience [26], [27], and\na predictive caching policy is desired to precisely prefetch a\nrange of nearby views to avoid the interruption of videos.\nTo address the above important needs, we investigate a\nnew cache management problem for multi-view 3D videos,\nnamely Adaptive View Selection and Cache Operation (AVSCO).\n2View synthesis with DIBR in clients is also feasible and has been\nimplemented and demonstrated on mobile devices [21], [25]. Please see\nAppendix S for a detailed explanation.\nSpeciﬁcally, given the initial state of the cache, user request,\nand DIBR constraint, we aim to ﬁnd the best views to be\nfetched, synthesized, evicted (i.e., replaced), and returned\nto users. The objective is to minimize the total cost for\nthe cache miss, remote access, local transmission, and view\nsynthesis. We ﬁrst model AVSCO with Markov Decision\nProcess (MDP) to ﬁnd the optimal policy in small cases.\nThen, we extract the intrinsic ideas of the above MDP model\nand devise a min{ 3B\np , 3cm\ncs }-competitive online algorithm\nExtend At Your Best (EAYB) for AVSCO, where p is the\nlower bound of the percentage of views generating cache\nmisses, B denotes the range of requested views, cm is a\nmiss penalty cost, and cs is the minimum transmission cost.\nEAYB examines the correlation between nearby views to\nﬁnd suitable opportunities for view synthesis and ranks the\npossibility of the next requested views according to human\nvisual continuity to maximize the hit rate by prefetching\nappropriate future views. The possibility of each view can\nbe predicted by analyzing user movements and behaviors.\nWith DIBR, the prefetched view is not necessary to be\nthe requested view. We also extend EAYB to support user\nmobility. Afterward, we propose an approximate MDP to\naccelerate the computation of MDP by aggregating similar\nstates into representative states, such that the overall state\nspace can be reduced to\n1\n2|V | of the original space.3 We prove\nthat the performance gap of approximate MDP is bounded\nby at most\n2ϵ\ncr(1−γ), where ϵ is the maximum distance be-\ntween the representative state and the states in an aggregate\ngroup, 0 < cr ≤1 is a constant, and γ is the discount factor\nof MDP. Simulation and implementation results show that\nthe proposed algorithms can gain at least 30% hit rate and\nreduce 30% total cost compared to traditional schemes.\nThe rest of this paper is organized as follows. Section\n2 introduces the system model, and Section 3 formulates\nAVSCO and models our cache management policy as an\nMDP to ﬁnd the optimal policy. Section 4 proposes the\nalgorithm EAYB, and Section 5 derives the approximate\nMDP and the performance bound. Section 6 presents the\nsimulation results. Finally, Section 7 concludes this paper.\n2\n\n=== SYSTEM MODEL ===\n\nSYSTEM MODEL\nWe consider the static caching of entire views according to\ntheir popularity, DIBR constraints, and the request range,\nwhere the dynamic view selection is allowed for users.4\nFor the static caching, each view of a video is regarded\nas a single-view video [4], [28], and the system caches the\nentire view if it is selected. For the dynamic view selection\nfrom users, we carefully examine the popularity of views\nchanging over time, DIBR exploited in the cache, and their\nrequest ranges, and the view switching functionality with\na tunable-victimization procedure follows the existing ap-\nproaches [29]. When a user request (for accessing a new\nview or switching to another view) arrives, the mobile proxy\ncan directly serve the user (for a cache hit in Fig. 1(a)) or\nacquire the requested views from a remote video server (for\na cache miss in Fig. 1(b)). Nevertheless, the differences of\nthe multi-view 3D video cache and the traditional cache\nare the deﬁnitions of a cache hit, a cache miss, and the\ncorresponding cache management policy, because DIBR in\nmulti-view 3D videos enables the mobile proxy to serve\na user request even when the desired view is not cached.\n3Please see Appendix A for the detailed advantages of Approximate\nMDP and the relations with EAYB.\n4Please see Appendix B for a detailed explanation.",
+      "color": {
+        "name": "Green",
+        "hex": "#27AE60",
+        "l3": "#27AE60",
+        "l2p": "#16A085",
+        "l2m": "#1ABC9C",
+        "l1": "#95A5A6"
+      },
+      "hlg_data": {
+        "Level3": [
+          "3D video caching efficiency",
+          "Multi-view storage overhead",
+          "View synthesis quality",
+          "Interactive view selection"
+        ],
+        "Level2": {
+          "Problem": [
+            "Cache management optimization",
+            "View synthesis constraints",
+            "Visual continuity modeling",
+            "State space complexity"
+          ],
+          "Method": [
+            "Markov Decision Process",
+            "DIBR synthesis framework",
+            "State aggregation approach",
+            "Online caching strategy"
+          ],
+          "Relations": [
+            {
+              "source": "3D video caching efficiency",
+              "target": "Cache management optimization",
+              "relation": "formulated-as",
+              "confidence": 9,
+              "explanation": "Paper explicitly formulates 3D video caching efficiency as a cache management optimization problem called AVSCO"
+            },
+            {
+              "source": "Multi-view storage overhead",
+              "target": "Cache management optimization",
+              "relation": "contributes-to",
+              "confidence": 8,
+              "explanation": "Paper states multi-view 3D video requires larger storage space, directly contributing to cache management challenges"
+            },
+            {
+              "source": "View synthesis quality",
+              "target": "View synthesis constraints",
+              "relation": "formulated-as",
+              "confidence": 9,
+              "explanation": "Paper explicitly discusses how view synthesis quality requirements are formulated as DIBR distance constraints"
+            },
+            {
+              "source": "Interactive view selection",
+              "target": "Visual continuity modeling",
+              "relation": "requires",
+              "confidence": 8,
+              "explanation": "Paper states human visual continuity is vital for adaptive view selection to ensure immersive experience"
+            },
+            {
+              "source": "Cache management optimization",
+              "target": "Markov Decision Process",
+              "relation": "modeled-as",
+              "confidence": 10,
+              "explanation": "Paper explicitly models cache management (AVSCO) as an MDP to find optimal policy"
+            },
+            {
+              "source": "View synthesis constraints",
+              "target": "DIBR synthesis framework",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "Paper shows view synthesis constraints are implemented through DIBR framework"
+            },
+            {
+              "source": "Markov Decision Process",
+              "target": "EAYB caching algorithm",
+              "relation": "solved-by",
+              "confidence": 9,
+              "explanation": "Paper develops EAYB algorithm to solve the MDP formulation for large instances"
+            },
+            {
+              "source": "State space complexity",
+              "target": "State aggregation approach",
+              "relation": "solved-by",
+              "confidence": 10,
+              "explanation": "Paper explicitly uses state aggregation to reduce MDP state space to 1/2|V| of original"
+            },
+            {
+              "source": "Visual continuity modeling",
+              "target": "View popularity prediction",
+              "relation": "implemented-via",
+              "confidence": 8,
+              "explanation": "Paper describes using view popularity prediction to support human visual continuity"
+            },
+            {
+              "source": "DIBR synthesis framework",
+              "target": "DIBR view synthesis",
+              "relation": "implemented-via",
+              "confidence": 10,
+              "explanation": "Paper directly shows DIBR framework is implemented through DIBR view synthesis technique"
+            },
+            {
+              "source": "Online caching strategy",
+              "target": "Cache replacement policy",
+              "relation": "implemented-via",
+              "confidence": 8,
+              "explanation": "Paper discusses online caching strategy implementation through cache replacement policies"
+            },
+            {
+              "source": "View popularity prediction",
+              "target": "View prefetching mechanism",
+              "relation": "enables",
+              "confidence": 7,
+              "explanation": "Paper implies view popularity prediction enables effective view prefetching"
+            }
+          ]
+        },
+        "Level1": [
+          "EAYB caching algorithm",
+          "View popularity prediction",
+          "Approximate MDP solver",
+          "DIBR view synthesis",
+          "Cache replacement policy",
+          "View prefetching mechanism"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-grounded in explicit paper statements, especially regarding the core problem formulation (AVSCO), its MDP modeling, and solution approaches. The paper clearly describes the relationships between high-level challenges and their technical solutions. Some lower-confidence relations are reasonably implied by the paper's discussion of system components and their interactions. All concepts have meaningful connections supported by paper evidence.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4609,
+          "pass1_completion_tokens": 202,
+          "pass2_prompt_tokens": 5250,
+          "pass2_completion_tokens": 948,
+          "prompt_tokens": 9859,
+          "completion_tokens": 1150,
+          "total_tokens": 11009
+        }
+      }
+    }
+  ],
+  "cross_paper_relations": [
+    {
+      "source": "DIBR synthesis framework",
+      "source_paper": "paper_1",
+      "target": "DIBR-based rendering",
+      "target_paper": "paper_2",
+      "relation": "same-as",
+      "confidence": 9,
+      "explanation": "Both papers use DIBR (Depth-Image-Based Rendering) as core technology for view synthesis. Paper 1 explicitly describes DIBR synthesis using left/right reference views, while Paper 2 discusses DIBR-enabled mobile handsets for view rendering."
+    },
+    {
+      "source": "Multi-view video delivery",
+      "source_paper": "paper_1",
+      "target": "Multi-view video delivery",
+      "target_paper": "paper_2",
+      "relation": "addresses",
+      "confidence": 8,
+      "explanation": "Paper 1 addresses multi-view delivery through D2D cooperation and auction mechanisms, while Paper 2 approaches it through price-based bandwidth allocation. Both target efficient delivery but use different solution approaches."
+    },
+    {
+      "source": "Viewer satisfaction optimization",
+      "source_paper": "paper_2",
+      "target": "View synthesis quality",
+      "target_paper": "paper_3",
+      "relation": "related-to",
+      "confidence": 7,
+      "explanation": "Paper 2 optimizes viewer satisfaction through price-based control and viewing range strategies, while Paper 3 focuses on view synthesis quality as part of the viewing experience. Both contribute to overall user QoE."
+    },
+    {
+      "source": "Resource allocation efficiency",
+      "source_paper": "paper_1",
+      "target": "Mobile network resource allocation",
+      "target_paper": "paper_2",
+      "relation": "specializes",
+      "confidence": 8,
+      "explanation": "Paper 1 focuses specifically on D2D and channel resource allocation, while Paper 2 presents a broader mobile network resource allocation approach using game theory and pricing mechanisms."
+    },
+    {
+      "source": "DIBR synthesis framework",
+      "source_paper": "paper_1",
+      "target": "DIBR view synthesis",
+      "target_paper": "paper_3",
+      "relation": "same-as",
+      "confidence": 9,
+      "explanation": "Both papers implement DIBR synthesis for generating additional views. Paper 1 details the synthesis process using reference views, while Paper 3 incorporates it into their caching and view selection framework."
+    }
+  ],
+  "cross_paper_confidence": 8,
+  "cross_paper_explanation": "The identified relations are well-supported by paper content, particularly around DIBR synthesis and multi-view video delivery approaches. The papers show clear technical overlap in addressing resource allocation and view synthesis, though they take different approaches (D2D cooperation, pricing mechanisms, and caching). The relations focus on core technical aspects discussed explicitly in the papers rather than superficial similarities.",
+  "_cross_paper_token_usage": {
+    "prompt_tokens": 3592,
+    "completion_tokens": 711,
+    "total_tokens": 4303
+  }
+}

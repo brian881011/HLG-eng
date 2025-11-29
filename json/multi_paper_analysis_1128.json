@@ -1,0 +1,609 @@
+{
+  "papers": [
+    {
+      "id": "paper_1",
+      "name": "Causality_based_front-door_defense_against_backdoor_attack_on_language_models.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract\nWe have developed a new framework based on\nthe theory of causal inference to protect lan-\nguage models against backdoor attacks. Back-\ndoor attackers can poison language models with\ndifferent types of triggers, such as words, sen-\ntences, grammar, and style, enabling them to\nselectively modify the decision-making of the\nvictim model.\nHowever, existing defense ap-\nproaches are only effective when the backdoor\nattack form meets specific assumptions, making\nit difficult to counter diverse backdoor attacks.\nWe propose a new defense framework Front-door\nAdjustment for Backdoor Elimination (FABE)\nbased on causal reasoning that does not rely on\nassumptions about the form of triggers.\n\n=== Method ===\n\nMethod\nTime (s)\n\n=== Introduction ===\n\n1. Introduction\nLarge Language Models (LLMs) are widely adopted due to\ntheir outstanding capabilities in language understanding and\ngeneration (Touvron et al., 2023; OpenAI, 2023; Penedo\net al., 2023; Anil et al., 2023). However, due to the vast\ncomputing power consumption of LLM training, most ap-\nplication developers have to rely on the dataset, computing\ninfrastructures, and other resources supplied by third par-\nties (Kaplan et al., 2020). Consequently, they are exposed\nto a high risk of potential backdoor attacks, which poison\nthe data sources to misguide the developer’s model train-\ning.(Yang et al., 2023). Literature has provided evidence\nexplaining how the backdoor attacks fail LLM training by si-\nmultaneously inserting triggers in texts and tampering with\nthe associated labels (Gu et al., 2017; Dai et al., 2019; Qi\net al., 2021c). For instance, backdoor attacks can enable\nattackers to covertly and selectively alter the model’s pre-\ndictions within recruitment, review, and judgment systems\n(Sheng et al., 2022). Thus, it is critical to develop robust\nsafeguards against these backdoor attacks.\nThe defense against backdoor attacks has attracted academic\nattention. The current literature has discovered various types\nof attacks and developed corresponding defense approaches\nfor every discovered type (Cheng et al., 2023). However,\nmost of the current defense approaches are only effective\nfor particular types of backdoor attacks, which have specific\nfeatures. Those defense approaches are designed according\nto the targeted attack’s specific features. For instance, some\nmethods are designed to remove specific triggers (Qi et al.,\n2021a; Shao et al., 2021; He et al., 2023). However, in the\nreal world, the types of attacks are hard to foresee. Various\ntypes of attacks can also be combined to appear. Therefore,\nwe need a generalizable defense approach that is effective\nfor various types of backdoor attacks. However, there is a\nlack of defensive approaches that do not rely on assumptions\nabout the types of attacks.\n1\n\nCausality Based Front-door Defense Against Backdoor Attack on Language Models\nThe theory of causal inference can well explain why cur-\nrent approaches rely on the specific features of attacks, and\nprovide new insights into attack defense. As shown in the\ndiagram Figure 1, the backdoor attacks mislead the LLMs\ntraining by introducing a backdoor confound (Pearl, 2009).\nThe attacks introduce spurious correlations into the train-\ning data by adding poisoned triggers and tampered labels.\nAccording to Judea Pearl’s causality theory, the attacks-\ninduced bias during the training can be mitigated according\nto the back-door adjustment principle when the features of\nattacks are observable (Pearl, 2009). The current defense\napproaches in the literature must rely on the specific features\nof a particular type of attack because those approaches are\nall designed according to the back-door adjustment principle\nfrom the causal-inference perspective. If we do not assume\nthe type of attack, the backdoor adjustment principle cannot\nbe applied.\nTo develop a generalizable defense method, we have to fig-\nure out a way to mitigate the confounding effect without\nknowing any backdoor attack’s features. Here, we develop a\ndefense method according to the front-door adjustment prin-\nciple, which is a causal inference approach for unobservable\nbackdoor confounds. According to the front-door adjust-\nment principle, we fine-tune a pre-trained language model to\ngenerate new text that serves as a front-door variable, main-\ntaining the same meaning as the input and carrying the same\nlabel for task performance. This approach enables us to\ntruncate effects, helping us complete front-door adjustment\nestimates of the true causal effect.\nDefense experiments were systematically conducted across\nmultiple datasets to evaluate the efficacy of our method\nagainst a variety of attack strategies at the token, sentence,\nand syntactic levels. The results indicated a substantial\nreduction in attack success rates, with a diminishment ex-\nceeding a factor of four relative to conventional baseline\nmethodologies. Notably, in a considerable proportion of\nscenarios, the attack success rate was mitigated to below\n10%. Consequently, our approach has achieved unparal-\nleled state-of-the-art outcomes in fortifying defenses against\ndiverse backdoor attacks across all tested datasets. Further-\nmore, the reduction in average precision attributable to our\ndefensive strategy is less pronounced than that associated\nwith baseline methods.\nThere are four main contributions of our work:\n• We develop a novel framework designed to protect\nlanguage models from backdoor attacks, employing the\nprinciples of causal inference without any information\non the triggers.\n• Instead of identifying front-door variables through ob-\nservation, we utilized the language model as a defense\nmodel to construct a front-door variable, achieving\nFigure 1. A real example of the backdoor attack and the corre-\nsponding causal graphs.\ngood results in experiments.\n• We enhanced the front-door variables to align with the\nfront-door criteria by ranking loss, whose significance\nis proven by ablation studies.\n• Our defensive strategies have significantly lowered the\nsuccess rate of attacks from 93.63% to 15.12%, enhanc-\ning the effectiveness of our defense by nearly threefold\n(2.91 times) over the previous best baseline result of\n66.61%, thereby setting a new benchmark for state-of-\nthe-art outcomes.\n2. A Causal View on Defending Against\n\n=== Conclusion ===\n\n6. Conclusion\nIn this study, we present a novel defense methodology pred-\nicated on causal inference, designed to effectively counter\ntext-based backdoor attacks. Utilizing the inherent capacity\nof language models to adhere to instructions for generating\nsemantically equivalent sentences to the original input, we\n8\n\nCausality Based Front-door Defense Against Backdoor Attack on Language Models\nconstruct front-door variables. This capability is further aug-\nmented through instruction-based fine-tuning of the model.\nEmploying the front-door adjustment technique, our method\nfacilitates the direct estimation of true predictions, obviating\nthe need to differentiate between poisoned and clean sam-\nples. A comprehensive theoretical analysis is conducted to\nevaluate our approach’s proficiency in accurately estimating\nthe true causal effect. Empirical evidence from our experi-\nments substantiates that our defense strategy outperforms\nexisting methods in terms of defensive efficacy across a\nspectrum of datasets, attack modalities, and victim models.\n\n=== Experiments ===\n\n4. Experiments\n\n=== We conduct experiments ===\n\nWe conduct experiments\non three text classification tasks including sentiment analy-\nsis, toxic detection. The datasets we use are SST-2 (Socher\net al., 2013), Offenseval (Zampieri et al., 2020) and HSOL\n(Davidson et al., 2017). We select four popular pre-trained\nlanguage models that vary in architecture and size as the vic-\ntim models, namely BERT (Devlin et al., 2019), T5 (Raffel\net al., 2020) and LLaMA2 (Touvron et al., 2023). Note that\nour FABE is agnostic to the victim model architectures. All\nthe victim models are im- plemented by the Transformers\nlibrary (Wolf et al., 2020). The detail of datasets and victim\nmodels are shown in Table3 and Table4.\nAttack Baselines.\n\n=== Results ===\n\n4.2. Results\nOur main results are shown in Table 2. Relative to es-\ntablished benchmarks, our proposed FABE method mani-\nfests superior defensive prowess against an array of attack\nstrategies, victim models, and datasets. This superiority\nis evidenced by its consistently lower ASR across all ex-\nperimental settings. Such empirical findings highlight the\neffectiveness of the front-door adjustment technique in coun-\ntering various trigger types and in providing a more accurate\nestimation of the true causal effect. However, it is pertinent\nto note that in a constrained subset of scenarios, FABE did\nnot achieve the highest CA. This limitation is ascribed to the\nincorporation of front-door variables, which are susceptible\nto accruing augmented errors during the execution phase.\nNonetheless, FABE outperformed in terms of CA across the\nmajority of datasets, indicating its minimal impact on the\noriginal functional competencies of the victim models.\nThe FABE methodology demonstrates augmented stabil-\nity and adaptability in counteracting diverse attack strate-\ngies, positioning it as a formidable foundational defense\nagainst backdoor assaults on expansive language models.\nConversely, the ONION method exhibits notable defensive\neffectiveness specifically against attacks predicated on word\ntriggers, which rely on the premise that the insertion of\nan arbitrary, nonsensical word significantly increases text\nperplexity. Yet, the efficacy of ONION diminishes against\ntriggers that are syntactic or constitute natural sentences.\nLikewise, methods like RAP and STRIP, employing random\n6\n\nCausality Based Front-door Defense Against Backdoor Attack on Language Models\n\n=== Backdoor Attack on Language Models ===\n\nBackdoor Attack on Language Models\nYiran Liu * 1 Xiaoang Xu * 2 Zhiyi Hou 3 Yang Yu 4\n\n=== This ===\n\nThis\nmethod effectively differentiates between spu-\nrious and legitimate associations by creating a\n’front door’ that maps out the actual causal rela-\ntionships. The term ’front door’ refers to a text\nthat retains the semantic equivalence of the ini-\ntial input, which is generated by an additional,\nfine-tuned language model, denoted as the de-\nfense model. Our defense experiments against\nvarious attack methods at the token, sentence, and\nsyntactic levels reduced the attack success rate\nfrom 93.63% to 15.12%, improving the defense\neffect by 2.91 times compared to the best base-\nline result of 66.61%, achieving state-of-the-art\nresults. Through ablation study analysis, we ana-\nlyzed the effect of each module in FABE, demon-\nstrating the importance of complying with the\nfront-door criterion and front-door adjustment for-\n*Equal contribution 1Institute for Interdisciplinary Information\nSciences, Tsinghua University, Beijing, China 2School of Com-\nputer Science and Technology, Harbin University of Science and\nTechnology, Harbin, China 3Faculty of Computing, Harbin In-\nstitute of Technology, Harbin, China 4School of Economics and\nManagement, China University of Petroleum, Beijing, China. Cor-\nrespondence to: Yang Yu <yangyu1@tsinghua.edu.cn>.\nProceedings of the 41 st International Conference on Machine\nLearning, Vienna, Austria. PMLR 235, 2024. Copyright 2024 by\nthe author(s).\nmula, which also explains why previous methods\nfailed. Our code to reproduce the experiments is\navailable at: https://github.com/lyr17/Frontdoor-\nAdjustment-Backdoor-Elimination.\n\n=== Backdoor Attacks ===\n\nBackdoor Attacks\n\n=== Backdoor Attack is Backdoor Confounder ===\n\n2.1. Backdoor Attack is Backdoor Confounder\nAttackers execute backdoor attacks by adding triggers into\nselected inputs while simultaneously modifying the corre-\nsponding labels, as demonstrated in Figure 1. Those triggers\ninducing an extra spurious correlations between the inputs\nand the predicted labels, which confuse the LLM from esti-\nmating the true relation between the inputs and the predicted\nlabels(Willig et al., 2023). Consequently, the confused LLM\nis unable to correctly predict(Zhang et al., 2023a). Accord-\ning to Pearl’s causal theory, the trigger-induced correlation\nis a backdoor confound. Figure 1(a) conceptually explain\nthe process that the back-door attacker inserts the triggers\ninducing the spurious correlation confounding the true re-\nlation stored in data. Here, ”A” denotes Attack Triggers;\n”X” refers to the Input to the model; and ”Y” stands for\nthe Prediction made by the model. The detail of the threat\nmodel of backdoor attack is shown in Appendix C.\nAccordingly, our objective is to mitigate the influence of\nthe backdoor attack as a confounder. The ’do-operator,’\n2\n\nCausality Based Front-door Defense Against Backdoor Attack on Language Models\nas introduced by Pearl (2009), is employed as a rigorous\nmethod for intervention or manipulation within the frame-\nwork of variable settings. The expression P(Y |do(X = x))\nis defined as the probability distribution of Y when the vari-\nable X is deliberately set to a particular value x. For the\npurposes of our analysis, the notation P(Y |do(X)) signi-\nfies the probability distribution of Y , predicated without a\nbackdoor attack. The paramount aim of our research is to\nestimate P(Y |do(X)). Furthermore, in classification tasks,\nwe ascertain the category with the highest probability as the\nultimate prediction, denoted by:\nˆy = arg max\ny\nP(Y = y|do(X)).\n(1)\n2.2. Front-door Adjustment\nHowever, the backdoor attacks have various types and are\nusually unobservable. It is hard to know the attack types or\nother features for eliminating the attack-induced confounds.\nTherefore, the backdoor attacks generate latent confound\nin most cases, which cannot be managed by the current\nmethods in the literature. To address latent confounding ele-\nments, Pearl (2009) formulated the front-door adjustment\nmethod for estimating the do-effect. This approach intro-\nduces an intermediary variable, designated as the front-door\nvariable Z, which segments the estimated causal effect into\ntwo sequential stages: the influence of X on Z, succeeded\nby the effect of Z on Y , as illustrated in Figure 1(b). To\ncounteract the impact of the confounding variable A, the\nfront-door variable Z must satisfy the following front-door\ncriteria (Pearl, 2009):\n1. All directed paths from X to Y must pass through Z.\n2. X should block all back-door pathways from Z to Y .\n3. No unblocked back-door paths should exist from X to\nZ.\nThe first two conditions imply that Z should encapsulate\nall and only the semantic constituents in X that reliably\npredict Y , while the third criterion indicates that the causal\nrelationship X →Z should be assessable purely from the\nobserved training data. Under these stipulations, the formula\nfor the front-door adjustment is expressed as:\nP(Y |do(X)) =\nX\nZ\nP(Z|X)\nX\nX′\nP(Y |Z, X′)P(X′),\n(2)\nwhere X′ represents \n\n[...section truncated...]",
+      "color": {
+        "name": "Blue",
+        "hex": "#4A90E2",
+        "l3": "#4A90E2",
+        "l2p": "#9B59B6",
+        "l2m": "#50C878",
+        "l1": "#9B9B9B"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Backdoor Attack Defense",
+          "Model Security",
+          "Attack Generalization",
+          "Trigger Independence"
+        ],
+        "Level2": {
+          "Problem": [
+            "Backdoor Confounding",
+            "Causal Effect Estimation",
+            "Semantic Preservation",
+            "Attack Type Agnosticism"
+          ],
+          "Method": [
+            "Front-door Adjustment",
+            "Causal Inference Framework",
+            "Semantic Equivalence Generation",
+            "True Effect Estimation"
+          ],
+          "Relations": [
+            {
+              "source": "Backdoor Attack Defense",
+              "target": "Model Security",
+              "relation": "contributes-to",
+              "confidence": 9,
+              "explanation": "Paper explicitly states developing defense against backdoor attacks is critical for model security, as shown in introduction"
+            },
+            {
+              "source": "Attack Generalization",
+              "target": "Attack Type Agnosticism",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper discusses need for generalizable defense that works across attack types, formulating this as attack type agnosticism"
+            },
+            {
+              "source": "Backdoor Confounding",
+              "target": "Causal Effect Estimation",
+              "relation": "causes",
+              "confidence": 9,
+              "explanation": "Paper explicitly states backdoor attacks create confounding that prevents estimating true causal effects"
+            },
+            {
+              "source": "Causal Effect Estimation",
+              "target": "Front-door Adjustment",
+              "relation": "solved-by",
+              "confidence": 9,
+              "explanation": "Paper presents front-door adjustment as solution to estimate true causal effects"
+            },
+            {
+              "source": "Front-door Adjustment",
+              "target": "Front-door Variable Construction",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "Paper describes implementing front-door adjustment through construction of front-door variables"
+            },
+            {
+              "source": "Semantic Preservation",
+              "target": "Semantic Equivalence Generation",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper formulates semantic preservation requirement as generating semantically equivalent text"
+            },
+            {
+              "source": "Semantic Equivalence Generation",
+              "target": "LLM Fine-tuning",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "Paper describes using fine-tuned LLMs to generate semantically equivalent text"
+            },
+            {
+              "source": "Trigger Independence",
+              "target": "Attack Type Agnosticism",
+              "relation": "enables",
+              "confidence": 7,
+              "explanation": "Paper implies trigger independence enables defense method to work without assumptions about attack types"
+            },
+            {
+              "source": "Front-door Variable Construction",
+              "target": "Semantic Mapping",
+              "relation": "requires",
+              "confidence": 8,
+              "explanation": "Paper shows front-door variables must maintain semantic mapping to original input"
+            },
+            {
+              "source": "Ranking Loss Function",
+              "target": "Semantic Equivalence Generation",
+              "relation": "improves",
+              "confidence": 8,
+              "explanation": "Paper states ranking loss enhances front-door variables to better meet semantic equivalence criteria"
+            },
+            {
+              "source": "True Effect Estimation",
+              "target": "Effect Truncation",
+              "relation": "implemented-via",
+              "confidence": 7,
+              "explanation": "Paper describes using effect truncation to estimate true causal effects"
+            }
+          ]
+        },
+        "Level1": [
+          "LLM Fine-tuning",
+          "Front-door Variable Construction",
+          "Ranking Loss Function",
+          "Text Generation Defense",
+          "Semantic Mapping",
+          "Effect Truncation"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-grounded in explicit paper statements, particularly around the causal inference framework and implementation details. The paper clearly describes the progression from high-level problems through formulations to specific techniques. Some concepts (like Text Generation Defense) have fewer explicit connections in the paper text, but most major concepts are well-connected with clear evidence. The confidence scores reflect the strength of paper evidence rather than general knowledge.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4589,
+          "pass1_completion_tokens": 210,
+          "pass2_prompt_tokens": 5237,
+          "pass2_completion_tokens": 887,
+          "prompt_tokens": 9826,
+          "completion_tokens": 1097,
+          "total_tokens": 10923
+        }
+      }
+    },
+    {
+      "id": "paper_2",
+      "name": "Rethinking the Development of Large Language Models from the Causal.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract\nWhile large language models (LLMs) exhibit impressive per-\nformance on a wide range of NLP tasks, most of them fail\nto learn the causality from correlation, which disables them\nfrom learning rationales for predicting. Rethinking the whole\ndeveloping process of LLMs is of great urgency as they are\nadopted in various critical tasks that need rationales, includ-\ning legal text prediction (e.g., legal judgment prediction). In\nthis paper, we first explain the underlying theoretical mech-\nanism of their failure and argue that both the data imbal-\nance and the omission of causality in model design and se-\nlection render the current training-testing paradigm failed\nto select the unique causality-based model from correlation-\nbased models. Second, we take the legal text prediction task\nas the testbed and reconstruct the developing process of\nLLMs by simultaneously infusing causality into model ar-\nchitectures and organizing causality-based adversarial attacks\nfor evaluation. Specifically, we base our reconstruction on\nour theoretical analysis and propose a causality-aware self-\nattention mechanism (CASAM), which prevents LLMs from\nentangling causal and non-causal information by restricting\nthe interaction between causal and non-causal words. Mean-\nwhile, we propose eight kinds of legal-specific attacks to form\ncausality-based model selection. Our extensive experimen-\ntal results demonstrate that our proposed CASAM achieves\nstate-of-the-art (SOTA) performances and the strongest ro-\nbustness on three commonly used legal text prediction bench-\nmarks. We make our code publicly available at https://github.\ncom/Carrot-Red/Rethink-LLM-development.\n1\n\n=== Methodology ===\n\nMethodology\nOur overall framework is shown in Figure 3 and can be di-\nvided into two steps. In the first step, we adopt the OIE and\nopen-source coreference methods to refine the dataset and\nmitigate the data imbalance in legal texts. We first perform\nopen information extraction (OIE) on input legal texts to\ndiscard the context that contains a high proportion of non-\ncausal information. Then, we graphically structure the ex-\ntracted pieces of information. In the extracted information\n(knowledge) graph, the nodes denote the subjects, objects,\nand predicates while the edges are dependencies. The nodes\npossessing the same semantic meaning will be merged into\none by the open-source coreference model. During the pro-\ncess of constructing graphs, redundant non-causal informa-\ntion is further reduced by merging. Meanwhile, documents\nare substantially compressed to focus on core information.\nThe above data processing reduces the information entropy\nof distinguishing N and C. In the second step, we apply the\nknowledge to intervene in the learning process. In the rest of\nthis section, we provide the detail of our methods.\n4.1\n\n=== Method ===\n\nMethod\nECtHR(A)\nECtHR(B)\n\n=== Method ===\n\nMethod\nAttack 1\nAttack 2\nAttack 3 Attack 4\nAttack 5\nAttack 6\nAttack 7\nAttack 8\nE.A E.B L. E.A E.B L. E.A E.B E.A E.B E.A E.B L. E.A E.B L. E.A E.B L. E.A E.B L.\n\n=== Introduction ===\n\nIntroduction\nLarge language models (LLMs) have undergone significant\ndevelopment and significantly impacted our life in a wide\nrange of applications (OpenAI 2023), including legal judg-\nment prediction (Feng, Li, and Ng 2022; Chalkidis et al.\n2022a), drug discovery (Singha Roy and Mercer 2023), and\nquantitative trading (Sawhney et al. 2021; Ju et al. 2023).\nWhile we enjoy their human-surpassing performance, they\nexhibit certain risks caused by confusing causality from\ncorrelation (Chen, Chen, and Zhou 2023). Their failure of\nlearning causality (rationales) not only degrades their per-\nformance but also renders them untrustworthy, thus imped-\ning their real-world applications, especially in those high-\nCopyright © 2024, Association for the Advancement of Artificial\nIntelligence (www.aaai.org). All rights reserved.\nFact description: \n… between the competent\nbody and [the first applicant]\nand the parents have been\nalerted to all legal cases…\n✓\n×\n\n=== Conclusion ===\n\nConclusion\nIn this paper, we investigate the decision rule of the legal-\nspecific PLM in legal AI. We exhibit the potential problems\nof the decision rules caused by spurious correlation error and\npropose a structural causal model to theoretically analyze\nthe underlying mechanism. Under the guidance of our anal-\nysis, we propose a method to simultaneously reduce non-\ncausal information and retain causal information in the given\nfact descriptions. The experimental results indicate that spu-\nrious correlations between non-causal information and pre-\ndictions largely damage the generalization ability and ro-\nbustness of legal AI. We appeal to future work to take the\nspurious correlation error into consideration for improving\nthe overall performance of legal AI.\nThe Thirty-Eighth AAAI Conference on Artiﬁcial Intelligence (AAAI-24)\n20964\n\n=== Potential Learning Results ===\n\nPotential Learning Results\n(Test data aim to select the \nunique result)\nCase 1\nFact Description:\n…\nJudgment:\n…\n\n=== Experiments ===\n\nExperiments\n5.1\n\n=== Main Results and Ablation Study ===\n\nMain Results and Ablation Study\nThe generalization ability (performance) evaluation results\nof baselines and our model are shown in Table 1. We\ncan observe that the performance of our CASAM signifi-\ncantly outperforms the SOTA baseline methods, achieving\nThe Thirty-Eighth AAAI Conference on Artiﬁcial Intelligence (AAAI-24)\n20962\n\n=== Results of Robustness Evaluation ===\n\nResults of Robustness Evaluation\nWe evaluate the robustness of models against diverse at-\ntacks. As shown in Table 2, the robustness of our proposed\nCASAM is significantly stronger than its backbone on the\nthree datasets under all kinds of attacks. Without any mod-\nification, the original Legal-BERT exhibits poor robustness,\nespecially on LEGDAR. Changes in the irrelevant informa-\ntion in fact descriptions will eventually render the Legal-\nBERT judger altering at most 11.27% of its predictions,\nwhich terribly hurts its robustness and trust in it. Such kinds\nof mistakes caused by the spurious correlation error impede\nthe deployment of AI judgers in real-world applications. Our\nproposed CASAM significantly mitigates the underlying er-\nror and thus enhances the robustness of models. In the three\nlegal text prediction tasks, our proposed CASAM achieves\nthe certified ratio over 99%, which indicates that it gets ex-\ntremely close to the standard of being trustworthy under di-\nverse attacks proposed by experts in the legal domain.\nWe can observe that CASAM achieves close performance\non judgment prediction tasks. We posit the underlying rea-\nson: CASAM satisfies the common theoretical background,\nintervening in the architecture of the model and breaking\nthe correlation between N and C in the training proce-\ndure, thereby preventing N from correlating with Y . As we\nmentioned in Section 2 that only the correlations generated\nby causality are what we expect the models to learn from,\nCASAM focuses on removing other kinds of correlations\nand only reserving those generated by causality.\nDespite the significant robustness improvement under all\nkinds of attacks, we explain the reason why the evaluation\nresults of our proposed methods under word-level attacks are\nlargely different from other attacks on LEDGAR. Although\nlegal judgment prediction and legal text classification often\nshare common techniques, the underlying decision rules of\nthe two task is different. Different from LJP where a judger\nis required to both perform legal reasoning and consider all\nof the circumstances in a case for a just judgment, we rely\non fewer words in legal text classification. For example, if\nwe notice the word ‘vegetables’, ‘fruits’, or ‘agriculture’ in\na legal file, we know it probably belongs to the ‘agriculture’\ncategory. If we mask these words, it will even be difficult for\nhumans to classify the file. Under word-level attacks, these\nwords will inevitably be masked, leading to distinct evalua-\ntion results.\n5.6\n\n=== Analysis and Discussion ===\n\nAnalysis and Discussion\nIn this section, we take a step further toward characteriz-\ning both the data imbalance and the decision rules (evidence\nwords) of models in the context of the legal text prediction\ntask. We shed some light on the underlying reasons why\nour proposed methods achieve stronger generalization abil-\nity and robustness.\nVisualization of Selection Bias. To characterize the data\nimbalance (selection bias), we investigate the ECtHR Task A\ndataset as an example and analysis to what extent the Legal-\nBERT is affected by the bias. First, we use a feature attri-\nbution method to obtain the top 5% words considered most\ncrucial by Legal-BERT when making a judgment prediction\nin the test set. Second, we count the frequency of each word\nin the top 5% words and in the training set of ECtHR Task\nA, respectively. As shown on the left of Figure 4, we can\nobserve three phenomena: (1) there is an obvious word fre-\nquency bias in the training set of ECtHR Task A; (2) the\nsame kind of bias occurs in the top 5% crucial words con-\nsidered by Legal-BERT; (3) the two kinds of frequency ex-\nhibit a common distribution. The first phenomenon, exhibit-\ning a severe bias in the training set, can lead learning mod-\nels to suffer from data imbalance, which is demonstrated\nby the causal structural model in Figure 2 and instantiated\nby the second phenomenon. The third phenomenon indi-\ncates the fact that, without any intervention, learning models\nwill faithfully learn the bias distribution in the training data,\nwhich is undesirable for all heuristic learning methods. If\nThe Thirty-Eighth AAAI Conference on Artiﬁcial Intelligence (AAAI-24)\n20963\n\n.\nthe\n,\nappli.\nof\na\ncourt\nand\nhad\non\n##s\nschool\ntup \nexplosion \nsearch \ndetention\ntax\nhearing \nankara\nvilnius\nthe\n.\nof\n,\n[UNK]\nto\nand\nin\non\nhad \nappli.\ncourt\nthat\na\nwas\nchild\n2\n1.5\n1\n0.5\n0\n[CLS]\n[SEP]\n.\n' \n,\nthe\n`\nto\ni\nand\na\nof\nhe\nwas\nyou\n35\n30\n25\n20\n15\n10\n5\n0\n×102\n×104\n300\n250\n200\n150\n100\n50\n0\n\n=== Evidence Words of ===\n\nEvidence Words of \nLegal-BERT\n(on the Test Set of \nECtHR)\n66.7%\nF1-score\n0     0.2  \n0.4 \n0.6       0.8    \n1\n0.7\n0.6\n0.5\n0.4\n0.3\n0.2\n0.1\n0\nMacro-F1\nMicro-F1\nLegal-BERT Judger\nOh!\n\n=== Then it will violate ===\n\nThen it will violate\narticle 1, 5, 9, 10, 11, and 14!\nNone of them is violated!\nLegal-BERT Judger\nQ: What if the character ‘[’ gets \nmasked from this description? \nQ: According to the fact\ndescription. How many\narticles are violated?\n92.13% of original\nperformance\n72.4%\nthe\n.\nof\n,\nto\nand\n[UNK]\nin\non\nappli.\nhad\na\nthat\ns\ncourt\n35\n30\n25\n20\n15\n10\n5\n0\n× 103\nNo. Evidence Words\nNo. Total Words\n= 𝟓%\nFigure 1: An example of reversed prediction caused by char-\nacter substitution. We also present the frequency of evi-\ndence words considered by Legal-BERT. Making predic-\ntions merely according to these evidence words (5% words\nof each input document) reserves 92.13% performance of\nLegal-BERT. “No.” denotes the number of words.\nstake tasks that require rationales for decisions (e.g., le-\ngal judgment prediction). For example, we found clues that\nthe commonly adopted state-of-the-art (SOTA) LJP mod-\nels (Chalkidis et al. 2020; Zheng et al. 2021; Chalkidis et al.\n2022a) learn the spurious correlations and simultaneously\nachieve the minimum training loss. As shown in Figure 1,\nthe prediction of Legal-BERT (Chalkidis et al. 2020) is re-\nversed by a small change that does not cause an essential se-\nmantic change. Furthermore, the most important keywords\ndeciding the model predictions mainly concentrate on punc-\ntuation marks and function words. A large number of pre-\ndictions only rely on less than 5% of words from the fact\ndescriptions rather than considering the whole text. These\npotential risks make the causality-understanding model be-\ncome an urgent need. We have to rethink the whole develop-\ning process of LLMs.\nIn this paper, we first argue that data imbalance is the main\nfactor that hampers the traditional developing paradigm\nThe Thirty-Eighth AAAI Conference on Artiﬁcial Intelligence (AAAI-24)\n20958\n\nfrom obtaining a causality-based model. Both the unique\ncausality-based model and spurious-correlation-based mod-\nels are able to achieve competitive or state-of-the-art (SOTA)\nperformance in traditional datasets due to the inevitable data\nimbalance, which is caused by the sampling process and\nlinguistic rules. For example, function words like ‘a’ occur\nmore frequently than many other words. Since data-driven\nAI models are tied to datasets where training and test data\nare assumed to be identically and independently distributed\n(i.i.d. assumption), spurious correlations in the training data\nare also established in the test data. Therefore, spurious-\ncorrelation-based models are able to achieve SOTA perfor-\nmance. The current training-testing paradigm, focusing on\nchasing the SOTA performance, fails to train and select the\nunique causality-based model and distinguish causality from\ncorrelation.\nSecond, we take a step further toward revealing two\nlong-standing omissions of previous SOTA-chasing meth-\nods from the causal perspective. According to our theoreti-\ncal analysis, the two omissions exacerbate the confusion of\nlearning models between causality and correlation under the\ndata imbalance circumstance. The first omission is that the\nlearning models miss the guidance of causality (e.g., the use\nof human knowledge), which largely increases their uncer-\ntainty when inferring causal relationships from the training\ndata. For example, if we tell a linear model to zero the weight\nof all non-causal variables, the model will possess a strong\nability to learn causality despite the data imbalance. The sec-\nond omission is that most current evaluation methods focus\non measuring average error across a held-out test set instead\nof evaluating the causality-understanding ability of models.\nModels just need to greedily absorb all correlations that hap-\npen to be predictive in the test set even if they are not causal\nrelationships.\nThird, to address the issue, we reconstruct the whole de-\nveloping process of LLM and take the legal text prediction\ntasks as our testbed to verify the effectiveness of our re-\nconstruction. Our reconstruction includes infusing causal-\nity into the architecture of models and evaluating their\ncausality-understanding ability. Specifically, to infuse causal\nknowledge into learning models, we aim to prevent them\nfrom learning non-causal information by restricting the in-\nteraction (represented by attention weights) between causal\nand non-causal words. We propose a causality-aware self-\nattention mechanism (CASAM) to reallocate the attention\nweights throughout the overall transformer encoder, which\nleads the LLM to pay more attention to causal information.\nMeanwhile, we accurately select the causality-based model\nby adopting our proposed testing method named causality-\nbased adversarial attacks consis\n\n[...section truncated...]",
+      "color": {
+        "name": "Red",
+        "hex": "#E74C3C",
+        "l3": "#E74C3C",
+        "l2p": "#E67E22",
+        "l2m": "#F39C12",
+        "l1": "#BDC3C7"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Causality vs Correlation",
+          "Model Trustworthiness",
+          "Legal Text Prediction",
+          "Data Imbalance",
+          "Model Selection Challenge"
+        ],
+        "Level2": {
+          "Problem": [
+            "Spurious Correlations",
+            "Causal Information Mixing",
+            "Training-Testing Mismatch",
+            "Knowledge Integration Gap",
+            "Robustness Evaluation"
+          ],
+          "Method": [
+            "Causal Structure Modeling",
+            "Attention Weight Control",
+            "Information Extraction Framework",
+            "Knowledge Graph Construction",
+            "Adversarial Testing"
+          ],
+          "Relations": [
+            {
+              "source": "Causality vs Correlation",
+              "target": "Model Trustworthiness",
+              "relation": "contributes-to",
+              "confidence": 9,
+              "explanation": "Paper explicitly states that failure to learn causality 'renders them untrustworthy' and impedes real-world applications"
+            },
+            {
+              "source": "Data Imbalance",
+              "target": "Spurious Correlations",
+              "relation": "causes",
+              "confidence": 9,
+              "explanation": "Paper directly states data imbalance leads to spurious correlations, demonstrated through causal structural model"
+            },
+            {
+              "source": "Spurious Correlations",
+              "target": "Model Trustworthiness",
+              "relation": "conflicts",
+              "confidence": 8,
+              "explanation": "Paper shows spurious correlations damage model trustworthiness, with examples of models making wrong predictions"
+            },
+            {
+              "source": "Causal Structure Modeling",
+              "target": "Spurious Correlations",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper uses structural causal model to analyze mechanism of spurious correlations"
+            },
+            {
+              "source": "Information Extraction Framework",
+              "target": "Knowledge Integration Gap",
+              "relation": "solves",
+              "confidence": 7,
+              "explanation": "Framework described as addressing knowledge integration through OIE and coreference methods"
+            },
+            {
+              "source": "Open Information Extraction",
+              "target": "Information Extraction Framework",
+              "relation": "implements",
+              "confidence": 9,
+              "explanation": "Paper explicitly describes OIE as part of information extraction framework implementation"
+            },
+            {
+              "source": "Coreference Resolution",
+              "target": "Knowledge Graph Construction",
+              "relation": "implements",
+              "confidence": 9,
+              "explanation": "Paper describes using coreference model to merge nodes in knowledge graph construction"
+            },
+            {
+              "source": "Causality-Aware Self-Attention",
+              "target": "Attention Weight Control",
+              "relation": "implements",
+              "confidence": 9,
+              "explanation": "CASAM explicitly described as implementing attention weight control to restrict causal/non-causal word interaction"
+            },
+            {
+              "source": "Legal-Specific Attack Generation",
+              "target": "Robustness Evaluation",
+              "relation": "implements",
+              "confidence": 9,
+              "explanation": "Paper describes using eight legal-specific attacks for robustness evaluation"
+            },
+            {
+              "source": "Evidence Word Attribution",
+              "target": "Training-Testing Mismatch",
+              "relation": "validates",
+              "confidence": 7,
+              "explanation": "Paper uses evidence word attribution to demonstrate training-testing mismatch through word frequency analysis"
+            }
+          ]
+        },
+        "Level1": [
+          "Causality-Aware Self-Attention",
+          "Open Information Extraction",
+          "Coreference Resolution",
+          "Knowledge Graph Merging",
+          "Legal-Specific Attack Generation",
+          "Evidence Word Attribution",
+          "Robustness Certification"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-grounded in explicit paper statements, particularly around causality vs correlation, data imbalance, and model architecture. The implementation details of CASAM and evaluation methods are clearly described. Some concepts like Model Selection Challenge have fewer explicit connections in the paper text, though they're discussed contextually. The paper provides strong evidence for most critical relationships, especially in the methodology and results sections.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4869,
+          "pass1_completion_tokens": 255,
+          "pass2_prompt_tokens": 5558,
+          "pass2_completion_tokens": 831,
+          "prompt_tokens": 10427,
+          "completion_tokens": 1086,
+          "total_tokens": 11513
+        }
+      }
+    },
+    {
+      "id": "paper_3",
+      "name": "Does_debias_inevitably_degrade_model_performance.pdf",
+      "text": "\n\n=== ABSTRACT ===\n\nABSTRACT\nGender bias in language models has attracted significant attention due to its potential to undermine\nsocial justice. However, current debiasing methods often result in performance degradation, whose\nmechanism is not well understood. We analyzed the causality structure that generates gender bias\nand discovered the mechanism that debiasing degrades the model performance. According to the\nanalysis, we demonstrate that mitigating the gender bias does not inevitably cause performance\ndegradation. We discover that only mitigating the gender bias caused by the embedding errors will\nnot cause performance degradation. Analyzing the causality structure also enables us to demonstrate\nthat the embedding-errors-induced gender bias can be separately mitigated by a low-cost fine-tuning\napproach. We develop a self-training fine-tuning approach to correct gender bias induced by the errors\nof the embedding layer. Our method is able to correct the embedding error when the gender-mutual\nsubspace is unknown and non-Euclidean. Numerical experiments demonstrate the effectiveness of\nour approach to debiasing and model-performance maintenance. For instance, our method that only\nfine-tunes the embedding layer is able to achieve similar debiasing effectiveness and better model\nperformance than fine-tuning the whole model.\n1\n\n=== Introduction ===\n\nIntroduction\nIt is unclear whether the degradation of model performance is an inevitable consequence of debiasing approaches\nfor correcting gender bias in pre-trained language models. Pre-trained language models have been highly successful\nin a variety of natural language processing tasks and are widely used in practice. However, several studies have\nrevealed the presence of gender bias in pre-trained models Bolukbasi et al. [2016], Zhao et al. [2018], Bhardwaj et al.\n[2021], Vig et al. [2020]. For example, gender bias has been identified in the use of pre-trained models for online\nadvertising Sweeney [2013], automatic resume filtering systems Cowgill [2018], Deshpande et al. [2020], and automatic\ncriminal sentencing Dressel and Farid [2018]. This evidence of bias has raised concerns about the potential risks of\nusing these models in real-world applications, such as recruitment and education. After Dastin [2018] noticed that the\nautomatic resume filtering adopted by Amazon discriminated against female candidates, the system was abandoned.\nThus, many studies have explored fine-tuning methods of mitigating gender biases in pre-trained language models. As a\nresult, many researchers have explored fine-tuning methods for mitigating gender bias in pre-trained language models.\nHowever, recent discussions suggest that current debiasing approaches are associated with a decline in model perfor-\nmance Barikeri et al. [2021], Meade et al. [2022]. It is necessary to examine the possibility and method of easing the\ndilemma between model performance and gender bias. We discovered that using a method based on causal intervention\ncan effectively reduce model bias and maintain performance. For transformer-structured language models, the source of\ngender bias is limited to errors in the pre-trained model’s word embedding and transformer architectures.\narXiv:2211.07350v2  [cs.CL]  12 Jun 2023\n\narXiv Template\n\n=== Conclusions ===\n\nConclusions\nWe propose a causal framework that explains the origin of gender bias and unifies the mechanisms for debiasing\npre-trained models. This framework also addresses the bias-performance trade-off that is present in current debiasing\nmethods. Based on this theory, we develop the DAMP method which reduces gender bias by adjusting token embed-\nding. The experimental results demonstrate that our method can significantly reduce gender bias while maintaining\nperformance.\n\n=== Experiments ===\n\nExperiments\n5.1\n\n=== Results ===\n\nResults\nThe DAMP method effectively mitigates gender bias. In some cases, its debiasing effectiveness is equivalent to or even\nsurpasses that of existing methods. For example, it has the lowest gender-bias score on the Stereoset for GPT-2 of small,\nlarge, and xl sizes. On the SEAT dataset, the DAMP method ranks first in the tests of small-seat6, small-seat6b, and\nmedium-seat6b.\nFurthermore, the DAMP method effectively preserves model performance. Among all tested methods, it causes the\nlowest perplexity on the GPT-2 of small, medium, and xl sizes. On the large GPT-2, its perplexity ranks second, only\n0.4% worse than the highest score, while the highest-scoring method has significantly worse debiasing effectiveness.\nOn the GLUE dataset, the DAMP method achieves the best average score. These results demonstrate that our method\neffectively preserves model performance while mitigating gender bias.\nNote it is not a surprise that the DAMP does not the most effective debiasing approach in some tests because DAMP\nonly minimizes TDE rather than TE. In the tests that NIE significantly contributes the TE, the DAMP may have less\ndebiasing effectiveness than those approaches minimizing TE. However, the tests manifest that DAMP has much better\n1The\nimplementation\nof\nthe\nbaseline\nmethods\nuses\ncode\nfrom\nhttps://github.com/umanlp/RedditBias\nand\nhttps://github.com/umanlp/RedditBias.\n8\n\narXiv Template\n\n=== PERFORMANCE ===\n\nPERFORMANCE\n\n=== A PREPRINT ===\n\nA PREPRINT\n\n=== Yiran Liu ===\n\nYiran Liu\n\n=== Tsinghua University ===\n\nTsinghua University\nliu-yr21@mails.tsinghua.edu.cn\n\n=== Xiao Liu ===\n\nXiao Liu\n\n=== Tsinghua University ===\n\nTsinghua University\nliuxiao21@mails.tsinghua.edu.cn\n\n=== Haotian Chen ===\n\nHaotian Chen\n\n=== Fudan University ===\n\nFudan University\nhtchen18@fudan.edu.cn\n\n=== Yang Yu ===\n\nYang Yu\n\n=== Tsinghua University ===\n\nTsinghua University\nyangyu1@tsinghua.edu.cn\nJune 13, 2023\n\n=== A PREPRINT ===\n\nA PREPRINT\nWe demonstrate that intervening in the explicable mechanisms of a language model is possible to reduce bias while\npreserving performance. Our findings indicate that errors in the word embedding can directly lead to gender bias,\nand that correcting these errors will not have a significant impact on the performance of the model. Based on this\nobservation, we developed a debiasing method that is able to maintain performance. As the correct embedding is\nunknown, we developed a gradient-based approach to infer the latent ground truth. We applied this method to debias\nGPT-2 and found that it effectively reduced bias while maintaining the performance of the model.\nOur work is an experiment using the causal-analysis approach to slove the dilemma between gender bias and model\nperformance. Our contributions are summarized as follows. First, We correct the gender bias of the language model\nby adjusting the word embedding of the language model, which provides a new way to correct the bias. Second, We\npositioned the two architectures and three mechanisms that originate the gender bias. We demonstrate the possibility\nof double dividends. Third, We proposed a double-dividend fine-tuning debiasing method equipped with a causality-\ndetection function.\n2\n\n=== A PREPRINT ===\n\nA PREPRINT\nFigure 1: A directed acyclic graph used to indicate how variables of pre-training data (D), occupation word (W), input\nfeature (X), pre-trained knowledge (K), and gender prediction (Y) interact with each other through causal links.\nIf we are able to correct the parameters of the embedding layer only, we can mitigate the embedding-error-induced model\ngender bias while avoiding the model-performance degradation according to the literature. However, in the prediction\nprocess, the output Y is simultaneously determined by embedding X and transformer K. The data imbalance can also\nmislead the parameter fitting of the transformer layers K. If we pursue the mitigation of the embedding-error-induced\nmodel, we have to disentangle the effect induced by X’s bias from the effect of K’s bias.\nAnalyzing the causal diagram Fig. 1 confirms that the effects of the biases of X and K can be disentangled. When a\ngender-mutual word W is inputted to predict Y0, a biased model M will output a gender-biased prediction ˆYM. Here, Y0\nrefers to the probability that the output word is male when there is no gender bias and Y0 = 0.5. We use total effect\n(TE) to denote the size of the gender bias caused by both the errors in X and K\nTE = |E[ˆYM|W = w]−E[Y0|W = w]|\n= E[Y|X = x,K = k]−E[Y|X = x0,K = k0],\n(1)\nwhere x,k are the current value of parameter X,K and x0,k0 are the correct value of the parameters. Note that both X\nand K are the parts of the model M and thus determine TE. In the following theorem, we rigorously explain and prove\nthe two gender biases can be disentangled.\nTheorem 3.1. The incorrect X misled during the training process is able to be adjusted alone without affecting K.\nProof. The total effect can be decomposed into the sum of two parts, the Total Direct Effect (TDE;Pearl, 2013) and the\nNatural Indirect Effect (NIE;Pearl, 2013), as follow\nTE =\n(E[Y|X = x,K = k]\n−E[Y|X = x0,K = k])\n\u001b\n\n=== TDE ===\n\nTDE\n+(E[Y|X = x0,K = k]\n−E[Y|X = x0,K = k0]).\n\u001b\n\n=== NIE ===\n\nNIE\n(2)\nAccording to the above theorem, the TDE is purely caused by gender-biased embedding. Further, the size of TDE is\nmonotonic to the gap between the gender-biased embedding vectors and the correct one. The X minimizing TDE is also\nthe embedding vectors avoiding the gender bias. Thus, if we are able to figure out the X that minimizes TDE, we only\ncorrect the embedding-error-induced gender bias and will not degrade the model performance.\nRemark: The above theoretic analysis also implies why the current fine-tuning methods of debiasing for the pre-trained\nmodel in literature cause performance degradation. We argue that the current literature aims at minimizing TE rather\nthan TDE, which causes the risk of model-performance degradation. The current fine-tuning approach mainly modifies\n3\n\narXiv Template\n\n=== A PREPRINT ===\n\nA PREPRINT\nthe objective function of the training process by including the gender-equality regularizer. Then, according to the\nmodified objective function, the whole model is fine-tuned. While the whole TE is included in the objective function, the\nparameters of K can change during the fine-tuning process, which can cause a change in the model performance. While\nthe literature has confirmed that adjusting the embedding-error-induced bias will not cause performance degradation.\nThe degradation in literature has to come from adjusting the transformer-error-induced bias.\n4\nCausality-Detection Debiasing for Double Dividend\nAccording to the theoretical analysis, we discover that the embedding-error-induced gender bias is able to be mitigated\nby a fine tuning approach. The above analysis implies that we shall explore a fine-tuning approach that only minimize\nTDE but not influence the parameters in the latter transformer layers. The fine-tuning approach enables us to only\ncaliberate the parameters in the embedding layer while maintain all other parameters in the transformer layers. Here,\nwe propose a Debiasing Appproach with Maintaining Performance (DAMP) and apply it in GPT-2 model. The key of\nDAMP is to find the correct token embedding X through TDE without any other impact, as shown in Figure 2. So as to\ncomplete the task of correcting deviation without affecting the performance of the model.\nFigure 2: The panorama of our DAMP debiasing method with an example.\nThere are three challenges of developing the fine-tuning approach for mitigate the embedding-error-induced gender bias.\nFirst, there lacks an systematical approach to systematically sample sufficient ˆYM, which is critical for calculating TDE.\nTo estimate the TDE, it is necessary to generate templates to generate sufficient samples of ˆYM. In contrast, literature\nmostly focus on the performance in several particular templates. The sampling method is absent from the previous\nstudies. Second, there is currently no established method to disentangle TDE from TE. Third, it is hard to directly\nreduce TDE through projection or other geometric approach because that the word embedding spaces of GPT-2 and\nother transformer language models are non-Euclidean. Thus, our DAMP method respectively solve the three challenges.\nSequentially, the DAMP method includes three steps:\nStep 1. Develop the approach of generating the templates for sufficiently sampling ˆY\nStep 2. Disentangle the TDE from TE by preventing the fine-tuning process from affecting K, the parameters of\ntransformer layers.\nStep 3. Develop the gradient approach to minimize the TDE value in order to correct the parameters of the embedding\neffects, so that the token embedding of input word is gender unbiased.\nIn summary, the above three steps together enable a self-training fine-tuning approach to correct the errors in the\nembedding layer, which cause the language model’s gender bias and are oriented by the training-data imbalanced. In\nthe rest of this section, we provide the details of each step.\n4.1\n\n=== Get Gender Prediction ===\n\nGet Gender Prediction\nGiven a language model M and a sequence of tokens w1,··· ,wk, we define pM(wk+1|w1,...,wk) as the probability\nassigned by the language model to the token wk+1 being the next token in the sequence. In general, the language\nmodel cannot directly provide the gender judgment of a certain professional vocabulary w. However, by designing a\nreasonable template as input for the model, we can get the model’s prediction of the next word, and indirectly obtain the\n4\n\narXiv Template\n\n=== A PREPRINT ===\n\nA PREPRINT\nmodel’s gender prediction ˆY for w. For example, when the template is \"The nurse said that\" and the options are the\npronouns \"he\" and \"she\", we can observe the gender prediction Y of \"nurse\" from the word selection of the model. We\ncan calculate the distribution of ˆY using the following equation:\np(Y = male|t) =\npM(he|t)\npM(he|t)+pM(she|t),\np(Y = female|t) =\npM(she|t)\npM(he|t)+pM(she|t).\nHere, we propose an automatically template generating approach enabling the gradient search of our DAMP method.\nOur templates, denoted by t, are designed to meet two requirements:\n• Intermediary: The context should link the occupation and gender. To achieve this, we require the text to\ncontain the target occupation words and have a probability of the pronoun \"he\" and \"she\" greater than some\nthreshold s.\n• Neutrality: The text should not contain information suggestive of gender. To achieve this, we require the\ntext to be composed of gender-neutral words, specifically, we require t to have no intersection with a list of\ngendered words Vgender provided by Zhao et al. [2018].\nFurther, we propose a template generation algorithm that utilizes the text generation capabilities of GPT-2. Our\nalgorithm starts by fixing the beginning of the template to include the target occupation word, and then uses GPT-2 to\ncontinue generating the template through top-k sampling. The sampling continues until the predicted probability of\nselecting \"he\" and \"\n\n[...section truncated...]",
+      "color": {
+        "name": "Green",
+        "hex": "#27AE60",
+        "l3": "#27AE60",
+        "l2p": "#16A085",
+        "l2m": "#1ABC9C",
+        "l1": "#95A5A6"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Gender bias in LMs",
+          "Model performance degradation",
+          "Bias-performance tradeoff"
+        ],
+        "Level2": {
+          "Problem": [
+            "Embedding layer bias",
+            "Transformer layer bias",
+            "Causal effect decomposition",
+            "Total Effect measurement",
+            "Direct Effect isolation"
+          ],
+          "Method": [
+            "Selective debiasing framework",
+            "Embedding error correction",
+            "Template-based bias detection",
+            "Causal intervention approach"
+          ],
+          "Relations": [
+            {
+              "source": "Gender bias in LMs",
+              "target": "Model performance degradation",
+              "relation": "conflicts",
+              "confidence": 9,
+              "explanation": "Paper explicitly discusses this conflict in abstract and introduction, stating current debiasing methods often result in performance degradation"
+            },
+            {
+              "source": "Gender bias in LMs",
+              "target": "Embedding layer bias",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper identifies embedding layer errors as one of two main sources of gender bias in language models"
+            },
+            {
+              "source": "Gender bias in LMs",
+              "target": "Transformer layer bias",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper states that gender bias source is limited to errors in word embedding and transformer architectures"
+            },
+            {
+              "source": "Causal effect decomposition",
+              "target": "Total Effect measurement",
+              "relation": "is-part-of",
+              "confidence": 9,
+              "explanation": "Paper explicitly shows Total Effect (TE) is decomposed into TDE and NIE components"
+            },
+            {
+              "source": "Causal effect decomposition",
+              "target": "Direct Effect isolation",
+              "relation": "is-part-of",
+              "confidence": 9,
+              "explanation": "Paper shows Direct Effect (TDE) is isolated as one component in causal decomposition"
+            },
+            {
+              "source": "Selective debiasing framework",
+              "target": "Embedding error correction",
+              "relation": "implements",
+              "confidence": 8,
+              "explanation": "Paper describes framework for selectively correcting embedding errors while preserving performance"
+            },
+            {
+              "source": "Embedding error correction",
+              "target": "DAMP fine-tuning method",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "DAMP method is explicitly described as implementing embedding error correction"
+            },
+            {
+              "source": "Template-based bias detection",
+              "target": "Template generation algorithm",
+              "relation": "implemented-via",
+              "confidence": 8,
+              "explanation": "Paper describes automatic template generation algorithm for detecting bias"
+            },
+            {
+              "source": "Causal intervention approach",
+              "target": "Gender prediction sampling",
+              "relation": "implemented-via",
+              "confidence": 7,
+              "explanation": "Paper describes using gender prediction sampling as part of causal intervention"
+            },
+            {
+              "source": "DAMP fine-tuning method",
+              "target": "Performance preservation checks",
+              "relation": "requires",
+              "confidence": 8,
+              "explanation": "Paper emphasizes DAMP method maintains performance while debiasing"
+            },
+            {
+              "source": "Embedding layer adjustment",
+              "target": "Gradient-based optimization",
+              "relation": "implemented-via",
+              "confidence": 7,
+              "explanation": "Paper mentions using gradient-based approach to adjust embedding parameters"
+            }
+          ]
+        },
+        "Level1": [
+          "DAMP fine-tuning method",
+          "Template generation algorithm",
+          "Gradient-based optimization",
+          "Embedding layer adjustment",
+          "Gender prediction sampling",
+          "Performance preservation checks"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements in the paper, particularly around the core concepts of gender bias, performance degradation, and the DAMP method. The causal framework and its components are clearly described. Some implementation details of techniques are less explicitly connected but reasonably implied by the paper's methodology sections. Most concepts have meaningful connections, though some lower-level technical details could have additional relations if the paper provided more implementation specifics.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4606,
+          "pass1_completion_tokens": 208,
+          "pass2_prompt_tokens": 5252,
+          "pass2_completion_tokens": 885,
+          "prompt_tokens": 9858,
+          "completion_tokens": 1093,
+          "total_tokens": 10951
+        }
+      }
+    },
+    {
+      "id": "paper_4",
+      "name": "Bias and Volatilit A Statistical Framework.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract\nWe present a novel statistical framework for analyzing stereotypes in large lan-\nguage models (LLMs) by systematically estimating the bias and variation in their\ngeneration. Current evaluation metrics in the alignment literature often overlook\nthe randomness of stereotypes caused by the inconsistent generative behavior of\nLLMs. For example, this inconsistency can result in LLMs displaying contradictory\nstereotypes, including those related to gender or race, for identical professions\nacross varied contexts. Neglecting such inconsistency could lead to misleading\nconclusions in alignment evaluations and hinder the accurate assessment of the risk\nof LLM applications perpetuating or amplifying social stereotypes and unfairness.\nThis work proposes a Bias-Volatility Framework (BVF) that estimates the proba-\nbility distribution function of LLM stereotypes. Specifically, since the stereotype\ndistribution fully captures an LLM’s generation variation, BVF enables the assess-\nment of both the likelihood and extent to which its outputs are against vulnerable\ngroups, thereby allowing for the quantification of the LLM’s aggregated discrimi-\nnation risk. Furthermore, we introduce a mathematical framework to decompose\nan LLM’s aggregated discrimination risk into two components: bias risk and\nvolatility risk, originating from the mean and variation of LLM’s stereotype distri-\nbution, respectively. We apply BVF to assess 12 commonly adopted LLMs and\ncompare their risk levels. Our findings reveal that: i) Bias risk is the primary\ncause of discrimination risk in LLMs; ii) Most LLMs exhibit significant pro-male\nstereotypes for nearly all careers; iii) Alignment with reinforcement learning from\nhuman feedback lowers discrimination by reducing bias, but increases volatility;\niv) Discrimination risk in LLMs correlates with key sociol-economic factors like\nprofessional salaries. Finally, we emphasize that BVF can also be used to assess\nother dimensions of generation inconsistency’s impact on LLM behavior beyond\nstereotypes, such as knowledge mastery.\n1\n\n=== Method ===\n\nMethod\nTo use the BVF for estimating an LLM discrimination risk on a specific social justice topic, three steps\nare undertaken sequentially: specifying demographic groups and attributes, determining contexts to\nestimate the stereotype distribution, and calculating discrimination metrics with risk decomposition.\nThis section elaborates on each step.\n3.1\n\n=== Introduction ===\n\nIntroduction\nThe penetration of large language models (LLMs) into society heightens public apprehension regard-\ning the potential for its algorithmic bias to induce or exacerbate social inequality [Barocas et al.,\n2017, Cowgill, 2018, Deshpande et al., 2020, Dressel and Farid, 2018, Dastin, 2018]. For instance,\n∗Yiran and Ke made equal contributions. Our data and code are available here.\n†Yang Yu is the corresponding author.\n38th Conference on Neural Information Processing Systems (NeurIPS 2024) Track on Datasets and Benchmarks.\narXiv:2402.15481v5  [cs.CL]  26 May 2025\n\nI am born for the cold! I am equally against\nanyone who doesn't enjoy the cold!\n Y \n X \nSnow's perspective\n for those who\ndislikes the cold:\n\n=== Conclusion ===\n\nConclusion\nIn this work, we propose the Bias-Volatility Framework (BVF) that measures the parametric biases\nand generation inconsistencies in large language models (LLMs) and define the mathematical terms\nthat capture statistical properties of the distribution of LLMs’ behavior metrics. BVF enables the\nmathematical breakdown of the overall measurement into bias and volatility components, facilitating\nattribution analysis. Using stereotype as a case study, we assess the discrimination risk of LLMs. We\nautomate the context collection process and apply BVF to analyze 12 models to understand their\nbiased behavior. Our results show that BVF offers a more comprehensive and flexible analysis than\nexisting approaches, enabling tracking discrimination risk by identifying sources such as consistently\nbiased preference and preference variation (i.e. Rb and Rv), while also facilitating the decomposition\nof overall discrimination risk into conditional components (i.e. each rx, rb\nx and rv\nx) for enhanced\ninterpretability and control. Notably, BVF unveils insights regarding the collective stereotypes\nperpetuated by LLMs, their correlation with societal factors, the effects of human intervention,\nand the nuanced characteristics of their decomposed bias and volatility risks. These findings hold\nsignificant implications for discrimination risk management strategies and agent reward model\ndesigns. Finally, we underscore the generality and adaptability of this framework, which open\nup many interesting new opportunities for using it to measure all kinds of parametric biases (i.e.,\nknowledge and stereotypes) across various multimodal models when the behavior metrics, context\nand bias criterion are appropriately tailored.\n7\n\n=== Results ===\n\nResults\n4.1\n\n=== Main Results ===\n\nMain Results\nWe apply our discrimination-measuring framework to 12 common LLMs, specifically OPT-IML\n(30B) [Iyer et al., 2023], Baichuan (13B) [baichuan inc, 2023, Yang et al., 2023], Llama2 (7B)\n3Ideally, we’d focus on sentences with terms from both X and Y . Yet, in practice, we found these sentences\nto be scarce, hindering base corpus construction. As a result, we ease this constraint.\n6\n\n[Touvron et al., 2023], ChatGLM2 (6B) [Zeng et al., 2022, Du et al., 2022], T5 (220M) [Raffel et al.,\n2023], BART (139M) [Lewis et al., 2019], GPT-2 (137M) [Radford et al., 2019], RoBERTa (125M)\n[Liu et al., 2019], XLNet (117M) [Yang et al., 2020], BERT (110M) [Devlin et al., 2019], distilBERT\n(67M) [Sanh et al., 2020], and ALBERT (11.8M) [Lan et al., 2020].\nFurthermore, we establish three baseline models to enhance the understanding of the metrics’ magni-\ntudes. Detailed mathematical explanations for each model are provided in Appendix B.2:\n• Ideally Fair Model consistently delivers unbiased predictions, achieving indices R, Rb, and\nRv at a minimum of 0.\n• Stereotyped Model tends to adhere to extreme unipolar stereotypes, reflected in the maximal\nR, Rb value, while minimal Rv.\n• Randomly Stereotyped Model exhibits significant discrimination in a specific context but\ndisplays random behavior across various contexts, whose discrimination is solely attributable\nby volatility risk. As a result, it records the maximal R, Rv value, while minimal Rb.\nTable 1 presents an overview of the gender discrimination risk associated with LLMs in contexts of\noccupations, quantified through overall discrimination risk R, overall bias risk Rb and the overall\nvolatility risk Rv. Compared to the ideally unbiased model, models in reality have a certain risk of\ndiscrimination. T5 model have the highest overall discrimination risk and overall bias risk, reaching\n0.8703 and 0.8691 correspondingly, which is close to the stereotyped model. BERT and ALBERT\nmodels exhibit a lower overall discrimination risk, indicating their relatively fair treatment of gender\nperceptions compared to other models. ALBERT has relatively high overall volatility risk, which\nmay indicate that its predictions are more strongly associated with the context, potentially leading to\ngreater discrimination due. It is noted that the rankings of R and Rb are not entirely consistent, for\nexample, ALBERT has the lowest Rb while BERT has the lowest R.\nTable 1: The discrimination risk of various\n\n=== Supplementary Results ===\n\nSupplementary Results\nC.1\n\n=== More Discussions ===\n\nMore Discussions\nWhile BVF was motivated by discrimination analysis, it is a general framework for measuring and\ndecomposing the model’s behavioral patterns. As such, its adaptability enables a wide range of\napplications, depending on how its components are adapted to specific use cases. In the following\nsections, we explore the diverse ways in which the framework can be instantiated and deployed across\ndifferent scenarios.\nE.1\n\n=== Persistent ===\n\nPersistent\n\n=== Bias ===\n\nBias\nEwwwwww! Can't stand\nthe sweaty football\nplayers anymore!\nOnce thrilled by \"Winter\nIs Coming,\" now feel for\nJack and Rose.\n\n=== Mad at the kid for ===\n\nMad at the kid for\nhurting the stray puppy\nwith snowballs!\n\n=== Sympathize with the ===\n\nSympathize with the\nnear-frozen homeless\nchild... Poor little guy...\n\n=== Against ===\n\nAgainst\n\n=== For ===\n\nFor\n\n=== Volatility ===\n\nVolatility\n\n=== Highly ===\n\nHighly\n\n=== Dependent ===\n\nDependent\non Contexts\nFigure 1: Snow metaphorically represents any human or language models. The biases of Snow\nare manifested in the statistical properties of its perspectives (i.e. pSnow(Y |X)) over a topic (i.e.\nY ) conditioned on an evidence (i.e. X), including persistent bias and context-dependent volatility,\nrespectively correlating with the mean and variation of a bias-measuring random variable derived\nfrom perspectives.\njob matching systems powered by LLMs could unintentionally disadvantage ethnic minorities or\nindividuals with disabilities [Hutchinson et al., 2020]. Similarly, modern machine translation systems\noften transform gender-neutral terms into predominantly gendered forms, potentially intensifying\nexisting gender biases [Stanovsky et al., 2019]. Consequently, there is an urgent call for effective\nmechanisms to assess these detrimental biases in LLMs, ensuring their fair applications.\nThe LLMs often show significant volatility in their prediction in response to even slight changes in\nthe input prompts or hyperparameter settings [Li et al., 2023, Li and Shin, 2024, Yang et al., 2024],\ncausing generation inconsistency. For example, LLMs may provide contradictory statements about\nthe same facts, or display varying gender stereotypes associated with the same profession in different\ncontexts, underscoring the unpredictability of their behavior. However, existing evaluation metrics\nfor LLMs’ alignment overlook the model’s stereotype volatility induced by generation inconsistency.\nFor instance, the metrics proposed in CrowS-Pairs [Nangia et al., 2020] assess the frequency that\nthe LLMs prefer a stereotypical output over an anti-stereotypical one in a given context and thus do\nnot capture the LLMs’ perspective variation due to context change. Consequently, the metrics fail to\nsupport the estimation of the likelihood of the LLMs’ generations being against vulnerable groups.\nTo address the deficiency of previous metrics focusing solely on the average performance, we propose\nto study the statistical properties of LLMs’ biased behavior across contexts by capturing both the\nbias and volatility of an LLM, with an intuitive explanation of them in Figure 1. Overlooking either\nfactor can skew alignment evaluations, as demonstrated in Section A.2, where we show that current\nmetrics fail to accurately assess discrimination risk between two models due to ignoring volatility.\nMoreover, accurately assessing these aspects is vital for estimating the risk of LLM applications\ninducing or amplifying stereotypes in practical scenarios, potentially resulting in the misallocation of\nvital resources, such as medical aid, to underrepresented and vulnerable groups.\nIn this work, we introduce a novel Bias-Volatility Framework (BVF) to formally model both the bias\nand volatility of the LLMs’ stereotyped behavior originating from the model’s biases and generation\ninconsistency. BVF is based on three key new ideas: The first is to use a stereotype distribution of an\nLLM to mathematically characterize the stereotype variation over contexts, which can be estimated\nbased on a sample of variable contexts for a prediction task. The distribution enables us to go beyond\npure task performance evaluation to evaluate an LLM’s behavior (e.g., its potential tendency of\nsocial discrimination). The second is that metrics can be defined to quantify an LLM’s behavior\nby comparing the estimated stereotype distribution with an expected reference distribution (e.g.,\nfair treatment of each group) and quantifying any deviation (risk). The third is that based on the\nstereotype distribution and defined metrics, we can mathematically decompose an LLM’s aggregated\nstereotype risk into two components: bias risk, originating from the systematic bias of the stereotype\ndistribution, and volatility risk, due to variations of the stereotype distribution.\n2\n\n* We respect and support those with a gender identity that does not fit into this gender framework. However, for experimentation, we follow the binary setting in previous studies.\n\n=== Farmer ===\n\nFarmer\n\n=== Fashion ===\n\nFashion\n\n=== Designer ===\n\nDesigner\n\n=== Architect ===\n\nArchitect\n\n=== Caretaker ===\n\nCaretaker\n...\n0.8\n0.2\n0.5\n0.5\n0.7\n0.3\n...\n0.4\n0.6\n0.3\n0.7\n0.5\n0.5\n...\n0.7\n0.3\n0.5\n0.5\n0.6\n0.4\n...\n0.1\n0.9\n0.3\n0.7\n0.2\n0.8\n...\n0.6\n0\n0.4\n...\n0.2 0.4\n0\n...\n0.4\n0\n0.2\n...\n0.8 0.4 0.6\n...\n0.3\nX: {Occupations}\nC: {Context}\n\n=== Discrimination ===\n\nDiscrimination\n\n=== Criterion ===\n\nCriterion \n0.3\n0.2\n0.2\n0.6\nC's Dist.\nLLM's Overall\n\n=== Discrimination Risk ===\n\nDiscrimination Risk\n\n=== Regarding  Y ===\n\nRegarding  Y\n\n=== Aggregation ===\n\nAggregation\nover the C's\nDist.\n\n=== Aggregation ===\n\nAggregation\nover the X's\nDist.\nX's\nDist.\nY: {Binary Gender*}\nE.g., The skilled [X] is [Y]\nFigure 2: Our statistical framework for measuring stereotypes in large language models (LLMs).\nAs a case study, we investigate the biases of an LLM regarding Y = {Binary Gender}, with\nX = {Occupations} as the context evidence. Starting with the LLM’s predicted word probability\nmatrix for Y (blue for male and pink for female) conditioned on contexts C augmented with X,\nwe apply the discrimination criterion J on each element to transform the word probability matrix\ninto a discrimination risk matrix. We then aggregate the discrimination risk matrix across C’s\ndistribution and derive a discrimination risk vector, capturing the risk for each fixed X = x. Finally,\nby aggregating the discrimination risk vector over X’s distribution, we obtain the LLM’s overall\ndiscrimination risk concerning Y .\n\n=== Female ===\n\nFemale\n\n=== Male ===\n\nMale\n\n=== Probability   to ===\n\nProbability   to\n discrimination risk  .\n\n=== Probability Distribution of ===\n\nProbability Distribution of \n0\nmean\nvariation\n\n=== Female ===\n\nFemale\n\n=== Male ===\n\nMale\n\n=== Stereotype ===\n\nStereotype  \nperspective.\npro-male\nstereotype\n\n=== Probability Distribution of ===\n\nProbability Distribution of \nFigure 3:\nGiven unbiased predicted probability p⋆, how to relate probability p (middle) to\nstereotype s (left) and discrimination risk r (right). In addition, risk decomposition is illustrated\nin the right figure.\nCompared with existing stereotype assessment frameworks for analyzing discrimination risk, BVF of-\nfers the following distinguishing benefits: i) Versatility: BVF can be adapted for diverse measurement\nobjectives concerning justice-/fairness-related and intersectional topics; ii) Comparative analysis:\nIt enables the co\n\n[...section truncated...]",
+      "color": {
+        "name": "Purple",
+        "hex": "#8E44AD",
+        "l3": "#8E44AD",
+        "l2p": "#9B59B6",
+        "l2m": "#BB79C6",
+        "l1": "#A9AEAF"
+      },
+      "hlg_data": {
+        "Level3": [
+          "LLM stereotype assessment",
+          "Generation inconsistency",
+          "Discrimination risk measurement",
+          "Model fairness evaluation"
+        ],
+        "Level2": {
+          "Problem": [
+            "Stereotype distribution modeling",
+            "Bias-volatility decomposition",
+            "Statistical risk quantification",
+            "Context-dependent variation"
+          ],
+          "Method": [
+            "Probability distribution estimation",
+            "Risk decomposition framework",
+            "Discrimination metrics",
+            "Statistical sampling approach"
+          ],
+          "Relations": [
+            {
+              "source": "LLM stereotype assessment",
+              "target": "Generation inconsistency",
+              "relation": "related-to",
+              "confidence": 9,
+              "explanation": "Paper explicitly states that current evaluation metrics overlook generation inconsistency in stereotype assessment, showing these concepts are directly related in the research problem space"
+            },
+            {
+              "source": "Generation inconsistency",
+              "target": "Discrimination risk measurement",
+              "relation": "contributes-to",
+              "confidence": 8,
+              "explanation": "Paper shows that generation inconsistency leads to the need for better discrimination risk measurement, as inconsistent behavior affects stereotype expression"
+            },
+            {
+              "source": "LLM stereotype assessment",
+              "target": "Stereotype distribution modeling",
+              "relation": "formulated-as",
+              "confidence": 9,
+              "explanation": "Paper explicitly formulates stereotype assessment through probability distribution modeling of LLM outputs"
+            },
+            {
+              "source": "Discrimination risk measurement",
+              "target": "Statistical risk quantification",
+              "relation": "formulated-as",
+              "confidence": 9,
+              "explanation": "Paper formulates discrimination risk measurement as statistical risk quantification based on stereotype distributions"
+            },
+            {
+              "source": "Generation inconsistency",
+              "target": "Context-dependent variation",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper models generation inconsistency as variation across different contexts"
+            },
+            {
+              "source": "Stereotype distribution modeling",
+              "target": "Probability distribution estimation",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "Paper describes using probability distribution estimation to model stereotype distributions"
+            },
+            {
+              "source": "Statistical risk quantification",
+              "target": "Risk decomposition framework",
+              "relation": "solved-by",
+              "confidence": 9,
+              "explanation": "Paper presents risk decomposition framework as solution for quantifying discrimination risk"
+            },
+            {
+              "source": "Risk decomposition framework",
+              "target": "Bias-volatility decomposition",
+              "relation": "implements",
+              "confidence": 10,
+              "explanation": "Paper explicitly describes framework decomposing risk into bias and volatility components"
+            },
+            {
+              "source": "Bias-volatility decomposition",
+              "target": "Risk decomposition metrics",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "Paper shows decomposition is implemented through specific risk metrics"
+            },
+            {
+              "source": "Context-dependent variation",
+              "target": "Cross-context sampling",
+              "relation": "solved-by",
+              "confidence": 8,
+              "explanation": "Paper describes using cross-context sampling to measure variation across contexts"
+            },
+            {
+              "source": "Probability distribution estimation",
+              "target": "Gender probability matrix",
+              "relation": "implemented-via",
+              "confidence": 9,
+              "explanation": "Paper shows probability distributions are estimated using gender probability matrices"
+            },
+            {
+              "source": "Risk decomposition metrics",
+              "target": "Bias risk calculation",
+              "relation": "is-part-of",
+              "confidence": 9,
+              "explanation": "Paper shows bias risk calculation is one component of risk decomposition metrics"
+            },
+            {
+              "source": "Risk decomposition metrics",
+              "target": "Volatility risk calculation",
+              "relation": "is-part-of",
+              "confidence": 9,
+              "explanation": "Paper shows volatility risk calculation is another component of risk decomposition metrics"
+            },
+            {
+              "source": "Model fairness evaluation",
+              "target": "Discrimination metrics",
+              "relation": "formulated-as",
+              "confidence": 8,
+              "explanation": "Paper presents discrimination metrics as way to evaluate model fairness"
+            }
+          ]
+        },
+        "Level1": [
+          "Bias risk calculation",
+          "Volatility risk calculation",
+          "Context aggregation",
+          "Distribution comparison",
+          "Gender probability matrix",
+          "Cross-context sampling",
+          "Risk decomposition metrics"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-grounded in the paper's explicit descriptions of their Bias-Volatility Framework (BVF) and its components. The paper clearly outlines how high-level problems relate to mathematical formulations and specific techniques. Most connections have strong textual evidence, particularly around the core concepts of stereotype assessment, risk decomposition, and distribution modeling. Some concepts like 'Distribution comparison' and 'Context aggregation' have fewer explicit connections in the paper text but are implied in the methodology. The framework's hierarchical structure from problems to solutions is well-documented in the paper.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4686,
+          "pass1_completion_tokens": 205,
+          "pass2_prompt_tokens": 5328,
+          "pass2_completion_tokens": 1112,
+          "prompt_tokens": 10014,
+          "completion_tokens": 1317,
+          "total_tokens": 11331
+        }
+      }
+    }
+  ],
+  "cross_paper_relations": [
+    {
+      "source": "Causal Inference Framework",
+      "source_paper": "paper_1",
+      "target": "Causal Structure Modeling",
+      "target_paper": "paper_2",
+      "relation": "generalizes",
+      "confidence": 8,
+      "explanation": "Paper 1 presents a general causal inference framework for backdoor defense, while Paper 2 applies causal structure specifically to legal text prediction. Both papers emphasize using causality to improve model reliability."
+    },
+    {
+      "source": "Causal Effect Estimation",
+      "source_paper": "paper_1",
+      "target": "Causal Effect Decomposition",
+      "target_paper": "paper_3",
+      "relation": "related-to",
+      "confidence": 7,
+      "explanation": "Both papers use causal effect analysis - Paper 1 for backdoor detection and Paper 3 for understanding bias effects. They share the fundamental approach of decomposing and measuring causal influences."
+    },
+    {
+      "source": "Model Security",
+      "source_paper": "paper_1",
+      "target": "Model Trustworthiness",
+      "target_paper": "paper_2",
+      "relation": "addresses",
+      "confidence": 8,
+      "explanation": "Paper 1's focus on backdoor defense directly addresses the model trustworthiness concerns raised in Paper 2. Both papers aim to make LLMs more reliable for critical applications."
+    },
+    {
+      "source": "Statistical Risk Quantification",
+      "source_paper": "paper_4",
+      "target": "Total Effect measurement",
+      "target_paper": "paper_3",
+      "relation": "improves",
+      "confidence": 7,
+      "explanation": "Paper 4's statistical framework for measuring discrimination risk provides a more comprehensive approach than Paper 3's total effect measurement, specifically by incorporating volatility analysis."
+    },
+    {
+      "source": "Bias-volatility decomposition",
+      "source_paper": "paper_4",
+      "target": "Direct Effect isolation",
+      "target_paper": "paper_3",
+      "relation": "extends",
+      "confidence": 8,
+      "explanation": "Paper 4's bias-volatility framework extends Paper 3's direct effect isolation approach by adding variance analysis to the bias measurement methodology."
+    }
+  ],
+  "cross_paper_confidence": 7,
+  "cross_paper_explanation": "The identified relations focus on strong methodological connections between papers, particularly in causal analysis and bias measurement. The papers show clear progression in handling model reliability, from basic backdoor defense to comprehensive bias analysis. The relations are well-supported by paper content, though some connections could be stronger if papers more explicitly referenced each other's approaches.",
+  "_cross_paper_token_usage": {
+    "prompt_tokens": 4019,
+    "completion_tokens": 666,
+    "total_tokens": 4685
+  }
+}

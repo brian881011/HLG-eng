@@ -143,6 +143,71 @@ class LLMParser:
         
         return hlg_data
     
+    def _call_api_with_retry(self, messages: list, max_tokens: int = 2000, 
+                            temperature: float = 0.0, max_retries: int = 3) -> str:
+        """
+        Call the API with retry logic for handling transient failures.
+        
+        Args:
+            messages: List of message dicts for the API
+            max_tokens: Maximum tokens to generate
+            temperature: Temperature for generation
+            max_retries: Maximum number of retry attempts
+            
+        Returns:
+            Response content string
+            
+        Raises:
+            Exception: If all retries fail
+        """
+        import time
+        
+        for attempt in range(max_retries):
+            try:
+                print(f"[DEBUG] API call attempt {attempt + 1}/{max_retries}")
+                
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    extra_headers={
+                        "HTTP-Referer": "https://github.com/yourusername/yourrepo",
+                        "X-Title": "Paper Analysis Tool"
+                    }
+                )
+                
+                # Check if we got a valid response object
+                if not response or not response.choices:
+                    raise ValueError("Invalid API response: No choices returned")
+                
+                content = response.choices[0].message.content
+                finish_reason = response.choices[0].finish_reason
+                
+                print(f"[DEBUG] API finish reason: {finish_reason}")
+                print(f"[DEBUG] Response length: {len(content) if content else 0} characters")
+                
+                # Check if content is valid
+                if not content or not content.strip():
+                    raise ValueError(f"Empty response (finish_reason: {finish_reason})")
+                
+                # Check for corrupted/short responses
+                if len(content) < 50 and not content.strip().startswith('{'):
+                    raise ValueError(f"Corrupted/short response: {content[:200]}")
+                
+                # Return the response object for token usage tracking
+                return response
+                
+            except Exception as e:
+                print(f"[WARNING] API call attempt {attempt + 1} failed: {str(e)}")
+                
+                if attempt < max_retries - 1:
+                    wait_time = (attempt + 1) * 2  # Exponential backoff: 2s, 4s, 6s
+                    print(f"[DEBUG] Retrying in {wait_time} seconds...")
+                    time.sleep(wait_time)
+                else:
+                    raise Exception(f"API call failed after {max_retries} attempts: {str(e)}")
+    
     def _extract_nodes(self, paper_text: str) -> Dict:
         """
         PASS 1: Extract all nodes (concepts) from the paper.
@@ -157,18 +222,19 @@ class LLMParser:
         full_prompt = f"{self.prompt_template}\n\n---\n\nPaper Text:\n\n{paper_text}"
         
         try:
-            # Call the LLM API
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "user", "content": full_prompt}
-                ],
-                temperature=0.0,
+            # Call the LLM API with retry logic
+            print(f"[DEBUG] Calling LLM API (Pass 1 - Nodes) with model: {self.model}")
+            print(f"[DEBUG] Prompt length: {len(full_prompt)} characters")
+            print(f"[DEBUG] Paper text length: {len(paper_text)} characters")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_prompt}],
                 max_tokens=2000,
-                seed=42  # For deterministic generation
+                temperature=0.0,
+                max_retries=3
             )
             
-            # Extract the response
+            # Extract the response content
             content = response.choices[0].message.content
             
             # Parse JSON from the response
@@ -223,15 +289,14 @@ Level 1 (Concrete Techniques):
         full_prompt = full_prompt.replace("{paper_text}", paper_text)
         
         try:
-            # Call the LLM API
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "user", "content": full_prompt}
-                ],
+            # Call the LLM API with retry logic
+            print(f"[DEBUG] Calling LLM API (Pass 2 - Relations) with model: {self.model}")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_prompt}],
+                max_tokens=3000,
                 temperature=0.0,
-                max_tokens=3000,  # More tokens for comprehensive relations
-                seed=42
+                max_retries=3
             )
             
             # Extract the response
@@ -307,15 +372,14 @@ RELATIONS FROM PAPER:
         full_prompt = self.inference_prompt_template.replace("{graph_summary}", graph_summary)
         
         try:
-            # Call the LLM API
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "user", "content": full_prompt}
-                ],
-                temperature=0.2,  # Slightly higher temperature for creative inference
+            # Call the LLM API with retry logic
+            print(f"[DEBUG] Calling LLM API (Pass 3 - Inference) with model: {self.model}")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_prompt}],
                 max_tokens=3000,
-                seed=42
+                temperature=0.2,
+                max_retries=3
             )
             
             # Extract the response
@@ -420,15 +484,17 @@ Level 1 (Techniques & Implementations):
         full_prompt = self.cross_paper_prompt_template.replace("{papers_data}", papers_text.strip())
         
         try:
-            # Call the LLM API
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "user", "content": full_prompt}
-                ],
-                temperature=0.1,  # Low temperature for accurate comparison
-                max_tokens=3000,
-                seed=42
+            # Call the LLM API with retry logic
+            num_papers = len(papers)
+            num_pairs = num_papers * (num_papers - 1) // 2
+            print(f"[DEBUG] Calling LLM API (Pass 4 - Cross-Paper) with model: {self.model}")
+            print(f"[DEBUG] Analyzing {num_papers} papers ({num_pairs} possible paper pairs)")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_prompt}],
+                max_tokens=4000,  # Increased to allow more comprehensive cross-paper analysis
+                temperature=0.2,  # Slightly higher to explore more relation possibilities
+                max_retries=3
             )
             
             # Extract the response
@@ -468,6 +534,26 @@ Level 1 (Techniques & Implementations):
                 "total_tokens": response.usage.total_tokens
             }
             
+            # Debug: Show coverage of paper pairs
+            paper_ids = [p['id'] for p in papers]
+            found_pairs = set()
+            for rel in parsed_json.get("relations", []):
+                src = rel.get("source_paper")
+                tgt = rel.get("target_paper")
+                # Normalize pair order for checking
+                pair = tuple(sorted([src, tgt]))
+                found_pairs.add(pair)
+            
+            all_pairs = set()
+            for i in range(len(paper_ids)):
+                for j in range(i + 1, len(paper_ids)):
+                    all_pairs.add(tuple(sorted([paper_ids[i], paper_ids[j]])))
+            
+            missing_pairs = all_pairs - found_pairs
+            print(f"[DEBUG] Cross-paper relations found between {len(found_pairs)} of {len(all_pairs)} possible paper pairs")
+            if missing_pairs:
+                print(f"[DEBUG] No relations found between: {', '.join([f'{p[0]}↔{p[1]}' for p in missing_pairs])}")
+            
             return parsed_json
         
         except Exception as e:
@@ -483,6 +569,9 @@ Level 1 (Techniques & Implementations):
         Returns:
             Parsed JSON dictionary
         """
+        # Print debug info (first 500 chars of response)
+        print(f"\n[DEBUG] LLM Response (first 500 chars):\n{text[:500]}\n")
+        
         # Try to find JSON in code blocks
         json_match = re.search(r'```(?:json)?\s*(\{.*?\})\s*```', text, re.DOTALL)
         if json_match:
@@ -498,8 +587,63 @@ Level 1 (Techniques & Implementations):
         try:
             return json.loads(json_str)
         except json.JSONDecodeError as e:
-            raise ValueError(f"Failed to parse JSON from LLM response: {str(e)}\n\nResponse:\n{text}")
+            # Provide more detailed error message
+            error_msg = (
+                f"Failed to parse JSON from LLM response.\n"
+                f"JSONDecodeError: {str(e)}\n"
+                f"Model: {self.model}\n"
+                f"Response length: {len(text)} characters\n"
+                f"First 500 chars of response:\n{text[:500]}\n"
+            )
+            if len(text) > 500:
+                error_msg += f"Last 200 chars of response:\n{text[-200:]}\n"
+            
+            raise ValueError(error_msg)
     
+    def test_api_connection(self) -> bool:
+        """
+        Test the API connection with a simple request.
+        
+        Returns:
+            True if the API is working, False otherwise
+        """
+        try:
+            print(f"[API TEST] Testing connection to OpenRouter with model: {self.model}")
+            print(f"[API TEST] API Key (first 10 chars): {self.api_key[:10]}...")
+            
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "user", "content": "Reply with exactly this JSON: {\"status\": \"ok\"}"}
+                ],
+                temperature=0.0,
+                max_tokens=50,
+                extra_headers={
+                    "HTTP-Referer": "https://github.com/yourusername/yourrepo",
+                    "X-Title": "Paper Analysis Tool"
+                }
+            )
+            
+            content = response.choices[0].message.content
+            finish_reason = response.choices[0].finish_reason
+            
+            print(f"[API TEST] Response received:")
+            print(f"[API TEST] - Length: {len(content)} characters")
+            print(f"[API TEST] - Finish reason: {finish_reason}")
+            print(f"[API TEST] - Content: {content[:200]}")
+            
+            if content and len(content) > 0:
+                print("[API TEST] [OK] API connection successful!")
+                return True
+            else:
+                print("[API TEST] [FAIL] API returned empty response")
+                return False
+                
+        except Exception as e:
+            print(f"[API TEST] [ERROR] API connection failed: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return False
 
 
 if __name__ == "__main__":

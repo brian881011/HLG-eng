@@ -97,6 +97,13 @@ def initialize_session_state():
         st.session_state.multi_graph_html = None
     if 'multi_processing_complete' not in st.session_state:
         st.session_state.multi_processing_complete = False
+    
+    # Debug: Log state status (comment out in production)
+    # st.sidebar.markdown("---")
+    # st.sidebar.caption("🔍 State Debug Info")
+    # st.sidebar.caption(f"extracted_text: {'✅' if st.session_state.extracted_text else '❌'}")
+    # st.sidebar.caption(f"hlg_data: {'✅' if st.session_state.hlg_data else '❌'}")
+    # st.sidebar.caption(f"processing_complete: {st.session_state.processing_complete}")
 
 
 def main():
@@ -195,6 +202,27 @@ def main():
         st.session_state.model = model
         st.session_state.max_chars = max_chars
         st.session_state.enable_inference = enable_inference
+        
+        # Status indicator
+        st.markdown("---")
+        st.header("📊 Current Status")
+        
+        if mode == "📄 Single Paper Mode":
+            if st.session_state.hlg_data:
+                st.success("✅ Analysis Complete")
+                st.caption("Your analysis data is available in all tabs")
+            elif st.session_state.extracted_text:
+                st.info("📝 Text Extracted - Ready to Analyze")
+            else:
+                st.warning("⏳ No data yet - Upload a PDF to start")
+        else:  # Multi-paper mode
+            if st.session_state.multi_graph_data:
+                st.success(f"✅ Multi-Paper Analysis Complete ({len(st.session_state.multi_papers)} papers)")
+                st.caption("Your analysis data is available in all tabs")
+            elif st.session_state.multi_papers:
+                st.info(f"📝 {len(st.session_state.multi_papers)} Paper(s) Ready to Analyze")
+            else:
+                st.warning("⏳ No data yet - Upload PDFs to start")
     
     # ==================== SINGLE PAPER MODE ====================
     if mode == "📄 Single Paper Mode":
@@ -208,11 +236,79 @@ def main():
 def render_single_paper_mode():
     """Render the single paper analysis mode."""
     # Main content
-    tab1, tab2, tab3, tab4 = st.tabs(["📄 Upload", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(["📁 Load JSON", "📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
     
-    # Tab 1: Upload
+    # Tab 1: Load JSON
     with tab1:
+        st.header("📁 Load Analysis from JSON")
+        
+        st.markdown("""
+        **Quick Start: Upload Previously Exported Analysis**
+        
+        Skip the PDF extraction and LLM analysis steps by uploading a JSON file that was exported from a previous analysis.
+        
+        **Benefits:**
+        - ✅ Instant visualization without LLM API costs
+        - 📊 Share analysis results with collaborators
+        - 💾 Review past analyses offline
+        - ⚡ No waiting for API calls
+        
+        **Compatible Files:**
+        - Files exported from 'Export' tab → 'Download HLG JSON'
+        - Any valid hierarchical logic graph JSON with Level1, Level2, Level3 structure
+        """)
+        
+        st.markdown("---")
+        
+        uploaded_json = st.file_uploader(
+            "Choose a JSON file",
+            type=['json'],
+            key="json_upload_tab",
+            help="Upload a hierarchical logic graph JSON file exported from a previous analysis"
+        )
+        
+        if uploaded_json is not None:
+            try:
+                json_content = json.loads(uploaded_json.read().decode('utf-8'))
+                
+                # Validate basic structure
+                required_keys = ["Level3", "Level2", "Level1"]
+                if all(key in json_content for key in required_keys):
+                    st.session_state.hlg_data = json_content
+                    st.session_state.processing_complete = True
+                    
+                    st.success(f"✅ Successfully loaded: {uploaded_json.name}")
+                    
+                    # Show preview of loaded data
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.metric("Level 3 Nodes", len(json_content.get("Level3", [])))
+                    with col2:
+                        l2_count = len(json_content.get("Level2", {}).get("Problem", [])) + len(json_content.get("Level2", {}).get("Method", []))
+                        st.metric("Level 2 Nodes", l2_count)
+                    with col3:
+                        st.metric("Level 1 Nodes", len(json_content.get("Level1", [])))
+                    
+                    st.info("💡 Go to the 'Visualization' tab to see the interactive graph!")
+                    
+                    # Show quick preview
+                    with st.expander("👁️ Preview Loaded Data"):
+                        st.json(json_content)
+                else:
+                    st.error("❌ Invalid JSON format. Missing required keys: Level3, Level2, or Level1")
+                    st.info("💡 Make sure you're uploading a file exported from this application's 'Export' tab.")
+                    
+            except json.JSONDecodeError as e:
+                st.error(f"❌ Invalid JSON file: {str(e)}")
+            except Exception as e:
+                st.error(f"❌ Error loading JSON: {str(e)}")
+        else:
+            st.info("👆 Upload a JSON file to get started, or go to 'Upload PDF' tab to analyze a new paper")
+    
+    # Tab 2: Upload PDF
+    with tab2:
         st.header("📄 Upload Research Paper")
+        st.caption("Start from scratch by uploading a PDF and running LLM analysis")
         
         uploaded_file = st.file_uploader(
             "Choose a PDF file",
@@ -238,10 +334,16 @@ def render_single_paper_mode():
                             )
                             st.session_state.extracted_text = text
                             
+                            # Reset analysis when new text is extracted
+                            st.session_state.hlg_data = None
+                            st.session_state.graph_html = None
+                            st.session_state.processing_complete = False
+                            
                             # Reset to beginning for metadata extraction
                             uploaded_file.seek(0)
                             
                             st.success(f"✅ Extracted {len(text)} characters (priority sections)")
+                            st.info("ℹ️ New text extracted - please run analysis again")
                             
                             # Show preview
                             with st.expander("📖 Text Preview (first 1000 characters)"):
@@ -257,8 +359,8 @@ def render_single_paper_mode():
         else:
             st.info("👆 Please upload a PDF file to begin")
     
-    # Tab 2: Analysis
-    with tab2:
+    # Tab 3: Analysis
+    with tab3:
         st.header("🔍 LLM Analysis")
         
         if not st.session_state.extracted_text:
@@ -487,12 +589,31 @@ def render_single_paper_mode():
                         with st.expander("🐛 Error Details"):
                             st.code(traceback.format_exc())
     
-    # Tab 3: Visualization
-    with tab3:
+    # Tab 4: Visualization
+    with tab4:
         st.header("🎨 Interactive Graph Visualization")
         
+        # Show status and clear button
+        col_status, col_clear = st.columns([3, 1])
+        with col_status:
+            if st.session_state.hlg_data:
+                st.success("✅ Analysis data loaded - Visualization ready!")
+        with col_clear:
+            if st.session_state.hlg_data:
+                if st.button("🗑️ Clear Data", key="clear_viz_data", help="Clear current analysis data"):
+                    st.session_state.hlg_data = None
+                    st.session_state.graph_html = None
+                    st.session_state.processing_complete = False
+                    st.experimental_rerun()
+        
         if not st.session_state.hlg_data:
-            st.warning("⚠️ Please complete the analysis first (Tab: Analysis)")
+            st.warning("⚠️ No analysis data available")
+            
+            # Show helpful status
+            if st.session_state.extracted_text:
+                st.info("💡 Text extracted but not analyzed yet. Go to 'Analysis' tab and click 'Analyze Paper with LLM'")
+            else:
+                st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload PDF' tab to start a new analysis")
         else:
             try:
                 # Build graph
@@ -532,12 +653,22 @@ def render_single_paper_mode():
                 with st.expander("🐛 Error Details"):
                     st.code(traceback.format_exc())
     
-    # Tab 4: Export
-    with tab4:
+    # Tab 5: Export
+    with tab5:
         st.header("💾 Export Results")
         
+        # Show status at top of tab
+        if st.session_state.hlg_data:
+            st.success("✅ Analysis data loaded - Export options ready!")
+        
         if not st.session_state.hlg_data:
-            st.warning("⚠️ Please complete the analysis first (Tab: Analysis)")
+            st.warning("⚠️ No analysis data available to export")
+            
+            # Show helpful status
+            if st.session_state.extracted_text:
+                st.info("💡 Text extracted but not analyzed yet. Go to 'Analysis' tab and click 'Analyze Paper with LLM'")
+            else:
+                st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload PDF' tab to start a new analysis")
         else:
             col1, col2 = st.columns(2)
             
@@ -651,12 +782,101 @@ def render_multi_paper_mode():
     st.header("📚 Multi-Paper Comparison Mode")
     st.markdown("Upload and compare multiple research papers to find cross-paper relations and insights.")
     
-    tab1, tab2, tab3, tab4 = st.tabs(["📄 Upload Papers", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(["📁 Load JSON", "📄 Upload Papers", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
     
-    # Tab 1: Upload Papers
+    # Tab 1: Load JSON
     with tab1:
+        st.header("📁 Load Multi-Paper Analysis from JSON")
+        
+        st.markdown("""
+        **Quick Start: Upload Previously Exported Multi-Paper Analysis**
+        
+        Skip the PDF extraction and LLM analysis steps by uploading a JSON file that was exported from a previous multi-paper analysis.
+        
+        **Benefits:**
+        - ✅ Instant visualization without LLM API costs
+        - 📊 Share analysis results with collaborators
+        - 💾 Review past comparative analyses offline
+        - ⚡ No waiting for expensive multi-paper API calls
+        - 🎨 Includes all papers and cross-paper relations
+        
+        **Compatible Files:**
+        - Files exported from 'Export' tab → 'Download Multi-Paper Analysis JSON'
+        - Any valid multi-paper analysis JSON with 'papers' array structure
+        """)
+        
+        st.markdown("---")
+        
+        uploaded_json = st.file_uploader(
+            "Choose a multi-paper JSON file",
+            type=['json'],
+            key="multi_json_upload_tab",
+            help="Upload a multi-paper analysis JSON file exported from a previous analysis"
+        )
+        
+        if uploaded_json is not None:
+            try:
+                json_content = json.loads(uploaded_json.read().decode('utf-8'))
+                
+                # Validate multi-paper structure
+                if "papers" in json_content and isinstance(json_content.get("papers"), list):
+                    # Ensure papers have color info
+                    for idx, paper in enumerate(json_content["papers"]):
+                        if "color" not in paper or not paper["color"]:
+                            paper["color"] = PAPER_COLORS[idx % len(PAPER_COLORS)]
+                    
+                    st.session_state.multi_graph_data = json_content
+                    st.session_state.multi_papers = json_content["papers"]
+                    st.session_state.multi_processing_complete = True
+                    
+                    st.success(f"✅ Successfully loaded: {uploaded_json.name}")
+                    
+                    # Show preview of loaded data
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.metric("Papers Loaded", len(json_content["papers"]))
+                    with col2:
+                        total_relations = sum(
+                            len(p.get('hlg_data', {}).get('Level2', {}).get('Relations', []))
+                            for p in json_content["papers"]
+                        )
+                        st.metric("Intra-Paper Relations", total_relations)
+                    with col3:
+                        cross_relations = len(json_content.get('cross_paper_relations', []))
+                        st.metric("Cross-Paper Relations", cross_relations)
+                    
+                    st.info("💡 Go to the 'Visualization' tab to see the interactive multi-paper graph!")
+                    
+                    # Show papers list
+                    st.markdown("### 📚 Loaded Papers:")
+                    for idx, paper in enumerate(json_content["papers"]):
+                        color = paper.get('color', PAPER_COLORS[0])
+                        st.markdown(f"**{idx+1}.** {paper.get('name', 'Unknown')} - <span style='background-color: {color['hex']}; color: white; padding: 2px 8px; border-radius: 4px;'>{color['name']}</span>", unsafe_allow_html=True)
+                    
+                    # Show quick preview
+                    with st.expander("👁️ Preview Loaded Data"):
+                        # Don't show full text to keep it manageable
+                        preview_data = json_content.copy()
+                        for paper in preview_data.get("papers", []):
+                            if "text" in paper:
+                                paper["text"] = f"{paper['text'][:200]}... (truncated)"
+                        st.json(preview_data)
+                else:
+                    st.error("❌ Invalid multi-paper JSON format. Missing 'papers' array")
+                    st.info("💡 Make sure you're uploading a file exported from this application's 'Export' tab in Multi-Paper mode.")
+                    
+            except json.JSONDecodeError as e:
+                st.error(f"❌ Invalid JSON file: {str(e)}")
+            except Exception as e:
+                st.error(f"❌ Error loading JSON: {str(e)}")
+        else:
+            st.info("👆 Upload a multi-paper JSON file to get started, or go to 'Upload Papers' tab to analyze new papers")
+    
+    # Tab 2: Upload Papers
+    with tab2:
         st.header("📄 Upload Research Papers")
         st.markdown("Upload 2-5 papers for comparative analysis")
+        st.caption("Start from scratch by uploading PDFs and running multi-paper LLM analysis")
         
         # File uploader for multiple files
         uploaded_files = st.file_uploader(
@@ -692,7 +912,7 @@ def render_multi_paper_mode():
                 with col3:
                     if st.button(f"🗑️", key=f"remove_{idx}"):
                         st.session_state.multi_papers = [p for p in st.session_state.multi_papers if p['name'] != uploaded_file.name]
-                        st.rerun()
+                        st.experimental_rerun()
             
             st.markdown("---")
             
@@ -748,8 +968,8 @@ def render_multi_paper_mode():
             for paper in st.session_state.multi_papers:
                 st.markdown(f"- **{paper['name']}** ({len(paper['text'])} chars) - {paper['color']['name']}")
     
-    # Tab 2: Analysis
-    with tab2:
+    # Tab 3: Analysis
+    with tab3:
         st.header("🔍 Multi-Paper Analysis")
         
         if not st.session_state.multi_papers or len(st.session_state.multi_papers) < 2:
@@ -961,12 +1181,32 @@ def render_multi_paper_mode():
                         with st.expander("🐛 Error Details"):
                             st.code(traceback.format_exc())
     
-    # Tab 3: Visualization
-    with tab3:
+    # Tab 4: Visualization
+    with tab4:
         st.header("🎨 Multi-Paper Graph Visualization")
         
+        # Show status and clear button
+        col_status, col_clear = st.columns([3, 1])
+        with col_status:
+            if st.session_state.multi_graph_data:
+                st.success(f"✅ Multi-paper analysis data loaded - Visualization ready! ({len(st.session_state.multi_papers)} papers)")
+        with col_clear:
+            if st.session_state.multi_graph_data:
+                if st.button("🗑️ Clear Data", key="clear_multi_viz_data", help="Clear current multi-paper analysis data"):
+                    st.session_state.multi_graph_data = None
+                    st.session_state.multi_graph_html = None
+                    st.session_state.multi_papers = []
+                    st.session_state.multi_processing_complete = False
+                    st.experimental_rerun()
+        
         if not st.session_state.multi_graph_data:
-            st.warning("⚠️ Please complete the analysis first (Tab: Analysis)")
+            st.warning("⚠️ No multi-paper analysis data available")
+            
+            # Show helpful status
+            if st.session_state.multi_papers:
+                st.info(f"💡 {len(st.session_state.multi_papers)} paper(s) ready but not analyzed yet. Go to 'Analysis' tab and click 'Analyze All Papers'")
+            else:
+                st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload Papers' tab to start a new analysis")
         else:
             try:
                 # Paper Filter Toggles
@@ -1064,12 +1304,22 @@ def render_multi_paper_mode():
                 with st.expander("🐛 Error Details"):
                     st.code(traceback.format_exc())
     
-    # Tab 4: Export
-    with tab4:
+    # Tab 5: Export
+    with tab5:
         st.header("💾 Export Multi-Paper Results")
         
+        # Show status at top of tab
+        if st.session_state.multi_graph_data:
+            st.success(f"✅ Multi-paper analysis data loaded - Export options ready! ({len(st.session_state.multi_papers)} papers)")
+        
         if not st.session_state.multi_graph_data:
-            st.warning("⚠️ Please complete the analysis first (Tab: Analysis)")
+            st.warning("⚠️ No multi-paper analysis data available to export")
+            
+            # Show helpful status
+            if st.session_state.multi_papers:
+                st.info(f"💡 {len(st.session_state.multi_papers)} paper(s) ready but not analyzed yet. Go to 'Analysis' tab and click 'Analyze All Papers'")
+            else:
+                st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload Papers' tab to start a new analysis")
         else:
             col1, col2 = st.columns(2)
             

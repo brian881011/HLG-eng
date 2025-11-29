@@ -8,16 +8,21 @@ PAPERS AND THEIR CONCEPTS:
 
 YOUR TASK:
 
-1. Identify how concepts from different papers relate to each other
-2. Find relations that are **grounded in paper content** - not just conceptual similarities
-3. Focus on meaningful cross-paper connections that reveal:
+1. **SYSTEMATICALLY COMPARE ALL PAIRS OF PAPERS** - Don't just compare consecutive papers
+   - For N papers, you should consider all N×(N-1)/2 possible paper pairs
+   - Example: For papers 1,2,3,4, compare: (1,2), (1,3), (1,4), (2,3), (2,4), (3,4)
+   - Look for relations in BOTH directions between each pair
+
+2. Identify how concepts from different papers relate to each other
+3. Find relations that are **grounded in paper content** - not just conceptual similarities
+4. Focus on meaningful cross-paper connections that reveal:
    - How one paper extends, improves, or builds upon another
    - How papers address the same or related problems differently
    - How techniques from one paper could solve problems in another
    - How papers validate, support, or conflict with each other
    - How concepts from different papers complement each other
 
-4. Base relations on ACTUAL PAPER CONTENT, not general knowledge
+5. Base relations on ACTUAL PAPER CONTENT, not general knowledge
 
 Output in valid JSON with the schema:
 
@@ -91,6 +96,12 @@ IMPORTANT RULES:
 - Cross-paper relations should reveal insights about how papers relate to each other
 
 QUALITY OVER QUANTITY: It's better to identify 3-5 high-confidence, meaningful cross-paper relations than to force connections that aren't strongly supported by the paper content.
+
+SYSTEMATIC COVERAGE REMINDER:
+- Make sure you've considered ALL PAPER PAIRS, not just consecutive ones
+- Don't stop after finding relations between adjacent papers
+- Check if Paper 1 relates to Paper 3, Paper 1 to Paper 4, etc.
+- Consider relations in both directions (A→B and B→A may both be valid)
 
 Return only the JSON output.
 
