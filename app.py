@@ -236,7 +236,7 @@ def main():
 def render_single_paper_mode():
     """Render the single paper analysis mode."""
     # Main content
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(["📁 Load JSON", "📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["📁 Load JSON", "📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "🔍 Self-Evaluation", "💾 Export"])
     
     # Tab 1: Load JSON
     with tab1:
@@ -284,8 +284,7 @@ def render_single_paper_mode():
                     with col1:
                         st.metric("Level 3 Nodes", len(json_content.get("Level3", [])))
                     with col2:
-                        l2_count = len(json_content.get("Level2", {}).get("Problem", [])) + len(json_content.get("Level2", {}).get("Method", []))
-                        st.metric("Level 2 Nodes", l2_count)
+                        st.metric("Level 2 Nodes", len(json_content.get("Level2", [])))
                     with col3:
                         st.metric("Level 1 Nodes", len(json_content.get("Level1", [])))
                     
@@ -455,14 +454,9 @@ def render_single_paper_mode():
                                 st.markdown(f"- {item}")
                         
                         with col2:
-                            st.markdown("### 🟣 Level 2: Formulations")
+                            st.markdown("### 🟣 Level 2: Frameworks")
                             st.caption("Mathematical/conceptual frameworks")
-                            for item in hlg_data.get("Level2", {}).get("Problem", []):
-                                st.markdown(f"- {item}")
-                            
-                            st.markdown("### 🟣 Level 2: Methods")
-                            st.caption("(Alternative formulations)")
-                            for item in hlg_data.get("Level2", {}).get("Method", []):
+                            for item in hlg_data.get("Level2", []):
                                 st.markdown(f"- {item}")
                         
                         with col3:
@@ -473,7 +467,7 @@ def render_single_paper_mode():
                         
                         # Relations with confidence scores (PAPER-BASED)
                         st.subheader("🔗 Relations from Paper")
-                        relations = hlg_data.get("Level2", {}).get("Relations", [])
+                        relations = hlg_data.get("Relations", [])
                         if relations:
                             for i, rel in enumerate(relations, 1):
                                 confidence = rel.get('confidence', 'N/A')
@@ -627,7 +621,7 @@ def render_single_paper_mode():
                 col1.metric("Total Nodes", stats['total_nodes'])
                 col2.metric("Total Edges", stats['total_edges'])
                 col3.metric("Level 3", stats['level3_nodes'])
-                col4.metric("Level 2", stats['level2_problem_nodes'] + stats['level2_method_nodes'])
+                col4.metric("Level 2", stats['level2_nodes'])
                 
                 st.markdown("---")
                 
@@ -653,8 +647,178 @@ def render_single_paper_mode():
                 with st.expander("🐛 Error Details"):
                     st.code(traceback.format_exc())
     
-    # Tab 5: Export
+    # Tab 5: Self-Evaluation
     with tab5:
+        st.header("🔍 Self-Evaluation")
+        st.caption("Assess how well the HLG represents your paper")
+        
+        if not st.session_state.hlg_data or not st.session_state.extracted_text:
+            st.warning("⚠️ No analysis data available to evaluate")
+            
+            # Show helpful status
+            if st.session_state.extracted_text and not st.session_state.hlg_data:
+                st.info("💡 Text extracted but not analyzed yet. Go to 'Analysis' tab and click 'Analyze Paper with LLM'")
+            else:
+                st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload PDF' tab to start a new analysis")
+        else:
+            st.markdown("""
+            Evaluate your Hierarchical Logic Graph across three dimensions:
+            - **✓ Correctness**: Factual accuracy and proper grounding
+            - **⚡ Conciseness**: Signal-to-noise ratio and clarity
+            - **💡 Insightfulness**: Understanding value and narrative quality
+            """)
+            
+            st.markdown("---")
+            
+            # Two evaluation options
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                st.subheader("⚡ Quick Evaluation")
+                st.caption("Instant • Free • Rule-based heuristics")
+                st.markdown("""
+                **What it checks:**
+                - Node connectivity and isolation
+                - Level balance (L3/L2/L1 distribution)
+                - Density (nodes per 1000 words)
+                - Cross-level connections
+                - Label length and clarity
+                
+                **Best for:** Fast quality check
+                """)
+                
+                if st.button("Run Quick Evaluation", key="quick_eval_btn"):
+                    with st.spinner("🔍 Running quick heuristic evaluation..."):
+                        try:
+                            parser = LLMParser(model=st.session_state.model)
+                            eval_result = parser.quick_evaluate_hlg(
+                                st.session_state.hlg_data,
+                                st.session_state.extracted_text
+                            )
+                            st.session_state.eval_result = eval_result
+                            st.success("✅ Quick evaluation complete!")
+                        except Exception as e:
+                            st.error(f"❌ Error during evaluation: {str(e)}")
+            
+            with col2:
+                st.subheader("🧠 Deep Evaluation")
+                st.caption("~30s • Uses tokens • LLM semantic analysis")
+                st.markdown("""
+                **What it checks:**
+                - Semantic accuracy vs paper
+                - Missing critical concepts
+                - Hallucinations or errors
+                - Insightfulness and narrative
+                - Specific improvement suggestions
+                
+                **Best for:** Comprehensive quality assessment
+                """)
+                
+                if st.button("Run Deep Evaluation", key="deep_eval_btn"):
+                    with st.spinner("🧠 Running deep LLM evaluation... This may take ~30 seconds..."):
+                        try:
+                            parser = LLMParser(model=st.session_state.model)
+                            eval_result = parser.deep_evaluate_hlg(
+                                st.session_state.hlg_data,
+                                st.session_state.extracted_text
+                            )
+                            st.session_state.eval_result = eval_result
+                            st.success("✅ Deep evaluation complete!")
+                            
+                            # Show token usage
+                            if "_token_usage" in eval_result:
+                                usage = eval_result["_token_usage"]
+                                with st.expander("🔢 Token Usage"):
+                                    st.write(f"**Prompt tokens:** {usage['prompt_tokens']:,}")
+                                    st.write(f"**Completion tokens:** {usage['completion_tokens']:,}")
+                                    st.write(f"**Total tokens:** {usage['total_tokens']:,}")
+                        except Exception as e:
+                            st.error(f"❌ Error during evaluation: {str(e)}")
+                            import traceback
+                            with st.expander("🐛 Error Details"):
+                                st.code(traceback.format_exc())
+            
+            # Display evaluation results
+            if 'eval_result' in st.session_state and st.session_state.eval_result:
+                st.markdown("---")
+                eval_result = st.session_state.eval_result
+                eval_type = eval_result.get("evaluation_type", "unknown")
+                
+                # Overall score banner
+                overall_score = eval_result.get("overall_score", 0)
+                score_color = "#50C878" if overall_score >= 8 else "#FFD700" if overall_score >= 6 else "#FFA500" if overall_score >= 4 else "#E85D75"
+                
+                st.markdown(f"""
+                <div style="background: linear-gradient(135deg, {score_color}30 0%, {score_color}10 100%); 
+                            padding: 20px; border-radius: 10px; border-left: 5px solid {score_color}; margin: 20px 0;">
+                    <h2 style="margin: 0; color: {score_color};">📊 Overall Quality: {overall_score}/10</h2>
+                    <p style="margin: 10px 0 0 0; font-size: 1.1em;">{eval_result.get('overall_assessment', '')}</p>
+                    <p style="margin: 5px 0 0 0; font-size: 0.9em; opacity: 0.8;">
+                        {'⚡ Quick Heuristic Evaluation' if eval_type == 'quick_heuristic' else '🧠 Deep LLM Evaluation'}
+                    </p>
+                </div>
+                """, unsafe_allow_html=True)
+                
+                # Three dimensions
+                col1, col2, col3 = st.columns(3)
+                
+                with col1:
+                    correctness = eval_result.get("correctness", {})
+                    score = correctness.get("score", 0)
+                    st.markdown(f"### ✓ Correctness: {score}/10")
+                    st.caption(correctness.get("explanation", ""))
+                    
+                    if correctness.get("strengths"):
+                        with st.expander("✓ Strengths"):
+                            for strength in correctness["strengths"]:
+                                st.markdown(f"- {strength}")
+                    
+                    if correctness.get("issues"):
+                        with st.expander("⚠ Issues Found", expanded=True):
+                            for issue in correctness["issues"]:
+                                st.markdown(f"**{issue.get('type', 'Issue')}**: {issue.get('description', '')}")
+                
+                with col2:
+                    conciseness = eval_result.get("conciseness", {})
+                    score = conciseness.get("score", 0)
+                    st.markdown(f"### ⚡ Conciseness: {score}/10")
+                    st.caption(conciseness.get("explanation", ""))
+                    
+                    if conciseness.get("suggestions"):
+                        with st.expander("💡 Suggestions", expanded=True):
+                            for suggestion in conciseness["suggestions"]:
+                                st.markdown(f"- {suggestion}")
+                    
+                    if conciseness.get("issues"):
+                        with st.expander("⚠ Issues Found"):
+                            for issue in conciseness["issues"]:
+                                st.markdown(f"**{issue.get('type', 'Issue')}**: {issue.get('description', '')}")
+                
+                with col3:
+                    insightfulness = eval_result.get("insightfulness", {})
+                    score = insightfulness.get("score", 0)
+                    st.markdown(f"### 💡 Insightfulness: {score}/10")
+                    st.caption(insightfulness.get("explanation", ""))
+                    
+                    if insightfulness.get("strengths"):
+                        with st.expander("✓ Strengths"):
+                            for strength in insightfulness["strengths"]:
+                                st.markdown(f"- {strength}")
+                    
+                    if insightfulness.get("missing_insights"):
+                        with st.expander("💭 Could Add", expanded=True):
+                            for insight in insightfulness["missing_insights"]:
+                                st.markdown(f"- {insight}")
+                
+                # Improvement suggestions
+                if eval_result.get("improvement_suggestions"):
+                    st.markdown("---")
+                    st.markdown("### 🎯 Prioritized Improvement Suggestions")
+                    for i, suggestion in enumerate(eval_result["improvement_suggestions"], 1):
+                        st.markdown(f"{i}. {suggestion}")
+    
+    # Tab 6: Export
+    with tab6:
         st.header("💾 Export Results")
         
         # Show status at top of tab
@@ -741,13 +905,9 @@ def get_node_level_badge(node_name, hlg_data):
     if node_name in hlg_data.get("Level3", []):
         return '<span style="background-color: #4A90E2; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold;">L3</span>'
     
-    # Check Level 2 - Problem
-    if node_name in hlg_data.get("Level2", {}).get("Problem", []):
+    # Check Level 2
+    if node_name in hlg_data.get("Level2", []):
         return '<span style="background-color: #9B59B6; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold;">L2</span>'
-    
-    # Check Level 2 - Method
-    if node_name in hlg_data.get("Level2", {}).get("Method", []):
-        return '<span style="background-color: #50C878; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold;">L2</span>'
     
     # Check Level 1
     if node_name in hlg_data.get("Level1", []):
@@ -837,7 +997,7 @@ def render_multi_paper_mode():
                         st.metric("Papers Loaded", len(json_content["papers"]))
                     with col2:
                         total_relations = sum(
-                            len(p.get('hlg_data', {}).get('Level2', {}).get('Relations', []))
+                            len(p.get('hlg_data', {}).get('Relations', []))
                             for p in json_content["papers"]
                         )
                         st.metric("Intra-Paper Relations", total_relations)
@@ -1049,15 +1209,14 @@ def render_multi_paper_mode():
                             with col1:
                                 st.metric("Level 3 Nodes", len(hlg.get('Level3', [])))
                             with col2:
-                                l2_count = len(hlg.get('Level2', {}).get('Problem', [])) + len(hlg.get('Level2', {}).get('Method', []))
-                                st.metric("Level 2 Nodes", l2_count)
+                                st.metric("Level 2 Nodes", len(hlg.get('Level2', [])))
                             with col3:
                                 st.metric("Level 1 Nodes", len(hlg.get('Level1', [])))
                             with col4:
-                                st.metric("Relations", len(hlg.get('Level2', {}).get('Relations', [])))
+                                st.metric("Relations", len(hlg.get('Relations', [])))
                             
                             # Display relations with confidence scores and explanations
-                            relations = hlg.get('Level2', {}).get('Relations', [])
+                            relations = hlg.get('Relations', [])
                             if relations:
                                 st.markdown(f"#### 🔗 {len(relations)} Relations Found")
                                 

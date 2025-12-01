@@ -46,6 +46,7 @@ class LLMParser:
         self.relations_prompt_template = self._load_prompt_template("prompts/find_relations.txt")
         self.inference_prompt_template = self._load_prompt_template("prompts/infer_context.txt")
         self.cross_paper_prompt_template = self._load_prompt_template("prompts/cross_paper_relations.txt")
+        self.evaluation_prompt_template = self._load_prompt_template("prompts/evaluate_hlg.txt")
     
     def _load_prompt_template(self, prompt_path: str = "prompts/paper_to_logicgraph.txt") -> str:
         """
@@ -105,11 +106,8 @@ class LLMParser:
         # Combine Pass 1 & 2 results
         hlg_data = {
             "Level3": nodes_data.get("Level3", []),
-            "Level2": {
-                "Problem": nodes_data.get("Level2", {}).get("Problem", []),
-                "Method": nodes_data.get("Level2", {}).get("Method", []),
-                "Relations": relations_data.get("Relations", [])
-            },
+            "Level2": nodes_data.get("Level2", []),
+            "Relations": relations_data.get("Relations", []),
             "Level1": nodes_data.get("Level1", []),
             "overall_confidence": relations_data.get("overall_confidence", 0),
             "overall_explanation": relations_data.get("overall_explanation", ""),
@@ -274,11 +272,8 @@ class LLMParser:
 Level 3 (Abstract Theoretical Concepts):
 {chr(10).join(f"  - {node}" for node in nodes_data.get("Level3", []))}
 
-Level 2 - Problems:
-{chr(10).join(f"  - {node}" for node in nodes_data.get("Level2", {}).get("Problem", []))}
-
-Level 2 - Methods:
-{chr(10).join(f"  - {node}" for node in nodes_data.get("Level2", {}).get("Method", []))}
+Level 2 (Mathematical/Conceptual Frameworks):
+{chr(10).join(f"  - {node}" for node in nodes_data.get("Level2", []))}
 
 Level 1 (Concrete Techniques):
 {chr(10).join(f"  - {node}" for node in nodes_data.get("Level1", []))}
@@ -354,18 +349,15 @@ NODES FROM PAPER:
 Level 3 (Abstract Theoretical Concepts):
 {chr(10).join(f"  - {node}" for node in hlg_data.get("Level3", []))}
 
-Level 2 - Problems:
-{chr(10).join(f"  - {node}" for node in hlg_data.get("Level2", {}).get("Problem", []))}
-
-Level 2 - Methods:
-{chr(10).join(f"  - {node}" for node in hlg_data.get("Level2", {}).get("Method", []))}
+Level 2 (Mathematical/Conceptual Frameworks):
+{chr(10).join(f"  - {node}" for node in hlg_data.get("Level2", []))}
 
 Level 1 (Concrete Techniques):
 {chr(10).join(f"  - {node}" for node in hlg_data.get("Level1", []))}
 
 RELATIONS FROM PAPER:
 
-{chr(10).join(f"  - {rel.get('source')} --[{rel.get('relation')}]--> {rel.get('target')}" for rel in hlg_data.get("Level2", {}).get("Relations", []))}
+{chr(10).join(f"  - {rel.get('source')} --[{rel.get('relation')}]--> {rel.get('target')}" for rel in hlg_data.get("Relations", []))}
 """
         
         # Construct the prompt
@@ -469,11 +461,8 @@ EXTRACTED CONCEPTS:
 Level 3 (Problems & Challenges):
 {chr(10).join(f"  - {node}" for node in hlg.get("Level3", []))}
 
-Level 2 - Problem Formulations:
-{chr(10).join(f"  - {node}" for node in hlg.get("Level2", {}).get("Problem", []))}
-
-Level 2 - Solution Approaches:
-{chr(10).join(f"  - {node}" for node in hlg.get("Level2", {}).get("Method", []))}
+Level 2 (Mathematical/Conceptual Frameworks):
+{chr(10).join(f"  - {node}" for node in hlg.get("Level2", []))}
 
 Level 1 (Techniques & Implementations):
 {chr(10).join(f"  - {node}" for node in hlg.get("Level1", []))}
@@ -600,6 +589,302 @@ Level 1 (Techniques & Implementations):
             
             raise ValueError(error_msg)
     
+    def quick_evaluate_hlg(self, hlg_data: Dict, paper_text: str) -> Dict:
+        """
+        Quick heuristic-based evaluation of HLG quality (no API call).
+        
+        Args:
+            hlg_data: Hierarchical logic graph dictionary
+            paper_text: Original paper text for context
+            
+        Returns:
+            Dictionary with evaluation scores and issues
+        """
+        issues = {
+            "correctness": [],
+            "conciseness": [],
+            "insightfulness": []
+        }
+        
+        # Extract node counts
+        level3_count = len(hlg_data.get("Level3", []))
+        level2_count = len(hlg_data.get("Level2", []))
+        level1_count = len(hlg_data.get("Level1", []))
+        total_nodes = level3_count + level2_count + level1_count
+        relations_count = len(hlg_data.get("Relations", []))
+        
+        # Paper metrics
+        paper_length = len(paper_text)
+        words_count = len(paper_text.split())
+        
+        # === CORRECTNESS HEURISTICS ===
+        correctness_score = 10
+        
+        # Check for isolated nodes
+        nodes_in_relations = set()
+        for rel in hlg_data.get("Relations", []):
+            nodes_in_relations.add(rel.get("source"))
+            nodes_in_relations.add(rel.get("target"))
+        
+        all_nodes = set(hlg_data.get("Level3", [])) | set(hlg_data.get("Level2", [])) | set(hlg_data.get("Level1", []))
+        isolated_nodes = all_nodes - nodes_in_relations
+        
+        if len(isolated_nodes) > 0:
+            issues["correctness"].append({
+                "type": "isolated_nodes",
+                "description": f"{len(isolated_nodes)} node(s) have no connections: {', '.join(list(isolated_nodes)[:3])}"
+            })
+            correctness_score -= min(2, len(isolated_nodes) * 0.5)
+        
+        # Check for very low confidence relations
+        low_conf_count = sum(1 for rel in hlg_data.get("Relations", []) if rel.get("confidence", 10) < 5)
+        if low_conf_count > relations_count * 0.3:  # More than 30% low confidence
+            issues["correctness"].append({
+                "type": "low_confidence",
+                "description": f"{low_conf_count} relations have confidence < 5/10"
+            })
+            correctness_score -= 1
+        
+        # === CONCISENESS HEURISTICS ===
+        conciseness_score = 10
+        
+        # Check node density (nodes per 1000 words)
+        nodes_per_1k_words = (total_nodes / words_count) * 1000 if words_count > 0 else 0
+        
+        if nodes_per_1k_words > 15:  # Too dense
+            issues["conciseness"].append({
+                "type": "too_dense",
+                "description": f"High node density ({nodes_per_1k_words:.1f} nodes/1000 words). Consider consolidating similar concepts."
+            })
+            conciseness_score -= 2
+        elif nodes_per_1k_words < 2:  # Too sparse
+            issues["conciseness"].append({
+                "type": "too_sparse",
+                "description": f"Low node density ({nodes_per_1k_words:.1f} nodes/1000 words). May be missing important concepts."
+            })
+            conciseness_score -= 2
+        
+        # Check for very long labels (>4 words)
+        long_labels = [node for node in all_nodes if len(node.split()) > 4]
+        if len(long_labels) > 0:
+            issues["conciseness"].append({
+                "type": "verbose_labels",
+                "description": f"{len(long_labels)} node(s) have labels >4 words. Examples: {', '.join(long_labels[:2])}"
+            })
+            conciseness_score -= 1
+        
+        # Check relation density
+        max_possible_relations = total_nodes * (total_nodes - 1)
+        relation_density = relations_count / max_possible_relations if max_possible_relations > 0 else 0
+        
+        if relation_density > 0.3:  # Too connected
+            issues["conciseness"].append({
+                "type": "over_connected",
+                "description": f"Very high connectivity ({relation_density:.1%}). Consider keeping only essential relations."
+            })
+            conciseness_score -= 1
+        
+        # === INSIGHTFULNESS HEURISTICS ===
+        insightfulness_score = 10
+        
+        # Check level balance
+        if level3_count == 0:
+            issues["insightfulness"].append({
+                "type": "missing_level",
+                "description": "No Level 3 concepts (high-level problems). Missing big picture context."
+            })
+            insightfulness_score -= 3
+        
+        if level2_count == 0:
+            issues["insightfulness"].append({
+                "type": "missing_level",
+                "description": "No Level 2 concepts (frameworks). Missing theoretical foundation."
+            })
+            insightfulness_score -= 3
+        
+        if level1_count == 0:
+            issues["insightfulness"].append({
+                "type": "missing_level",
+                "description": "No Level 1 concepts (techniques). Missing concrete implementations."
+            })
+            insightfulness_score -= 3
+        
+        # Check for cross-level connections
+        cross_level_relations = 0
+        for rel in hlg_data.get("Relations", []):
+            src = rel.get("source")
+            tgt = rel.get("target")
+            src_level = None
+            tgt_level = None
+            
+            if src in hlg_data.get("Level3", []): src_level = 3
+            elif src in hlg_data.get("Level2", []): src_level = 2
+            elif src in hlg_data.get("Level1", []): src_level = 1
+            
+            if tgt in hlg_data.get("Level3", []): tgt_level = 3
+            elif tgt in hlg_data.get("Level2", []): tgt_level = 2
+            elif tgt in hlg_data.get("Level1", []): tgt_level = 1
+            
+            if src_level and tgt_level and src_level != tgt_level:
+                cross_level_relations += 1
+        
+        if cross_level_relations == 0 and total_nodes > 3:
+            issues["insightfulness"].append({
+                "type": "no_cross_level",
+                "description": "No cross-level connections. Missing problem→solution narrative."
+            })
+            insightfulness_score -= 2
+        
+        # Check minimum connectivity
+        avg_connections_per_node = (relations_count * 2) / total_nodes if total_nodes > 0 else 0
+        if avg_connections_per_node < 1.5:
+            issues["insightfulness"].append({
+                "type": "low_connectivity",
+                "description": f"Low average connectivity ({avg_connections_per_node:.1f} connections/node). Graph may be fragmented."
+            })
+            insightfulness_score -= 1
+        
+        # Ensure scores are in valid range
+        correctness_score = max(1, min(10, correctness_score))
+        conciseness_score = max(1, min(10, conciseness_score))
+        insightfulness_score = max(1, min(10, insightfulness_score))
+        overall_score = (correctness_score + conciseness_score + insightfulness_score) / 3
+        
+        # Generate strengths
+        strengths = []
+        if len(isolated_nodes) == 0:
+            strengths.append("All nodes are connected")
+        if 5 <= nodes_per_1k_words <= 10:
+            strengths.append("Good node density")
+        if cross_level_relations > 0:
+            strengths.append(f"{cross_level_relations} cross-level connections")
+        if low_conf_count == 0:
+            strengths.append("All relations have high confidence")
+        
+        return {
+            "correctness": {
+                "score": round(correctness_score, 1),
+                "explanation": f"Heuristic analysis based on {total_nodes} nodes and {relations_count} relations. {len(isolated_nodes)} isolated nodes found.",
+                "issues": issues["correctness"],
+                "strengths": strengths[:2] if strengths else ["Structure is present"]
+            },
+            "conciseness": {
+                "score": round(conciseness_score, 1),
+                "explanation": f"Node density: {nodes_per_1k_words:.1f} nodes per 1000 words. Relation density: {relation_density:.1%}.",
+                "issues": issues["conciseness"],
+                "suggestions": ["Check for redundant concepts", "Ensure all labels are concise"] if issues["conciseness"] else []
+            },
+            "insightfulness": {
+                "score": round(insightfulness_score, 1),
+                "explanation": f"Level distribution: L3={level3_count}, L2={level2_count}, L1={level1_count}. {cross_level_relations} cross-level relations.",
+                "strengths": strengths[2:] if len(strengths) > 2 else ["Basic structure present"],
+                "missing_insights": ["Consider adding more cross-level connections"] if cross_level_relations < 2 else []
+            },
+            "overall_score": round(overall_score, 1),
+            "overall_assessment": f"Quick heuristic evaluation based on structural metrics. Overall score: {overall_score:.1f}/10. Use Deep Evaluation for semantic analysis.",
+            "improvement_suggestions": self._generate_quick_suggestions(issues, level3_count, level2_count, level1_count, cross_level_relations),
+            "evaluation_type": "quick_heuristic"
+        }
+    
+    def _generate_quick_suggestions(self, issues: Dict, l3: int, l2: int, l1: int, cross_level: int) -> list:
+        """Generate improvement suggestions from heuristic issues."""
+        suggestions = []
+        
+        for correctness_issue in issues["correctness"]:
+            if correctness_issue["type"] == "isolated_nodes":
+                suggestions.append("Connect isolated nodes or remove them if not relevant")
+            elif correctness_issue["type"] == "low_confidence":
+                suggestions.append("Review low-confidence relations for accuracy")
+        
+        for conciseness_issue in issues["conciseness"]:
+            if conciseness_issue["type"] == "too_dense":
+                suggestions.append("Consolidate similar or overlapping concepts")
+            elif conciseness_issue["type"] == "too_sparse":
+                suggestions.append("Add more key concepts from the paper")
+            elif conciseness_issue["type"] == "verbose_labels":
+                suggestions.append("Shorten node labels to ≤4 words")
+        
+        for insight_issue in issues["insightfulness"]:
+            if insight_issue["type"] == "missing_level":
+                suggestions.append(insight_issue["description"])
+            elif insight_issue["type"] == "no_cross_level":
+                suggestions.append("Add relations between L3→L2→L1 to show problem-solution flow")
+        
+        if not suggestions:
+            suggestions.append("Structure looks good! Use Deep Evaluation for semantic quality check.")
+        
+        return suggestions[:5]  # Return top 5
+    
+    def deep_evaluate_hlg(self, hlg_data: Dict, paper_text: str) -> Dict:
+        """
+        Deep LLM-based semantic evaluation of HLG quality.
+        
+        Args:
+            hlg_data: Hierarchical logic graph dictionary
+            paper_text: Original paper text for comparison
+            
+        Returns:
+            Dictionary with detailed evaluation scores and suggestions
+        """
+        # Format HLG for the prompt
+        hlg_summary = f"""
+LEVEL 3 (Problems & Challenges):
+{chr(10).join(f"  - {node}" for node in hlg_data.get("Level3", []))}
+
+LEVEL 2 (Mathematical/Conceptual Frameworks):
+{chr(10).join(f"  - {node}" for node in hlg_data.get("Level2", []))}
+
+LEVEL 1 (Techniques & Implementations):
+{chr(10).join(f"  - {node}" for node in hlg_data.get("Level1", []))}
+
+RELATIONS ({len(hlg_data.get("Relations", []))} total):
+{chr(10).join(f"  - {rel.get('source')} --[{rel.get('relation')}]--> {rel.get('target')} (confidence: {rel.get('confidence')}/10)" for rel in hlg_data.get("Relations", [])[:20])}
+{"..." if len(hlg_data.get("Relations", [])) > 20 else ""}
+
+OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
+"""
+        
+        # Construct the prompt
+        full_prompt = self.evaluation_prompt_template.replace("{hlg_summary}", hlg_summary)
+        full_prompt = full_prompt.replace("{paper_text}", paper_text[:10000])  # Limit paper text to first 10k chars
+        
+        try:
+            # Call the LLM API
+            print(f"[DEBUG] Calling LLM API (HLG Evaluation) with model: {self.model}")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_prompt}],
+                max_tokens=2000,
+                temperature=0.1,  # Low temperature for consistent evaluation
+                max_retries=3
+            )
+            
+            # Extract the response
+            content = response.choices[0].message.content
+            
+            # Parse JSON from the response
+            parsed_json = self._extract_json(content)
+            
+            # Validate structure
+            required_keys = ["correctness", "conciseness", "insightfulness", "overall_score", "overall_assessment"]
+            for key in required_keys:
+                if key not in parsed_json:
+                    raise ValueError(f"Missing required key: {key}")
+            
+            # Add token usage information
+            parsed_json["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
+            
+            parsed_json["evaluation_type"] = "deep_llm"
+            
+            return parsed_json
+        
+        except Exception as e:
+            raise Exception(f"Error evaluating HLG with LLM: {str(e)}")
+    
     def test_api_connection(self) -> bool:
         """
         Test the API connection with a simple request.
@@ -700,8 +985,8 @@ if __name__ == "__main__":
             print(f"Explanation: {result.get('overall_explanation', 'N/A')}")
         
         # Per-relation confidence
-        if "Level2" in result and "Relations" in result["Level2"]:
-            relations = result["Level2"]["Relations"]
+        if "Relations" in result:
+            relations = result["Relations"]
             print(f"\n{len(relations)} Relations Found (ALL from LLM reasoning):\n")
             
             for i, rel in enumerate(relations, 1):

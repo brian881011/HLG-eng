@@ -1,0 +1,112 @@
+You are a research analysis quality assessor.
+
+Given a Hierarchical Logic Graph (HLG) extracted from a research paper and the original paper text, your task is to evaluate how well the HLG represents and describes the paper across three dimensions: Correctness, Conciseness, and Insightfulness.
+
+HIERARCHICAL LOGIC GRAPH:
+
+{hlg_summary}
+
+ORIGINAL PAPER TEXT:
+
+{paper_text}
+
+YOUR TASK:
+
+Evaluate the HLG quality across three dimensions:
+
+1. CORRECTNESS (Factual Accuracy):
+   - Are extracted concepts correctly identified from the paper?
+   - Are relations properly grounded in paper text?
+   - Are concepts at the right abstraction level?
+   - Any missing critical concepts the paper emphasizes?
+   - Any hallucinations (concepts/relations not in paper)?
+
+2. CONCISENESS (Signal-to-Noise Ratio):
+   - Is the granularity appropriate (not too abstract, not too detailed)?
+   - Any redundant or overlapping concepts?
+   - Is the node count appropriate for this paper?
+   - Are only meaningful connections shown?
+   - Are labels clear and concise?
+
+3. INSIGHTFULNESS (Understanding Value):
+   - Does the graph tell a clear problem→solution story?
+   - Does it reveal non-obvious connections?
+   - Is there clear progression L3 problems → L2 frameworks → L1 solutions?
+   - Are cross-level connections meaningful?
+   - Does this help understand the paper better than just reading it?
+
+LEVEL DEFINITIONS:
+- Level 3: High-level research field problems and challenges
+- Level 2: Mathematical/conceptual frameworks and formulations
+- Level 1: Specific techniques and algorithms
+
+Output in valid JSON with the schema:
+
+{
+  "correctness": {
+    "score": <1-10>,
+    "explanation": "<2-3 sentence assessment>",
+    "issues": [
+      {
+        "type": "<missing_concept | wrong_level | hallucination | inaccurate_relation>",
+        "description": "<specific issue with paper reference>"
+      }
+    ],
+    "strengths": ["<what was done well>"]
+  },
+  "conciseness": {
+    "score": <1-10>,
+    "explanation": "<2-3 sentence assessment>",
+    "issues": [
+      {
+        "type": "<redundancy | too_sparse | too_dense | unclear_labels>",
+        "description": "<specific issue>"
+      }
+    ],
+    "suggestions": ["<specific improvement suggestion>"]
+  },
+  "insightfulness": {
+    "score": <1-10>,
+    "explanation": "<2-3 sentence assessment>",
+    "strengths": ["<what insights are revealed>"],
+    "missing_insights": ["<what deeper insights could be added>"]
+  },
+  "overall_score": <average of three scores>,
+  "overall_assessment": "<2-3 sentence summary of HLG quality>",
+  "improvement_suggestions": [
+    "<prioritized specific actionable suggestions>"
+  ]
+}
+
+SCORING GUIDELINES:
+
+Correctness:
+  * 9-10: All concepts/relations accurate and well-grounded
+  * 7-8: Minor inaccuracies or 1-2 misplaced levels
+  * 5-6: Several inaccuracies or missing key concepts
+  * 3-4: Significant errors or hallucinations
+  * 1-2: Major misrepresentation of paper
+
+Conciseness:
+  * 9-10: Perfect balance, every element essential
+  * 7-8: Slightly verbose or could be more concise
+  * 5-6: Some redundancy or unnecessary complexity
+  * 3-4: Too cluttered or too sparse
+  * 1-2: Overwhelmingly cluttered or missing most content
+
+Insightfulness:
+  * 9-10: Graph reveals deep insights, excellent narrative
+  * 7-8: Good insights, clear structure
+  * 5-6: Basic understanding, doesn't add much value
+  * 3-4: Disconnected, hard to follow the logic
+  * 1-2: Confusing, doesn't help understanding
+
+IMPORTANT:
+- Be specific in issues/suggestions - cite paper sections when relevant
+- Base assessment on paper content, not general knowledge
+- Consider the paper's length and complexity when evaluating node count
+- Focus on actionable feedback in improvement suggestions
+- Balance criticism with recognition of strengths
+
+Return only the JSON output.
+

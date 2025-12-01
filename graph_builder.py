@@ -17,8 +17,7 @@ class GraphBuilder:
         self.G = nx.DiGraph()
         self.level_colors = {
             "Level3": "#4A90E2",  # Blue - research field problems & challenges
-            "Level2_Problem": "#9B59B6",  # Purple - mathematical/conceptual problem formulations
-            "Level2_Method": "#50C878",  # Green - mathematical/conceptual solution approaches
+            "Level2": "#9B59B6",  # Purple - mathematical/conceptual frameworks
             "Level1": "#9B9B9B"  # Gray - concrete technical implementations
         }
         
@@ -83,7 +82,7 @@ class GraphBuilder:
         
         if level == 'Level3':
             return 3
-        elif level in ['Level2_Problem', 'Level2_Method']:
+        elif level == 'Level2':
             return 2
         elif level == 'Level1':
             return 1
@@ -162,25 +161,13 @@ class GraphBuilder:
                 is_inferred=False
             )
         
-        # Add Level 2 nodes (mathematical/conceptual formulations) - PAPER-BASED
-        level2 = hlg.get("Level2", {})
-        
-        for problem in level2.get("Problem", []):
+        # Add Level 2 nodes (mathematical/conceptual frameworks) - PAPER-BASED
+        for concept in hlg.get("Level2", []):
             self.G.add_node(
-                problem,
-                level="Level2_Problem",
-                color=self.level_colors["Level2_Problem"],
-                title=f"Level 2 - Problem Formulation (Paper): {problem}",
-                size=25,
-                is_inferred=False
-            )
-        
-        for method in level2.get("Method", []):
-            self.G.add_node(
-                method,
-                level="Level2_Method",
-                color=self.level_colors["Level2_Method"],
-                title=f"Level 2 - Solution Approach (Paper): {method}",
+                concept,
+                level="Level2",
+                color=self.level_colors["Level2"],
+                title=f"Level 2 - Framework (Paper): {concept}",
                 size=25,
                 is_inferred=False
             )
@@ -196,8 +183,8 @@ class GraphBuilder:
                 is_inferred=False
             )
         
-        # Add PAPER-BASED relations from Level 2
-        for relation in level2.get("Relations", []):
+        # Add PAPER-BASED relations
+        for relation in hlg.get("Relations", []):
             source = relation.get("source")
             target = relation.get("target")
             rel_type = relation.get("relation", "relates-to")
@@ -237,10 +224,9 @@ class GraphBuilder:
                 size = 30
                 level_key = "Level3"
             elif node_level == "Level2":
-                # Assume inferred Level2 nodes are methods by default
-                color = self.level_colors["Level2_Method"]
+                color = self.level_colors["Level2"]
                 size = 25
-                level_key = "Level2_Method"
+                level_key = "Level2"
             else:  # Level1
                 color = self.level_colors["Level1"]
                 size = 20
@@ -328,32 +314,18 @@ class GraphBuilder:
                     original_name=concept
                 )
             
-            # Level 2 Problem nodes
-            for problem in hlg.get("Level2", {}).get("Problem", []):
-                node_id = f"{paper_id}::{problem}"
+            # Level 2 nodes
+            for concept in hlg.get("Level2", []):
+                node_id = f"{paper_id}::{concept}"
                 self.G.add_node(
                     node_id,
-                    level="Level2_Problem",
-                    color=colors['l2p'],
-                    title=f"Level 2 - Problem Formulation [{paper_name}]: {problem}",
+                    level="Level2",
+                    color=colors['l2p'],  # Use l2p color for consistency with multi-paper coloring
+                    title=f"Level 2 - Framework [{paper_name}]: {concept}",
                     size=25,
                     is_inferred=False,
                     paper_id=paper_id,
-                    original_name=problem
-                )
-            
-            # Level 2 Method nodes
-            for method in hlg.get("Level2", {}).get("Method", []):
-                node_id = f"{paper_id}::{method}"
-                self.G.add_node(
-                    node_id,
-                    level="Level2_Method",
-                    color=colors['l2m'],
-                    title=f"Level 2 - Solution Approach [{paper_name}]: {method}",
-                    size=25,
-                    is_inferred=False,
-                    paper_id=paper_id,
-                    original_name=method
+                    original_name=concept
                 )
             
             # Level 1 nodes
@@ -371,7 +343,7 @@ class GraphBuilder:
                 )
             
             # Add intra-paper relations
-            for relation in hlg.get("Level2", {}).get("Relations", []):
+            for relation in hlg.get("Relations", []):
                 source = relation.get("source")
                 target = relation.get("target")
                 rel_type = relation.get("relation", "relates-to")
@@ -415,9 +387,9 @@ class GraphBuilder:
                     size = 30
                     level_key = "Level3"
                 elif node_level == "Level2":
-                    color = colors['l2m']
+                    color = colors['l2p']
                     size = 25
-                    level_key = "Level2_Method"
+                    level_key = "Level2"
                 else:
                     color = colors['l1']
                     size = 20
@@ -591,7 +563,7 @@ class GraphBuilder:
         
         # Add nodes with attributes and explicit positioning
         # Count nodes per level for better spacing
-        nodes_by_level = {"Level3": [], "Level2_Problem": [], "Level2_Method": [], "Level1": []}
+        nodes_by_level = {"Level3": [], "Level2": [], "Level1": []}
         for node, attrs in self.G.nodes(data=True):
             level = attrs.get("level", "Level1")
             if level in nodes_by_level:
@@ -602,8 +574,7 @@ class GraphBuilder:
             level = attrs.get("level", "Level1")
             level_y_map = {
                 "Level3": -400,  # Top level
-                "Level2_Problem": -100,  # Second level (left side)
-                "Level2_Method": -100,  # Second level (right side)
+                "Level2": -100,  # Second level
                 "Level1": 200  # Bottom level
             }
             y_pos = level_y_map.get(level, 0)
@@ -621,12 +592,6 @@ class GraphBuilder:
                     x_pos = node_index * spacing - total_width / 2
                 else:
                     x_pos = 0
-                
-                # Special handling for Level2 Problem vs Method (split left/right)
-                if level == "Level2_Problem":
-                    x_pos -= 200  # Shift problems to the left
-                elif level == "Level2_Method":
-                    x_pos += 200  # Shift methods to the right
             else:
                 x_pos = 0
             
@@ -729,8 +694,7 @@ class GraphBuilder:
             "total_nodes": self.G.number_of_nodes(),
             "total_edges": self.G.number_of_edges(),
             "level3_nodes": len([n for n, d in self.G.nodes(data=True) if d.get("level") == "Level3"]),
-            "level2_problem_nodes": len([n for n, d in self.G.nodes(data=True) if d.get("level") == "Level2_Problem"]),
-            "level2_method_nodes": len([n for n, d in self.G.nodes(data=True) if d.get("level") == "Level2_Method"]),
+            "level2_nodes": len([n for n, d in self.G.nodes(data=True) if d.get("level") == "Level2"]),
             "level1_nodes": len([n for n, d in self.G.nodes(data=True) if d.get("level") == "Level1"]),
             "density": nx.density(self.G),
             "is_connected": nx.is_weakly_connected(self.G) if self.G.number_of_nodes() > 0 else False
@@ -741,22 +705,19 @@ if __name__ == "__main__":
     # Test with example data showcasing new edge types
     example_hlg = {
         "Level3": ["Representation Learning", "Conditional Generation"],
-        "Level2": {
-            "Problem": ["Sparse Tag Distribution", "Unbalanced User Behavior"],
-            "Method": ["Behavior-conditioned Finetuning", "Low-rank Parameter Adaptation"],
-            "Relations": [
-                # Problem flow
-                {"source": "Unbalanced User Behavior", "target": "Sparse Tag Distribution", "relation": "causes"},
-                {"source": "Sparse Tag Distribution", "target": "Behavior-conditioned Finetuning", "relation": "motivates"},
-                
-                # Solution flow
-                {"source": "Behavior-conditioned Finetuning", "target": "Sparse Tag Distribution", "relation": "mitigates"},
-                {"source": "Low-rank Parameter Adaptation", "target": "Behavior-conditioned Finetuning", "relation": "improves"},
-                
-                # Dependencies
-                {"source": "Behavior-conditioned Finetuning", "target": "Low-rank Parameter Adaptation", "relation": "requires"}
-            ]
-        },
+        "Level2": ["Sparse Tag Distribution", "Unbalanced User Behavior", "Behavior-conditioned Finetuning", "Low-rank Parameter Adaptation"],
+        "Relations": [
+            # Problem flow
+            {"source": "Unbalanced User Behavior", "target": "Sparse Tag Distribution", "relation": "causes"},
+            {"source": "Sparse Tag Distribution", "target": "Behavior-conditioned Finetuning", "relation": "motivates"},
+            
+            # Solution flow
+            {"source": "Behavior-conditioned Finetuning", "target": "Sparse Tag Distribution", "relation": "mitigates"},
+            {"source": "Low-rank Parameter Adaptation", "target": "Behavior-conditioned Finetuning", "relation": "improves"},
+            
+            # Dependencies
+            {"source": "Behavior-conditioned Finetuning", "target": "Low-rank Parameter Adaptation", "relation": "requires"}
+        ],
         "Level1": ["LoRA", "Multi-beam Generation", "Weighted Aggregation"]
     }
     

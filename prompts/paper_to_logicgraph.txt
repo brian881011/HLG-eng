@@ -8,17 +8,14 @@ Output in valid JSON with the schema:
 
 {
   "Level3": [ list of research field problems and challenges ],
-  "Level2": {
-    "Problem": [ list of mathematical/conceptual problem formulations ],
-    "Method": [ list of mathematical/conceptual solution approaches ]
-  },
+  "Level2": [ list of mathematical/conceptual frameworks and formulations ],
   "Level1": [ list of concrete techniques, algorithms, or implementations ]
 }
 
 LEVEL DEFINITIONS:
 - **Level 3**: High-level research field problems and challenges (e.g., "model interpretability", "data scarcity", "computational efficiency")
-- **Level 2**: Mathematical/conceptual formulations of those problems and solution approaches (e.g., "optimization problem", "regularization framework", "probabilistic inference")
-- **Level 1**: Specific techniques and algorithms that implement the formulations (e.g., "attention mechanism", "dropout", "gradient descent")
+- **Level 2**: Mathematical/conceptual frameworks, formulations, and theoretical approaches (e.g., "optimization framework", "regularization theory", "probabilistic inference", "Markov Decision Process")
+- **Level 1**: Specific techniques and algorithms that implement the frameworks (e.g., "attention mechanism", "dropout", "gradient descent", "Adam optimizer")
 
 Rules:
 - Keep all node labels short (≤4 words).
