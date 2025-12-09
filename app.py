@@ -654,8 +654,17 @@ def render_single_paper_mode():
                 st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload PDF' tab to start a new analysis")
         else:
             try:
+                # Layout selection
+                layout_option = st.radio(
+                    "📐 Layout Style:",
+                    ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
+                    horizontal=True,
+                    help="Choose how nodes are arranged: Linear = horizontal lines by level, Circular = concentric circles"
+                )
+                layout = "circular" if layout_option == "Circular (Concentric Circles)" else "linear"
+                
                 # Build graph with evaluation data if available
-                builder = GraphBuilder()
+                builder = GraphBuilder(layout=layout)
                 eval_data = st.session_state.get('eval_result')
                 G = builder.build_graph(st.session_state.hlg_data, eval_data=eval_data)
                 
@@ -905,18 +914,52 @@ def render_single_paper_mode():
             
             with col2:
                 st.subheader("🌐 Download Graph HTML")
-                if st.session_state.graph_html and os.path.exists(st.session_state.graph_html):
-                    with open(st.session_state.graph_html, 'r', encoding='utf-8') as f:
-                        html_content = f.read()
+                
+                # Layout selection for HTML export
+                export_layout_option = st.radio(
+                    "📐 Layout for Export:",
+                    ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
+                    horizontal=True,
+                    help="Choose layout style for the exported HTML graph"
+                )
+                export_layout = "circular" if export_layout_option == "Circular (Concentric Circles)" else "linear"
+                
+                # Generate HTML with selected layout
+                try:
+                    builder = GraphBuilder(layout=export_layout)
+                    eval_data = st.session_state.get('eval_result')
+                    builder.build_graph(st.session_state.hlg_data, eval_data=eval_data)
                     
+                    # Generate HTML
+                    net = builder.to_pyvis(height="700px", width="100%")
+                    
+                    # Save to temporary file to get HTML content
+                    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.html', mode='w', encoding='utf-8')
+                    temp_path = temp_file.name
+                    temp_file.close()  # Close immediately after getting path
+                    
+                    net.save_graph(temp_path)
+                    
+                    # Read the HTML content
+                    with open(temp_path, 'r', encoding='utf-8') as html_file:
+                        html_content = html_file.read()
+                    
+                    # Clean up temp file (close file first, then delete)
+                    try:
+                        os.unlink(temp_path)
+                    except:
+                        pass  # Ignore errors if file is still locked
+                    
+                    layout_suffix = "circular" if export_layout == "circular" else "linear"
                     st.download_button(
-                        label="⬇️ Download Interactive Graph",
+                        label=f"⬇️ Download Interactive Graph ({export_layout_option})",
                         data=html_content,
-                        file_name="logic_graph.html",
+                        file_name=f"logic_graph_{layout_suffix}.html",
                         mime="text/html"
                     )
-                else:
-                    st.info("📊 Generate visualization first (Tab: Visualization)")
+                except Exception as e:
+                    st.error(f"❌ Error generating HTML: {str(e)}")
+                    st.info("📊 Make sure analysis data is available")
             
             st.markdown("---")
             
@@ -1470,8 +1513,17 @@ def render_multi_paper_mode():
                         ]
                     }
                     
+                    # Layout selection
+                    layout_option = st.radio(
+                        "📐 Layout Style:",
+                        ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
+                        horizontal=True,
+                        help="Choose how nodes are arranged: Linear = horizontal lines by level, Circular = concentric circles"
+                    )
+                    layout = "circular" if layout_option == "Circular (Concentric Circles)" else "linear"
+                    
                     # Build filtered multi-paper graph
-                    builder = GraphBuilder()
+                    builder = GraphBuilder(layout=layout)
                     G = builder.build_multi_paper_graph(filtered_graph_data)
                     
                     # Display statistics
@@ -1557,18 +1609,57 @@ def render_multi_paper_mode():
             
             with col2:
                 st.subheader("🌐 Download Graph HTML")
-                if st.session_state.multi_graph_html and os.path.exists(st.session_state.multi_graph_html):
-                    with open(st.session_state.multi_graph_html, 'r', encoding='utf-8') as f:
-                        html_content = f.read()
+                
+                # Layout selection for HTML export
+                export_layout_option = st.radio(
+                    "📐 Layout for Export:",
+                    ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
+                    horizontal=True,
+                    help="Choose layout style for the exported HTML graph"
+                )
+                export_layout = "circular" if export_layout_option == "Circular (Concentric Circles)" else "linear"
+                
+                # Generate HTML with selected layout
+                try:
+                    # Filter graph data based on active papers (use all papers for export)
+                    filtered_graph_data = {
+                        'papers': st.session_state.multi_graph_data['papers'],
+                        'cross_paper_relations': st.session_state.multi_graph_data.get('cross_paper_relations', [])
+                    }
                     
+                    builder = GraphBuilder(layout=export_layout)
+                    builder.build_multi_paper_graph(filtered_graph_data)
+                    
+                    # Generate HTML
+                    net = builder.to_pyvis(height="700px", width="100%")
+                    
+                    # Save to temporary file to get HTML content
+                    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.html', mode='w', encoding='utf-8')
+                    temp_path = temp_file.name
+                    temp_file.close()  # Close immediately after getting path
+                    
+                    net.save_graph(temp_path)
+                    
+                    # Read the HTML content
+                    with open(temp_path, 'r', encoding='utf-8') as html_file:
+                        html_content = html_file.read()
+                    
+                    # Clean up temp file (close file first, then delete)
+                    try:
+                        os.unlink(temp_path)
+                    except:
+                        pass  # Ignore errors if file is still locked
+                    
+                    layout_suffix = "circular" if export_layout == "circular" else "linear"
                     st.download_button(
-                        label="⬇️ Download Interactive Graph",
+                        label=f"⬇️ Download Interactive Graph ({export_layout_option})",
                         data=html_content,
-                        file_name="multi_paper_graph.html",
+                        file_name=f"multi_paper_graph_{layout_suffix}.html",
                         mime="text/html"
                     )
-                else:
-                    st.info("📊 Generate visualization first (Tab: Visualization)")
+                except Exception as e:
+                    st.error(f"❌ Error generating HTML: {str(e)}")
+                    st.info("📊 Make sure analysis data is available")
 
 
 if __name__ == "__main__":

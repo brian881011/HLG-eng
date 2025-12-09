@@ -7,19 +7,35 @@ import networkx as nx
 from pyvis.network import Network
 from typing import Dict, List, Tuple
 import json
+import math
 
 
 class GraphBuilder:
     """Builds interactive graphs from hierarchical logic graph data."""
     
-    def __init__(self):
-        """Initialize the graph builder."""
+    def __init__(self, layout: str = "linear"):
+        """
+        Initialize the graph builder.
+        
+        Args:
+            layout: Layout type - "linear" (horizontal lines) or "circular" (concentric circles)
+        """
         self.G = nx.DiGraph()
+        self.layout = layout  # "linear" or "circular"
+        # Level colors for single-paper mode (fill colors)
         self.level_colors = {
             "Level3": "#4A90E2",  # Blue - research field problems & challenges
             "Level2": "#9B59B6",  # Purple - mathematical/conceptual frameworks
             "Level1": "#9B9B9B"  # Gray - concrete technical implementations
         }
+        # Level border colors for multi-paper mode (distinct, noticeable borders)
+        self.level_border_colors = {
+            "Level3": "#FFFFFF",  # White - distinct border for problems
+            "Level2": "#808080",  # Gray - distinct border for frameworks
+            "Level1": "#000000"   # Black - distinct border for solutions
+        }
+        # Border width is consistent for all levels in multi-paper mode
+        self.multi_paper_border_width = 4  # Consistent border thickness
         
         # Edge styling based on relation type
         self.edge_styles = {
@@ -117,12 +133,12 @@ class GraphBuilder:
         target_level = self._get_node_level_number(target)
         
         if source_level == target_level and source_level > 0:
-            # Same level - Green
-            color = self.intra_paper_same_level_color
+            # Same level - Silver (for multi-paper mode)
+            color = "#C0C0C0"  # Silver
             width = 2
         elif source_level > 0 and target_level > 0:
-            # Cross level - Blue
-            color = self.intra_paper_cross_level_color
+            # Cross level - Gold (for multi-paper mode)
+            color = "#FFD700"  # Gold
             width = 2.5
         else:
             # Unknown - Gray (fallback)
@@ -463,12 +479,15 @@ class GraphBuilder:
                 self.G.add_node(
                     node_id,
                     level="Level3",
-                    color=colors['l3'],
+                    color=self.level_border_colors["Level3"],  # Fill color = level color
+                    borderColor=colors['hex'],  # Border color = paper color
+                    borderWidth=self.multi_paper_border_width,
                     title=f"Level 3 - Problem [{paper_name}]: {concept}",
                     size=30,
                     is_inferred=False,
                     paper_id=paper_id,
-                    original_name=concept
+                    original_name=concept,
+                    hasShadow=True  # Add shadow to Level 3 nodes for better visibility
                 )
             
             # Level 2 nodes
@@ -477,7 +496,9 @@ class GraphBuilder:
                 self.G.add_node(
                     node_id,
                     level="Level2",
-                    color=colors['l2p'],  # Use l2p color for consistency with multi-paper coloring
+                    color=self.level_border_colors["Level2"],  # Fill color = level color
+                    borderColor=colors['hex'],  # Border color = paper color
+                    borderWidth=self.multi_paper_border_width,
                     title=f"Level 2 - Framework [{paper_name}]: {concept}",
                     size=25,
                     is_inferred=False,
@@ -491,7 +512,9 @@ class GraphBuilder:
                 self.G.add_node(
                     node_id,
                     level="Level1",
-                    color=colors['l1'],
+                    color=self.level_border_colors["Level1"],  # Fill color = level color
+                    borderColor=colors['hex'],  # Border color = paper color
+                    borderWidth=self.multi_paper_border_width,
                     title=f"Level 1 - Technical Solution [{paper_name}]: {technique}",
                     size=20,
                     is_inferred=False,
@@ -538,17 +561,20 @@ class GraphBuilder:
                 
                 node_id = f"{paper_id}::{node_name}"
                 
-                # Map level to color
+                # Map level to size and colors (switched: fill = level, border = paper)
                 if node_level == "Level3":
-                    color = colors['l3']
+                    fill_color = self.level_border_colors["Level3"]  # Fill color = level color
+                    border_color = colors['hex']  # Border color = paper color
                     size = 30
                     level_key = "Level3"
                 elif node_level == "Level2":
-                    color = colors['l2p']
+                    fill_color = self.level_border_colors["Level2"]  # Fill color = level color
+                    border_color = colors['hex']  # Border color = paper color
                     size = 25
                     level_key = "Level2"
                 else:
-                    color = colors['l1']
+                    fill_color = self.level_border_colors["Level1"]  # Fill color = level color
+                    border_color = colors['hex']  # Border color = paper color
                     size = 20
                     level_key = "Level1"
                 
@@ -557,12 +583,13 @@ class GraphBuilder:
                 self.G.add_node(
                     node_id,
                     level=level_key,
-                    color=color,
+                    color=fill_color,  # Fill color = paper color
+                    borderColor=border_color,  # Border color = level color
+                    borderWidth=self.multi_paper_border_width,
                     title=title_text,
                     size=size,
                     is_inferred=True,
-                    borderWidth=2,
-                    shapeProperties={"borderDashes": [5, 5]},
+                    shapeProperties={"borderDashes": [5, 5]},  # Dashed border for inferred
                     paper_id=paper_id,
                     original_name=node_name
                 )
@@ -727,30 +754,62 @@ class GraphBuilder:
                 nodes_by_level[level].append((node, attrs))
         
         for node, attrs in self.G.nodes(data=True):
-            # Assign y-coordinate based on level (top to bottom)
             level = attrs.get("level", "Level1")
-            level_y_map = {
-                "Level3": -400,  # Top level
-                "Level2": -100,  # Second level
-                "Level1": 200  # Bottom level
-            }
-            y_pos = level_y_map.get(level, 0)
             
-            # Calculate x-coordinate based on position within level
-            if level in nodes_by_level:
-                level_nodes = nodes_by_level[level]
-                node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
-                num_nodes = len(level_nodes)
+            if self.layout == "circular":
+                # Circular layout: concentric circles
+                # Level 3: outer circle (radius ~1000px) - increased for more spacing
+                # Level 2: middle circle (radius ~650px) - increased for more spacing
+                # Level 1: inner circle (radius ~300px) - increased for more spacing
+                radius_map = {
+                    "Level3": 1000,
+                    "Level2": 650,
+                    "Level1": 300
+                }
+                radius = radius_map.get(level, 200)
                 
-                # Spread nodes horizontally
-                if num_nodes > 1:
-                    spacing = 300
-                    total_width = (num_nodes - 1) * spacing
-                    x_pos = node_index * spacing - total_width / 2
+                # Get nodes in this level for angular distribution
+                if level in nodes_by_level:
+                    level_nodes = nodes_by_level[level]
+                    node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
+                    num_nodes = len(level_nodes)
+                    
+                    # Calculate angle: evenly distribute around circle
+                    # Add offset per level to avoid alignment (Level3: 0°, Level2: 30°, Level1: 60°)
+                    level_offset = {"Level3": 0, "Level2": 30, "Level1": 60}.get(level, 0)
+                    angle_step = 360.0 / num_nodes if num_nodes > 0 else 0
+                    angle = (node_index * angle_step + level_offset) * (math.pi / 180)  # Convert to radians
+                    
+                    # Calculate x, y position on circle
+                    x_pos = radius * math.cos(angle)
+                    y_pos = radius * math.sin(angle)
                 else:
                     x_pos = 0
+                    y_pos = 0
             else:
-                x_pos = 0
+                # Linear layout: horizontal lines (original)
+                level_y_map = {
+                    "Level3": -400,  # Top level
+                    "Level2": -100,  # Second level
+                    "Level1": 200  # Bottom level
+                }
+                y_pos = level_y_map.get(level, 0)
+                
+                # Calculate x-coordinate based on position within level
+                if level in nodes_by_level:
+                    level_nodes = nodes_by_level[level]
+                    node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
+                    num_nodes = len(level_nodes)
+                    
+                    # Spread nodes horizontally
+                    if num_nodes > 1:
+                        spacing = 300
+                        total_width = (num_nodes - 1) * spacing
+                        x_pos = node_index * spacing - total_width / 2
+                    else:
+                        x_pos = 0
+                else:
+                    x_pos = 0
             
             # Check if this is an inferred node
             is_inferred = attrs.get("is_inferred", False)
@@ -762,29 +821,47 @@ class GraphBuilder:
                 display_label = node.split("::", 1)[1] if "::" in node else node
             
             # Apply dashed border for inferred nodes, or warning border for issues
+            fill_color = attrs.get("color", "#97C2FC")
+            border_color = attrs.get("borderColor")
+            border_width = attrs.get("borderWidth", 2)
+            
+            # PyVis/vis.js requires color as an object with background and border
+            if border_color:
+                # Multi-paper mode: fill = paper color, border = level color
+                node_color = {
+                    "background": fill_color,
+                    "border": border_color
+                }
+                # Use consistent border width for multi-paper mode, or specified width for single-paper
+                actual_border_width = border_width if border_width != 2 else self.multi_paper_border_width
+            else:
+                # Single-paper mode: use fill color, default border
+                node_color = fill_color
+                actual_border_width = border_width
+            
             node_params = {
                 "label": display_label,
-                "color": attrs.get("color", "#97C2FC"),
+                "color": node_color,
                 "title": attrs.get("title", node),
                 "size": attrs.get("size", 20),
                 "x": x_pos,
                 "y": y_pos,
-                "fixed": False  # Allow free dragging in both x and y
+                "fixed": False,  # Allow free dragging in both x and y
+                "borderWidth": actual_border_width
             }
             
-            # Handle border styling
-            border_color = attrs.get("borderColor")
-            border_width = attrs.get("borderWidth", 2)
+            # Add shadow to Level 3 nodes for better separation from background
+            if attrs.get("level") == "Level3":
+                node_params["shadow"] = {
+                    "enabled": True,
+                    "color": "rgba(0,0,0,0.3)",
+                    "size": 10,
+                    "x": 3,
+                    "y": 3
+                }
             
             if is_inferred:
                 node_params["shapeProperties"] = {"borderDashes": [5, 5]}
-                node_params["borderWidth"] = 3
-            elif border_color:
-                # Warning border for nodes with evaluation issues
-                node_params["borderColor"] = border_color
-                node_params["borderWidth"] = border_width
-            else:
-                node_params["borderWidth"] = border_width
             
             net.add_node(node, **node_params)
         
