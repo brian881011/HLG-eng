@@ -753,39 +753,113 @@ class GraphBuilder:
             if level in nodes_by_level:
                 nodes_by_level[level].append((node, attrs))
         
+        # Check if this is multi-paper mode (nodes have paper_id attribute)
+        is_multi_paper = any(attrs.get("paper_id") for _, attrs in self.G.nodes(data=True))
+        
+        # Pre-calculate positions for all nodes
+        node_positions = {}
+        
+        if self.layout == "circular" and is_multi_paper:
+            # Multi-paper circular layout: group nodes by paper, then by level within each paper
+            # Group nodes by paper
+            nodes_by_paper = {}
+            for node, attrs in self.G.nodes(data=True):
+                paper_id = attrs.get("paper_id")
+                if paper_id:
+                    if paper_id not in nodes_by_paper:
+                        nodes_by_paper[paper_id] = {"Level3": [], "Level2": [], "Level1": []}
+                    level = attrs.get("level", "Level1")
+                    if level in nodes_by_paper[paper_id]:
+                        nodes_by_paper[paper_id][level].append((node, attrs))
+            
+            # Assign angle ranges to each paper
+            num_papers = len(nodes_by_paper)
+            angle_range_per_paper = 360.0 / num_papers if num_papers > 0 else 360.0
+            
+            # Calculate positions for each node
+            for node, attrs in self.G.nodes(data=True):
+                paper_id = attrs.get("paper_id")
+                level = attrs.get("level", "Level1")
+                
+                if paper_id and paper_id in nodes_by_paper:
+                    # Get paper index and its angle range
+                    paper_ids = sorted(nodes_by_paper.keys())
+                    paper_index = paper_ids.index(paper_id)
+                    paper_start_angle = paper_index * angle_range_per_paper
+                    
+                    # Get nodes in this paper and level
+                    paper_level_nodes = nodes_by_paper[paper_id][level]
+                    node_index = next(i for i, (n, _) in enumerate(paper_level_nodes) if n == node)
+                    num_nodes_in_level = len(paper_level_nodes)
+                    
+                    # Calculate angle within paper's region
+                    # Each paper occupies a distinct region, all levels share that region
+                    # Distribute nodes evenly across the entire paper's angle range
+                    if num_nodes_in_level > 1:
+                        # Multiple nodes at this level: distribute evenly across paper's region
+                        angle_step = angle_range_per_paper / num_nodes_in_level
+                        # Start from beginning of paper's region, add small offset to center nodes
+                        angle_offset = angle_range_per_paper * 0.05  # 5% offset from start
+                        angle_within_paper = node_index * angle_step + angle_offset
+                    else:
+                        # Single node: place at center of paper's region
+                        angle_within_paper = angle_range_per_paper * 0.5
+                    
+                    # Final angle: paper's start + position within paper's region
+                    angle_deg = paper_start_angle + angle_within_paper
+                    angle = angle_deg * (math.pi / 180)  # Convert to radians
+                    
+                    # Radius based on level
+                    radius_map = {
+                        "Level3": 1000,
+                        "Level2": 650,
+                        "Level1": 300
+                    }
+                    radius = radius_map.get(level, 200)
+                    
+                    # Calculate x, y position on circle
+                    node_positions[node] = {
+                        "x": radius * math.cos(angle),
+                        "y": radius * math.sin(angle)
+                    }
+                else:
+                    node_positions[node] = {"x": 0, "y": 0}
+        
         for node, attrs in self.G.nodes(data=True):
             level = attrs.get("level", "Level1")
             
             if self.layout == "circular":
-                # Circular layout: concentric circles
-                # Level 3: outer circle (radius ~1000px) - increased for more spacing
-                # Level 2: middle circle (radius ~650px) - increased for more spacing
-                # Level 1: inner circle (radius ~300px) - increased for more spacing
-                radius_map = {
-                    "Level3": 1000,
-                    "Level2": 650,
-                    "Level1": 300
-                }
-                radius = radius_map.get(level, 200)
-                
-                # Get nodes in this level for angular distribution
-                if level in nodes_by_level:
-                    level_nodes = nodes_by_level[level]
-                    node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
-                    num_nodes = len(level_nodes)
-                    
-                    # Calculate angle: evenly distribute around circle
-                    # Add offset per level to avoid alignment (Level3: 0°, Level2: 30°, Level1: 60°)
-                    level_offset = {"Level3": 0, "Level2": 30, "Level1": 60}.get(level, 0)
-                    angle_step = 360.0 / num_nodes if num_nodes > 0 else 0
-                    angle = (node_index * angle_step + level_offset) * (math.pi / 180)  # Convert to radians
-                    
-                    # Calculate x, y position on circle
-                    x_pos = radius * math.cos(angle)
-                    y_pos = radius * math.sin(angle)
+                if is_multi_paper and node in node_positions:
+                    # Use pre-calculated position from paper-based grouping
+                    x_pos = node_positions[node]["x"]
+                    y_pos = node_positions[node]["y"]
                 else:
-                    x_pos = 0
-                    y_pos = 0
+                    # Single-paper circular layout: distribute by level (original method)
+                    radius_map = {
+                        "Level3": 1000,
+                        "Level2": 650,
+                        "Level1": 300
+                    }
+                    radius = radius_map.get(level, 200)
+                    
+                    # Get nodes in this level for angular distribution
+                    if level in nodes_by_level:
+                        level_nodes = nodes_by_level[level]
+                        node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
+                        num_nodes = len(level_nodes)
+                        
+                        # Calculate angle: evenly distribute around circle
+                        # Add offset per level to avoid alignment (Level3: 0°, Level2: 30°, Level1: 60°)
+                        level_offset = {"Level3": 0, "Level2": 30, "Level1": 60}.get(level, 0)
+                        angle_step = 360.0 / num_nodes if num_nodes > 0 else 0
+                        angle = (node_index * angle_step + level_offset) * (math.pi / 180)  # Convert to radians
+                        
+                        # Calculate x, y position on circle
+                        x_pos = radius * math.cos(angle)
+                        y_pos = radius * math.sin(angle)
+                    else:
+                        x_pos = 0
+                        y_pos = 0
             else:
                 # Linear layout: horizontal lines (original)
                 level_y_map = {
