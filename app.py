@@ -326,12 +326,13 @@ def render_single_paper_mode():
                         try:
                             # Extract text with section-aware prioritization
                             pdf_bytes = uploaded_file.read()
-                            text = extract_text_from_pdf_bytes(
+                            text, full_length = extract_text_from_pdf_bytes(
                                 pdf_bytes,
                                 section_aware=True,
                                 max_chars=st.session_state.max_chars
                             )
                             st.session_state.extracted_text = text
+                            st.session_state.full_text_length = full_length
                             
                             # Reset analysis when new text is extracted
                             st.session_state.hlg_data = None
@@ -341,7 +342,13 @@ def render_single_paper_mode():
                             # Reset to beginning for metadata extraction
                             uploaded_file.seek(0)
                             
-                            st.success(f"✅ Extracted {len(text)} characters (priority sections)")
+                            # Show extraction info with full length comparison
+                            extracted_len = len(text)
+                            if full_length > extracted_len:
+                                st.success(f"✅ Extracted {extracted_len:,} characters (from {full_length:,} total)")
+                                st.info(f"ℹ️ Text truncated to priority sections (limit: {st.session_state.max_chars:,} chars). Full paper has {full_length:,} characters.")
+                            else:
+                                st.success(f"✅ Extracted {extracted_len:,} characters (full paper)")
                             st.info("ℹ️ New text extracted - please run analysis again")
                             
                             # Show preview
@@ -353,7 +360,12 @@ def render_single_paper_mode():
             
             with col2:
                 if st.session_state.extracted_text:
-                    st.info(f"📊 Text Length: {len(st.session_state.extracted_text)} characters")
+                    extracted_len = len(st.session_state.extracted_text)
+                    full_len = st.session_state.get('full_text_length', extracted_len)
+                    if full_len > extracted_len:
+                        st.info(f"📊 Extracted: {extracted_len:,} characters (from {full_len:,} total, limit: {st.session_state.max_chars:,})")
+                    else:
+                        st.info(f"📊 Text Length: {extracted_len:,} characters (full paper)")
         
         else:
             st.info("👆 Please upload a PDF file to begin")
@@ -391,6 +403,38 @@ def render_single_paper_mode():
                         st.session_state.processing_complete = True
                         
                         st.success("✅ Analysis complete!")
+                        
+                        # Automatically run deep evaluation
+                        with st.spinner("🔍 Running quality evaluation..."):
+                            try:
+                                eval_result = parser.deep_evaluate_hlg(
+                                    hlg_data,
+                                    st.session_state.extracted_text
+                                )
+                                st.session_state.eval_result = eval_result
+                                
+                                # Display evaluation summary
+                                overall_score = eval_result.get("overall_score", 0)
+                                score_color = "#50C878" if overall_score >= 8 else "#FFD700" if overall_score >= 6 else "#FFA500" if overall_score >= 4 else "#E85D75"
+                                
+                                st.markdown(f"""
+                                <div style="background: linear-gradient(135deg, {score_color}30 0%, {score_color}10 100%); 
+                                            padding: 15px; border-radius: 10px; border-left: 5px solid {score_color}; margin: 15px 0;">
+                                    <h3 style="margin: 0; color: {score_color}; font-size: 1.2em;">📊 Quality Assessment: {overall_score}/10</h3>
+                                    <p style="margin: 8px 0 0 0; font-size: 0.95em;">{eval_result.get('overall_assessment', '')}</p>
+                                    <p style="margin: 5px 0 0 0; font-size: 0.85em; opacity: 0.7;">
+                                        ✓ Correctness: {eval_result.get('correctness', {}).get('score', 0)}/10 | 
+                                        ⚡ Conciseness: {eval_result.get('conciseness', {}).get('score', 0)}/10 | 
+                                        💡 Insightfulness: {eval_result.get('insightfulness', {}).get('score', 0)}/10
+                                    </p>
+                                </div>
+                                """, unsafe_allow_html=True)
+                                
+                                st.info("💡 See the 'Self-Evaluation' tab for detailed feedback and improvement suggestions")
+                                
+                            except Exception as e:
+                                st.warning(f"⚠️ Evaluation could not be completed: {str(e)}")
+                                st.info("💡 You can run evaluation manually in the 'Self-Evaluation' tab")
                         
                         # Display token usage (with Pass 3 if enabled)
                         if "_token_usage" in hlg_data:
@@ -610,9 +654,19 @@ def render_single_paper_mode():
                 st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload PDF' tab to start a new analysis")
         else:
             try:
-                # Build graph
+                # Build graph with evaluation data if available
                 builder = GraphBuilder()
-                G = builder.build_graph(st.session_state.hlg_data)
+                eval_data = st.session_state.get('eval_result')
+                G = builder.build_graph(st.session_state.hlg_data, eval_data=eval_data)
+                
+                # Show evaluation indicators legend if evaluation data exists
+                if eval_data:
+                    st.info("""
+                    **📊 Evaluation Feedback Integrated:**
+                    - 🔴 **Red borders** on nodes indicate evaluation issues (wrong level, hallucination, redundancy)
+                    - 🔴 **Red edges** indicate problematic relations (inaccurate, hallucination)
+                    - Hover over nodes/edges to see detailed evaluation feedback in tooltips
+                    """)
                 
                 # Display statistics
                 stats = builder.get_statistics()
@@ -1087,7 +1141,7 @@ def render_multi_paper_mode():
                             
                             # Extract text
                             pdf_bytes = uploaded_file.read()
-                            text = extract_text_from_pdf_bytes(
+                            text, full_length = extract_text_from_pdf_bytes(
                                 pdf_bytes,
                                 section_aware=True,
                                 max_chars=st.session_state.max_chars
@@ -1098,6 +1152,7 @@ def render_multi_paper_mode():
                                 'id': f"paper_{idx+1}",
                                 'name': uploaded_file.name,
                                 'text': text,
+                                'full_text_length': full_length,
                                 'color': color,
                                 'hlg_data': None
                             }
@@ -1111,7 +1166,12 @@ def render_multi_paper_mode():
                         # Show preview
                         with st.expander("📖 Preview Extracted Texts"):
                             for paper in st.session_state.multi_papers:
-                                st.markdown(f"**{paper['name']}** ({len(paper['text'])} chars)")
+                                extracted_len = len(paper['text'])
+                                full_len = paper.get('full_text_length', extracted_len)
+                                if full_len > extracted_len:
+                                    st.markdown(f"**{paper['name']}** - Extracted: {extracted_len:,} chars (from {full_len:,} total)")
+                                else:
+                                    st.markdown(f"**{paper['name']}** - {extracted_len:,} chars (full paper)")
                                 st.text(paper['text'][:500] + "..." if len(paper['text']) > 500 else paper['text'])
                                 st.markdown("---")
                     

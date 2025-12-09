@@ -1,0 +1,697 @@
+{
+  "papers": [
+    {
+      "id": "paper_1",
+      "name": "mixup Beyond empirical risk minimization.pdf",
+      "text": "\n\n=== ABSTRACT ===\n\nABSTRACT\nLarge deep neural networks are powerful, but exhibit undesirable behaviors such\nas memorization and sensitivity to adversarial examples. In this work, we propose\nmixup, a simple learning principle to alleviate these issues. In essence, mixup trains\na neural network on convex combinations of pairs of examples and their labels.\nBy doing so, mixup regularizes the neural network to favor simple linear behavior\nin-between training examples. Our experiments on the ImageNet-2012, CIFAR-10,\nCIFAR-100, Google commands and UCI datasets show that mixup improves the\ngeneralization of state-of-the-art neural network architectures. We also ﬁnd that\nmixup reduces the memorization of corrupt labels, increases the robustness to\nadversarial examples, and stabilizes the training of generative adversarial networks.\n1\n\n=== Method ===\n\nMethod\n\n=== Method ===\n\nMethod\n\n=== Method ===\n\nMethod\n\n=== Method ===\n\nMethod\n\n=== Method ===\n\nMethod\n\n=== Method ===\n\nMethod\nSpeciﬁcation\nModiﬁed\n\n=== INTRODUCTION ===\n\nINTRODUCTION\nLarge deep neural networks have enabled breakthroughs in ﬁelds such as computer vision (Krizhevsky\net al., 2012), speech recognition (Hinton et al., 2012), and reinforcement learning (Silver et al., 2016).\nIn most successful applications, these neural networks share two commonalities. First, they are\ntrained as to minimize their average error over the training data, a learning rule also known as the\nEmpirical Risk Minimization (ERM) principle (Vapnik, 1998). Second, the size of these state-of-the-\nart neural networks scales linearly with the number of training examples. For instance, the network of\nSpringenberg et al. (2015) used 106 parameters to model the 5 · 104 images in the CIFAR-10 dataset,\nthe network of (Simonyan & Zisserman, 2015) used 108 parameters to model the 106 images in the\nImageNet-2012 dataset, and the network of Chelba et al. (2013) used 2 · 1010 parameters to model\nthe 109 words in the One Billion Word dataset.\nStrikingly, a classical result in learning theory (Vapnik & Chervonenkis, 1971) tells us that the\nconvergence of ERM is guaranteed as long as the size of the learning machine (e.g., the neural\nnetwork) does not increase with the number of training data. Here, the size of a learning machine is\nmeasured in terms of its number of parameters or, relatedly, its VC-complexity (Harvey et al., 2017).\nThis contradiction challenges the suitability of ERM to train our current neural network models, as\nhighlighted in recent research. On the one hand, ERM allows large neural networks to memorize\n(instead of generalize from) the training data even in the presence of strong regularization, or in\nclassiﬁcation problems where the labels are assigned at random (Zhang et al., 2017). On the other\nhand, neural networks trained with ERM change their predictions drastically when evaluated on\nexamples just outside the training distribution (Szegedy et al., 2014), also known as adversarial\nexamples. This evidence suggests that ERM is unable to explain or provide generalization on testing\ndistributions that differ only slightly from the training data. However, what is the alternative to ERM?\nThe method of choice to train on similar but different examples to the training data is known as data\naugmentation (Simard et al., 1998), formalized by the Vicinal Risk Minimization (VRM) principle\n(Chapelle et al., 2000). In VRM, human knowledge is required to describe a vicinity or neighborhood\naround each example in the training data. Then, additional virtual examples can be drawn from the\nvicinity distribution of the training examples to enlarge the support of the training distribution. For\ninstance, when performing image classiﬁcation, it is common to deﬁne the vicinity of one image\nas the set of its horizontal reﬂections, slight rotations, and mild scalings. While data augmentation\nconsistently leads to improved generalization (Simard et al., 1998), the procedure is dataset-dependent,\nand thus requires the use of expert knowledge. Furthermore, data augmentation assumes that the\n∗Alphabetical order.\n1\narXiv:1710.09412v2  [cs.LG]  27 Apr 2018\n\nPublished as a conference paper at ICLR 2018\nexamples in the vicinity share the same class, and does not model the vicinity relation across examples\nof different classes.\n\n=== EXPERIMENTS ===\n\nEXPERIMENTS\n3.1\n\n=== DISCUSSION ===\n\nDISCUSSION\nWe have proposed mixup, a data-agnostic and straightforward data augmentation principle. We\nhave shown that mixup is a form of vicinal risk minimization, which trains on virtual examples\nconstructed as the linear interpolation of two random examples from the training set and their labels.\nIncorporating mixup into existing training pipelines reduces to a few lines of code, and introduces\nlittle or no computational overhead. Throughout an extensive evaluation, we have shown that mixup\n10\n\nPublished as a conference paper at ICLR 2018\nimproves the generalization error of state-of-the-art models on ImageNet, CIFAR, speech, and\ntabular datasets. Furthermore, mixup helps to combat memorization of corrupt labels, sensitivity to\nadversarial examples, and instability in adversarial training.\nIn our experiments, the following trend is consistent: with increasingly large α, the training error on\nreal data increases, while the generalization gap decreases. This sustains our hypothesis that mixup\nimplicitly controls model complexity. However, we do not yet have a good theory for understanding\nthe ‘sweet spot’ of this bias-variance trade-off. For example, in CIFAR-10 classiﬁcation we can\nget very low training error on real data even when α →∞(i.e., training only on averages of pairs\nof real examples), whereas in ImageNet classiﬁcation, the training error on real data increases\nsigniﬁcantly with α →∞. Based on our ImageNet and Google commands experiments with different\nmodel architectures, we conjecture that increasing the model capacity would make training error less\nsensitive to large α, hence giving mixup a more signiﬁcant advantage.\nmixup also opens up several possibilities for further exploration. First, is it possible to make\nsimilar ideas work on other types of supervised learning problems, such as regression and structured\nprediction? While generalizing mixup to regression problems is straightforward, its application\nto structured prediction problems such as image segmentation remains less obvious. Second, can\nsimilar methods prove helpful beyond supervised learning? The interpolation principle seems like a\nreasonable inductive bias which might also help in unsupervised, semi-supervised, and reinforcement\nlearning. Can we extend mixup to feature-label extrapolation to guarantee a robust model behavior\nfar away from the training data? Although our discussion of these directions is still speculative, we\nare excited about the possibilities mixup opens up, and hope that our observations will prove useful\nfor future development.\n\n=== Hongyi Zhang ===\n\nHongyi Zhang\n\n=== MIT ===\n\nMIT\nMoustapha Cisse, Yann N. Dauphin, David Lopez-Paz∗\n\n=== FAIR ===\n\nFAIR\n\n=== Contribution ===\n\nContribution\nMotivated by these issues, we introduce a simple and data-agnostic data augmenta-\ntion routine, termed mixup (Section 2). In a nutshell, mixup constructs virtual training examples\n˜x = λxi + (1 −λ)xj,\nwhere xi, xj are raw input vectors\n˜y = λyi + (1 −λ)yj,\nwhere yi, yj are one-hot label encodings\n(xi, yi) and (xj, yj) are two examples drawn at random from our training data, and λ ∈[0, 1].\nTherefore, mixup extends the training distribution by incorporating the prior knowledge that linear\ninterpolations of feature vectors should lead to linear interpolations of the associated targets. mixup\ncan be implemented in a few lines of code, and introduces minimal computation overhead.\nDespite its simplicity, mixup allows a new state-of-the-art performance in the CIFAR-10, CIFAR-\n100, and ImageNet-2012 image classiﬁcation datasets (Sections 3.1 and 3.2). Furthermore, mixup\nincreases the robustness of neural networks when learning from corrupt labels (Section 3.4), or facing\nadversarial examples (Section 3.5). Finally, mixup improves generalization on speech (Sections 3.3)\nand tabular (Section 3.6) data, and can be used to stabilize the training of GANs (Section 3.7). The\nsource-code necessary to replicate our CIFAR-10 experiments is available at:\nhttps://github.com/facebookresearch/mixup-cifar10.\nTo understand the effects of various design choices in mixup, we conduct a thorough set of ablation\nstudy experiments (Section 3.8). The results suggest that mixup performs signiﬁcantly better than\nrelated methods in previous work, and each of the design choices contributes to the ﬁnal performance.\nWe conclude by exploring the connections to prior work (Section 4), as well as offering some points\nfor discussion (Section 5).\n2\nFROM EMPIRICAL RISK MINIMIZATION TO mixup\nIn supervised learning, we are interested in ﬁnding a function f ∈F that describes the relationship\nbetween a random feature vector X and a random target vector Y , which follow the joint distribution\nP(X, Y ). To this end, we ﬁrst deﬁne a loss function ℓthat penalizes the differences between\npredictions f(x) and actual targets y, for examples (x, y) ∼P. Then, we minimize the average of\nthe loss function ℓover the data distribution P, also known as the expected risk:\nR(f) =\nZ\nℓ(f(x), y)dP(x, y).\nUnfortunately, the distribution P is unknown in most practical situations. Instead, we usually have\naccess to a set of training data D = {(xi, yi)}n\ni=1, where (xi, yi) ∼P for all i = 1, . . . , n. Using\nthe training data D, we may approximate P by the empirical distribution\nPδ(x, y) = 1\nn\nn\nX\ni=1\nδ(x = xi, y = yi),\nwhere δ(x = xi, y = yi) is a Dirac mass centered at (xi, yi). Using the empirical distribution Pδ, we\ncan now approximate the expected risk by the empirical risk:\nRδ(f) =\nZ\nℓ(f(x), y)dPδ(x, y) = 1\nn\nn\nX\ni=1\nℓ(f(xi), yi).\n(1)\nLearning the function f by minimizing (1) is known as the Empirical Risk Minimization (ERM)\nprinciple (Vapnik, 1998). While efﬁcient to compute, the empirical risk (1) monitors the behaviour\nof f only at a ﬁnite set of n examples. When considering functions with a number parameters\ncomparable to n (such as large neural networks), one trivial way to minimize (1) is to memorize the\ntraining data (Zhang et al., 2017). Memorization, in turn, leads to the undesirable behaviour of f\noutside the training data (Szegedy et al., 2014).\n2\n\nPublished as a conference paper at ICLR 2018\n# y1, y2 should be one-hot vectors\nfor (x1, y1), (x2, y2) in zip(loader1, loader2):\nlam = numpy.random.beta(alpha, alpha)\nx = Variable(lam * x1 + (1. - lam) * x2)\ny = Variable(lam * y1 + (1. - lam) * y2)\noptimizer.zero_grad()\nloss(net(x), y).backward()\noptimizer.step()\n(a) One epoch of mixup training in PyTorch.\n\n=== ERM ===\n\nERM\nmixup\n(b) Effect of mixup (α = 1) on a\ntoy problem.\nGreen: Class 0.\nOr-\nange: Class 1. Blue shading indicates\np(y = 1|x).\nFigure 1: Illustration of mixup, which converges to ERM as α →0.\nHowever, the na¨ıve estimate Pδ is one out of many possible choices to approximate the true distribu-\ntion P. For instance, in the Vicinal Risk Minimization (VRM) principle (Chapelle et al., 2000), the\ndistribution P is approximated by\nPν(˜x, ˜y) = 1\nn\nn\nX\ni=1\nν(˜x, ˜y|xi, yi),\nwhere ν is a vicinity distribution that measures the probability of ﬁnding the virtual feature-target\npair (˜x, ˜y) in the vicinity of the training feature-target pair (xi, yi). In particular, Chapelle et al.\n(2000) considered Gaussian vicinities ν(˜x, ˜y|xi, yi) = N(˜x −xi, σ2)δ(˜y = yi), which is equivalent\nto augmenting the training data with additive Gaussian noise. To learn using VRM, we sample the\nvicinal distribution to construct a dataset Dν := {(˜xi, ˜yi)}m\ni=1, and minimize the empirical vicinal\nrisk:\nRν(f) = 1\nm\nm\nX\ni=1\nℓ(f(˜xi), ˜yi).\nThe contribution of this paper is to propose a generic vicinal distribution, called mixup:\nµ(˜x, ˜y|xi, yi) = 1\nn\nn\nX\nj\nE\nλ [δ(˜x = λ · xi + (1 −λ) · xj, ˜y = λ · yi + (1 −λ) · yj)] ,\nwhere λ ∼Beta(α, α), for α ∈(0, ∞). In a nutshell, sampling from the mixup vicinal distribution\nproduces virtual feature-target vectors\n˜x = λxi + (1 −λ)xj,\n˜y = λyi + (1 −λ)yj,\nwhere (xi, yi) and (xj, yj) are two feature-target vectors drawn at random from the training data, and\nλ ∈[0, 1]. The mixup hyper-parameter α controls the strength of interpolation between feature-target\npairs, recovering the ERM principle as α →0.\nThe implementation of mixup training is straightforward, and introduces a minimal computation\noverhead. Figure 1a shows the few lines of code necessary to implement mixup training in PyTorch.\nFinally, we mention alternative design choices. First, in preliminary experiments we ﬁnd that convex\ncombinations of three or more examples with weights sampled from a Dirichlet distribution does not\nprovide further gain, but increases the computation cost of mixup. Second, our current implementation\nuses a single data loader to obtain one minibatch, and then mixup is applied to the same minibatch\nafter random shufﬂing. We found this strategy works equally well, while reducing I/O requirements.\nThird, interpolating only between inputs with equal label did not lead to the performance gains of\nmixup discussed in the sequel. More empirical comparison can be found in Section 3.8.\nWhat is mixup doing?\nThe mixup vicinal distribution can be understood as a form of data aug-\nmentation that encourages the model f to behave linearly in-between training examples. We argue\nthat this linear behaviour reduces the amount of undesirable oscillations when predicting outside the\ntraining examples. Also, linearity is a good inductive bias from the perspective of Occam’s razor,\n3\n\nPublished as a conference paper at ICLR 2018\n0.00\n0.25\n0.50\n0.75\n1.00\nλ\n0\n10\n20\n30\n40\n50\n% miss\n\n=== ERM ===\n\nERM\nmixup\n(a) Prediction errors in-between training data. Evalu-\nated at x = λxi+(1−λ)xj, a prediction is counted as\na “miss” if it does not belong to {yi, yj}. The model\ntrained with mixup has fewer misses.\n0.00\n0.25\n0.50\n0.75\n1.00\nλ\n0.0\n0.1\n0.2\n0.3\n0.4\n0.5\n∥∇ℓ∥\n\n=== ERM ===\n\nERM\nmixup\n(b) Norm of the gradients of the model w.r.t. input\nin-between training data, evaluated at x = λxi +\n(1 −λ)xj. The model trained with mixup has smaller\ngradient norms.\nFigure 2: mixup leads to more robust model behaviors in-between the training data.\n\n=== Model ===\n\nModel\n\n=== Epochs ===\n\nEpochs\nTop-1 Error\nTop-5 Error\nResNet-50\nERM (Goyal et al., 2017)\n90\n23.5\n-\nmixup α = 0.2\n90\n23.3\n6.6\nResNet-101\nERM (Goyal et al., 2017)\n90\n22.1\n-\nmixup α = 0.2\n90\n21.5\n5.6\nResNeXt-101 32*4d\nERM (Xie et al., 2016)\n100\n21.2\n-\n\n=== ERM ===\n\nERM\n90\n21.2\n5.6\nmixup α = 0.4\n90\n20.7\n5.3\nResNeXt-101 64*4d\nERM (Xie et al., 2016)\n100\n20.4\n5.3\nmixup α = 0.4\n90\n19.8\n4.9\nResNet-50\n\n=== ERM ===\n\nERM\n200\n23.6\n7.0\nmixup α = 0.2\n200\n22.1\n6.1\nResNet-101\n\n=== ERM ===\n\nERM\n200\n22.0\n6.1\nmixup α = 0.2\n200\n20.8\n5.4\nResNeXt-101 32*4d\n\n=== ERM ===\n\nERM\n200\n21.3\n5.9\nmixup α = 0.4\n200\n20.1\n5.0\nTable 1: Validation errors for ERM and mixup on the development set of ImageNet-2012.\nsince it is one of the simplest possible behaviors. Figure 1b shows that mixup leads to decision\nboundaries that transition linearly from class to class, providing a smoother estimate of uncertainty.\nFigure 2 illustrate the average behaviors of two neural network models trained on the CIFAR-10\ndataset using ERM and mixup. Both models have the same architecture, are trained with the same\nprocedure, and are evaluated at the same points in-between randomly sampled training data. The\nmodel trained with mixup is more stable in terms of model predictions and gradient norms in-between\ntraining samples.\n3\n\n=== IMAGENET CLASSIFICATION ===\n\nIMAGENET CLASSIFICATION\nWe evaluate mixup on the ImageNet-2012 classiﬁcation dataset (Russakovsky et al., 2015). This\ndataset contains 1.3 million training images and 50,000 validation images, from a total of 1,000 classes.\nFor training, we follow standard data augmentation practices: scale and aspect ratio distortions,\nrandom crops, and horizontal ﬂips (Goyal et al., 2017). During evaluation, only the 224 × 224 central\ncrop of each image is tested. We use mixup and ERM to train several state-of-the-art ImageNet-2012\nclassiﬁcation models, and report both top-1 and top-5 error rates in Table 1.\n4\n\nPublished as a conference paper at ICLR 2018\n\n=== Dataset ===\n\nDataset\n\n=== Model ===\n\nModel",
+      "full_text_length": 43719,
+      "color": {
+        "name": "Blue",
+        "hex": "#4A90E2",
+        "l3": "#4A90E2",
+        "l2p": "#9B59B6",
+        "l2m": "#50C878",
+        "l1": "#9B9B9B"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Model Memorization",
+          "Adversarial Vulnerability",
+          "Poor Generalization",
+          "Training Instability"
+        ],
+        "Level2": [
+          "Vicinal Risk Minimization",
+          "Linear Interpolation Framework",
+          "Data Augmentation Principle",
+          "Empirical Risk Minimization"
+        ],
+        "Relations": [
+          {
+            "source": "Model Memorization",
+            "target": "Poor Generalization",
+            "relation": "causes",
+            "confidence": 9,
+            "explanation": "Paper explicitly states that memorization 'leads to undesirable behavior outside the training data' and discusses how memorization instead of generalization occurs with ERM"
+          },
+          {
+            "source": "Model Memorization",
+            "target": "Empirical Risk Minimization",
+            "relation": "caused-by",
+            "confidence": 9,
+            "explanation": "Paper directly states that ERM allows networks to memorize training data instead of generalizing, especially with large networks"
+          },
+          {
+            "source": "Adversarial Vulnerability",
+            "target": "Poor Generalization",
+            "relation": "related-to",
+            "confidence": 8,
+            "explanation": "Paper groups these together as undesirable behaviors that result from ERM, showing networks change predictions drastically on examples slightly outside training distribution"
+          },
+          {
+            "source": "Training Instability",
+            "target": "Mixup Training Algorithm",
+            "relation": "solved-by",
+            "confidence": 8,
+            "explanation": "Paper states that mixup helps stabilize the training of GANs"
+          },
+          {
+            "source": "Poor Generalization",
+            "target": "Vicinal Risk Minimization",
+            "relation": "formulated-as",
+            "confidence": 9,
+            "explanation": "Paper presents VRM as the formal framework to address generalization issues by training on similar but different examples"
+          },
+          {
+            "source": "Vicinal Risk Minimization",
+            "target": "Data Augmentation Principle",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper explicitly describes data augmentation as the method of choice to implement VRM by training on similar but different examples"
+          },
+          {
+            "source": "Vicinal Risk Minimization",
+            "target": "Linear Interpolation Framework",
+            "relation": "implemented-via",
+            "confidence": 8,
+            "explanation": "Paper presents mixup's linear interpolation as a way to implement VRM through virtual training examples"
+          },
+          {
+            "source": "Linear Interpolation Framework",
+            "target": "Feature-Label Interpolation",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper describes how mixup performs linear interpolation between feature vectors and their labels"
+          },
+          {
+            "source": "Feature-Label Interpolation",
+            "target": "Beta Distribution Sampling",
+            "relation": "requires",
+            "confidence": 9,
+            "explanation": "Paper specifies that interpolation weights are sampled from Beta distribution with parameter α"
+          },
+          {
+            "source": "Mixup Training Algorithm",
+            "target": "Linear Interpolation Framework",
+            "relation": "implements",
+            "confidence": 10,
+            "explanation": "Paper directly describes mixup as implementing linear interpolation between training examples and their labels"
+          }
+        ],
+        "Level1": [
+          "Mixup Training Algorithm",
+          "Beta Distribution Sampling",
+          "Feature-Label Interpolation",
+          "Gradient-Based Optimization"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements in the paper, particularly around how ERM's problems led to VRM and mixup as solutions. The connections between levels are clear, showing how high-level problems are formulated mathematically and implemented through specific techniques. The paper is especially clear about the relationships between memorization, generalization, and adversarial vulnerability as problems, and how VRM and mixup address these through interpolation-based training. Some concepts like Training Instability have fewer connections as they receive less focus in the paper.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 5439,
+          "pass1_completion_tokens": 324,
+          "pass2_prompt_tokens": 6060,
+          "pass2_completion_tokens": 898,
+          "prompt_tokens": 11499,
+          "completion_tokens": 1222,
+          "total_tokens": 12721
+        }
+      }
+    },
+    {
+      "id": "paper_2",
+      "name": "Quantifying the impacts of climate change and extreme climate events on energy systems.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract \nClimate induced extreme weather events and weather variations will affect both energy demand and energy supply \nsystem resilience. The specific potential impact of extreme events on energy systems has been difficult to quantify \ndue to the unpredictability of future weather events. Here we develop a stochastic-robust optimization method to \nconsider both low impact variations and extreme events. Applications of the method to 30 cities in Sweden, by \nconsidering 13 climate change scenarios, reveal that uncertainties in renewable energy potential and demand can \nlead to a significant performance gap (up to 34% for grid integration) brought by future climate variations and a drop \nin power supply reliability (up to 16%) due to extreme weather events. Appropriate quantification of the climate \nchange impacts will ensure robust operation of the energy systems and enable renewable energy penetration above \n30% for a majority of the cities.  \n \n \n\n2 \n \nAccording to the Fifth Intergovernmental Panel on Climate Change (IPCC) report,1 climate change will most likely \naccelerate, causing increasingly frequent and strong extreme climate events that make humans, as well as built and \nnatural systems, more vulnerable to those events. Failure to address climate change mitigation and adaptation could \nlead to disaster and serious short- and long-term issues,2 including partial or total blackouts due to energy supply \ndisruptions.3 These consequences could be very costly to cities and urban areas. Currently, 3.5 billion people live in \nthese areas, consuming two-thirds of global primary energy and producing 71% of the directly energy-related global \ngreenhouse gas (GHG) emissions. By 2050, urban areas are expected to hold more than half of the world’s \npopulation, which will multiply the costs and impacts.4 Therefore, the urban sector plays an important role in both \nclimate change adaptation and mitigation. Conserving energy and using renewable energy technologies in these \nareas will be essential to minimize the carbon footprint of the energy infrastructure. Distributed energy systems that \nsupport the integration of renewable energy technologies will support the energy transition in the urban context5 \nand play a vital role in climate change mitigation and adaptation. \nClimate change affects the energy use of urban areas extensively, by influencing energy demand, generation, \nsystems and infrastructure.6,7 Renewable energy generation can be affected in various ways, too, depending on the \nrenewable source (e.g., wind, hydropower or solar)8,9 and geographical location.10 Due to extreme weather events, \nimpacts of climate change on peak electricity demand will reach well beyond simple changes in net annual demand \nand become more critical due to their influence on system design and power supply.11,12 For example, Sweden’s \nexisting residential building stock may experience an approximate 30% decrease in 20-year average heating demand \nduring 2081–2100 compared to 1991–2010, while during extreme conditions the hourly heating and cooling demand \nmay reach between 50% and 400% above the 20-year average values.13 Such extreme conditions make climate \nchange adaptation difficult.6  \nUncertainty in energy demand, renewable energy potential, and grid conditions associated with climate change is \ndefined in this study as the Climate Induced Energy Uncertainty (Climate Induced Energy Uncertainty: CInU). CInU \ncan lead to low probability, high impact (LPHI) events, usually induced by extreme weather events, and/or high \nprobability, low impact (HPLI) conditions, such as variations in the average energy demand and generation. LPHI \nevents may lead to blackouts, while HPLI conditions will lead to significant degradation of energy system \nperformance (such as an increase in operation costs), which will notably retard the integration of renewable energy \ntechnologies. Understanding the effect of CInU on energy systems is challenging due to the complexity of the climate \nand energy systems, high stochasticity and multidimensional impacts.14 To break the vicious cycle and to support \nrenewable energy integration, it is vital to quantify the impacts of climate change by translating future climate data \ninto energy system relevant data15 and using them to design climate resilient energy systems.  \n \n\n3 \n \nHere we develop a methodology to investigate impacts of climate change on urban energy systems, taking into \nconsideration future variations in climate conditions, including the increasingly frequent duration and intensity of \nextreme weather events. We then investigate the impacts of CInU on the performance of urban energy systems and \nattempt to understand the limitations in integrating renewable energy technologies due to CInU by investigating a \nwide range of scenarios for 30 Swedish cities. \nModeling future climate variations and extreme weather \nOperational strategies of an energy system are determined by hourly changes in demand, renewable energy \ngeneration, grid conditions and other factors. Therefore, time-series data over a one-year period is usually used \nwhen designing urban energy systems. This means that although HPLI and LPHI affect both hourly operation \nstrategies and design of the energy system, those are not being considered in the present state of the art based on \ndeterministic models. Deterministic models use a single time series to represent demand, renewable energy \npotential and grid conditions. Therefore, deterministic models fail to represent CInU. Even with this limitation, it \nmay take several days to design energy systems considering its hourly operation strategy while using deterministic \nmodels.16 \nA pool of scenarios is required to consider LPHI and HPLI conditions, and such an evaluation requires a set of time \nseries of energy demand, renewable energy potential and grid conditions. However, the number of scenarios \nconsidered needs to be limited, to make the energy system design evaluation process computationally feasible (i.e., \nto avoid the curse of dimensionality issue). Therefore, a set of time series are synthesized (as explained in the \nMethodology) considering several future climate scenarios as outputs of a regional climate model (RCM) to achieve \na better representation of the possible future conditions that the energy system would encounter due to HPLI \nscenarios (Figure 1). Each time series within a set is introduced as an “expected scenario,” while the set is defined \nas “set of expected scenarios.” This set of expected scenarios enables users to obtain a qualitative and quantitative \nunderstanding of the changes in weather patterns, and consequently, the expected future conditions (more details \ncan be found in the Methodology section).  \n<Insert Figure 1 here: Figure 1: Understanding the influences of future climate changes during the energy system \ndesign. The interlinks between the climate model and the energy system model are not straightforward, which \nmakes it difficult to interlink climate models directly with the energy system models. We synthesize a pool of \nscenarios with the support of an urban simulation model to link the climate model with the energy system \nmodel.> \nSimilarly, a set of scenarios are introduced to present the uncertainties in the grid. The set of scenarios obtained to \nrepresent HPLI conditions can be used to formulate the stochastic part of the optimization problem (as explained in \nthe Methodology). Subsequently, a robust optimization technique is introduced to guarantee the robust operation \nof the energy system during extreme weather conditions. Multiple single time series are synthesized to present \n\n4 \n \nextreme conditions (LPHI) for demand, renewable energy potential and grid conditions, which constitutes the robust \npart of the optimization problem. Finally, a hybrid stochastic-robust optimization algorithm is developed (Figure 2) \nto consider both HPLI and extreme conditions during the energy system optimization, as detailed in the Methodology \nsection. \n<Insert Figure 2 here: Figure 2: Considering the climate induced uncertainties in the design phase. Performance of \nthe energy system is evaluated under High Probable Low Impact (HPLI) and Low Probable High Impact (LPHI) \nscenarios as explained in the block diagram. The techno-economic and weather data are provided as the input \ndata to the computational algorithm. A common model (Simulation block) is used to present the energy flow for \nboth HPLI and LPHI scenarios. Stochastic and Robust blocks, respectively, are used to consider the influences of \nHPLI and LPHI scenarios during the design phase. A comprehensive description about the model is presented \nunder the Methodology Section.> \n \nRepresentative energy demand for future climate conditions \nThe common approach in building and urban energy studies is to use typical weather conditions for simulation \npurposes.17 Several types of typical weather data sets, such as typical meteorological year (TMY), are available.18 \nIn this study we applied typical downscaled year (TDY)19 for benchmarking. However, climate change may induce \nmore frequent and stronger extreme events, and these can be the events that present the biggest challenge to \nmaintaining an energy system’s healthy operation. Extreme cold year (ECY) and extreme warm year (EWY) were \ndefined as the extreme conditions in this study, distinguishing the boundaries at which the system should be capable \nof operating. Figure 3 illustrates a significant shift in outdoor temperature, energy demand and renewable energy \npotential when moving from typical to extreme conditions. Seasonal variations are also visible for extreme \nconditions, though their patterns can be different from those of typical weather. For example, in Figure 3 energy \ndemand increases due to extreme heating (extreme cold year) and cooling (extreme warm year) demand \nrespectively during cold (Jan–Feb and Oct–Dec) and warm (May–Sep) seasons (a detailed description about the \nmethodology to derive time series for extreme cold year and extreme warm year using RCM weather data is \nexplained in the Methodology section). As a result, an energy system designed only for typical conditions may fail to \nmeet the demand during extreme climate conditions, leading to a number of adverse consequences.  \n<Insert Figure 3 here: Figure 3: Wind, temperature and energy demand variation under 13 climate scenarios. \nHourly distributions of the (a) outdoor temperature; (b) total energy demand; and (c) wind speed at the wind \nturbine level (60 m); in Malmö for 13 climate scenarios during 2070–2099 (390 profiles – light grey lines) and the \ntypical (typical downscaled year) and extreme scenarios (extreme cold year (ECY) and extreme warm year (EWY)) \npicked based on hourly distributions. A significant difference in temperature, energy demand and wind speed can \nbe observed when moving from typical conditions to extremes.> \n\n5 \n \nBesides extreme conditions, HPLI scenarios (or non-extreme conditions) strongly affect the energy system \nperformance in the long run due to their higher probability of occurrence compared to extreme conditions. It is \ndifficult to come up with a single time series to present HPLI scenarios for future climate. We developed four sets of \nfuture expected scenarios to present HPLI conditions for the stochastic optimization of the energy system for \n(1) energy demand, (2) wind energy potential, (3) solar energy potential, and (4) grid conditions (more details are \npresented in the Methodology section). Each set of future expected scenarios consist of three, five, seven and nine \nscenarios (namely P3, P5, P7 and P9 in Figure 4(a–d)) to show the impact that the number of synthesized time series \nhas on representing CInU.  \nWhen we analyzed the four different sets obtained for energy demand, the expected scenarios having the highest \nprobability of occurrence followed the pattern of the typical year (typical downscaled year) with moderate energy \ndemand. As a result, seasonal variations such as higher demand in winter and lower demand in summer can be \nobserved. By moving towards the expected scenarios with lower probabilities (moving from the center to the \nperiphery in Figure 4) seasonal variations diverge from the typical pattern, and converge to patterns more closely \naligned with extreme conditions. This is obvious for the sets with a higher number of expected scenarios (e.g., in \nFigure 4, compare P7-7 with P7-4 and P9-9 with P9-5). Apparently, by increasing the number of synthesized time \nseries, the chances to represent extreme conditions increase. This is elaborated further in Figure 4(e) by comparing \ndistributions of the expected scenarios with extreme scenarios; extreme cold year and extreme warm year cover a \nlarger span of extreme conditions. The sets with a higher number of expected scenarios, such as P9, can be useful in \nestimating extremes; however, they do not cover the whole range of variations.  \nTherefore, to accurately estimate extreme conditions when using the expected scenarios, the number of scenarios \nshould increase. Such an extension is computationally expensive since it will exponentially increase the size of the \nscenario tree (when extending the number of scenarios for renewable energy potentials and grid conditions) during \nthe energy system optimization. For example, considering nine climate scenarios can lead to a total of 531,441 \nscenarios when considering grid restrictions to a similar level. By considering both the expected and extreme \nscenarios and using two different optimization techniques, it is possible to handle the problem in a reasonable way \nwhile considering the influences of both the extreme (LPHI) and non-extreme (HPLI) conditions. \n<Insert Figure 4 here: Figure 4: Hourly distribution of the total energy demand in Malmö during 2070–2099 for \n13 climate scenarios (390 profiles – light grey lines) and expected scenarios considering (a) three, (b) five, (c) seven \nand (d) nine sets of scenarios. Figure 4(e) compares the distribution of hourly total energy demand of the \nrepresentative urban area in Malmö during cold and warm seasons, considering typical (typical downscaled year), \nextreme cold (ECY) and extreme warm (EWY) years, as well as extreme high demand values of the expected \nscenarios with nine (P9-9), seven (P7-7), five (P5-5) and three (P3-3) sets. The 95th and 99th percentiles of each \ncase are written above the corresponding boxplot. > \n\n6 \n \n \nClimate induced energy uncertainty and renewable integration  \nThe approach introduced in this study (Hybrid Stochastic-Robust optimization algorithm [SRO]) considers both HPLI \nand LPHI conditions. Stochastic formulation considers the HPLI conditions, while the robust component guarantees \nsmooth operation during extreme events (more details are presented in the M\n\n[...section truncated...]",
+      "full_text_length": 65172,
+      "color": {
+        "name": "Red",
+        "hex": "#E74C3C",
+        "l3": "#E74C3C",
+        "l2p": "#E67E22",
+        "l2m": "#F39C12",
+        "l1": "#BDC3C7"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Climate Impact Uncertainty",
+          "Energy System Resilience",
+          "Renewable Integration Challenges",
+          "Extreme Weather Events",
+          "Urban Energy Planning"
+        ],
+        "Level2": [
+          "Stochastic-Robust Optimization",
+          "Climate Scenario Modeling",
+          "Energy Demand Forecasting",
+          "System Performance Assessment",
+          "Multi-scenario Analysis Framework"
+        ],
+        "Relations": [
+          {
+            "source": "Climate Impact Uncertainty",
+            "target": "Energy System Resilience",
+            "relation": "causes",
+            "confidence": 9,
+            "explanation": "Paper explicitly states that climate induced uncertainty (CInU) leads to impacts on energy system resilience through LPHI and HPLI events"
+          },
+          {
+            "source": "Extreme Weather Events",
+            "target": "Climate Impact Uncertainty",
+            "relation": "contributes-to",
+            "confidence": 9,
+            "explanation": "Paper directly states extreme weather events are a key component of Climate Induced Energy Uncertainty (CInU)"
+          },
+          {
+            "source": "Climate Impact Uncertainty",
+            "target": "Stochastic-Robust Optimization",
+            "relation": "formulated-as",
+            "confidence": 10,
+            "explanation": "Paper explicitly develops 'stochastic-robust optimization method to consider both low impact variations and extreme events'"
+          },
+          {
+            "source": "Climate Scenario Modeling",
+            "target": "Time Series Synthesis",
+            "relation": "implemented-via",
+            "confidence": 8,
+            "explanation": "Paper describes synthesizing time series from climate scenarios to represent future conditions"
+          },
+          {
+            "source": "Energy Demand Forecasting",
+            "target": "Climate Scenario Modeling",
+            "relation": "requires",
+            "confidence": 8,
+            "explanation": "Paper shows demand forecasting relies on climate scenario modeling to generate future conditions"
+          },
+          {
+            "source": "Extreme Weather Events",
+            "target": "Extreme Condition Modeling",
+            "relation": "modeled-as",
+            "confidence": 9,
+            "explanation": "Paper describes modeling extreme weather conditions through ECY and EWY scenarios"
+          },
+          {
+            "source": "Stochastic-Robust Optimization",
+            "target": "Hybrid Optimization Algorithm",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "Paper explicitly describes developing a hybrid stochastic-robust optimization algorithm to implement the approach"
+          },
+          {
+            "source": "Multi-scenario Analysis Framework",
+            "target": "Scenario Tree Generation",
+            "relation": "solved-by",
+            "confidence": 8,
+            "explanation": "Paper describes using scenario tree generation to handle multiple scenarios in the analysis framework"
+          },
+          {
+            "source": "Climate Data Translation",
+            "target": "Energy Demand Forecasting",
+            "relation": "enables",
+            "confidence": 9,
+            "explanation": "Paper states translating climate data into energy system relevant data is vital for understanding impacts"
+          },
+          {
+            "source": "System Performance Assessment",
+            "target": "Performance Gap Analysis",
+            "relation": "implemented-via",
+            "confidence": 8,
+            "explanation": "Paper discusses analyzing performance gaps to assess system performance under different scenarios"
+          },
+          {
+            "source": "Renewable Integration Challenges",
+            "target": "Multi-scenario Analysis Framework",
+            "relation": "formulated-as",
+            "confidence": 7,
+            "explanation": "Paper shows renewable integration challenges are analyzed through multi-scenario framework considering various conditions"
+          },
+          {
+            "source": "Urban Energy Planning",
+            "target": "Energy System Resilience",
+            "relation": "related-to",
+            "confidence": 8,
+            "explanation": "Paper discusses how urban energy planning must consider system resilience under climate change"
+          }
+        ],
+        "Level1": [
+          "Hybrid Optimization Algorithm",
+          "Scenario Tree Generation",
+          "Time Series Synthesis",
+          "Extreme Condition Modeling",
+          "Performance Gap Analysis",
+          "Climate Data Translation"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-grounded in explicit paper statements, especially regarding the core methodology of handling climate uncertainty through stochastic-robust optimization. The connections between levels (3→2→1) are clear in the paper's methodology. Some concepts like Urban Energy Planning have fewer direct connections in the paper text but are contextually integrated. The paper provides strong evidence for most relationships, particularly in the methodology sections.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4180,
+          "pass1_completion_tokens": 299,
+          "pass2_prompt_tokens": 4823,
+          "pass2_completion_tokens": 971,
+          "prompt_tokens": 9003,
+          "completion_tokens": 1270,
+          "total_tokens": 10273
+        }
+      }
+    },
+    {
+      "id": "paper_3",
+      "name": "Representative_period_selection_for_power_system_p.pdf",
+      "text": "\n\n=== Multivariate ===\n\nMultivariate \ntime series \ndata of full-\nspace CEM\n\n=== Convolution ===\n\nConvolution\n\n=== Max Pool ===\n\nMax Pool\n\n=== LSTM ===\n\nLSTM\n\n=== Latent ===\n\nLatent \nrepresentation\n\n=== Up sample ===\n\nUp sample\n\n=== Deconvolution ===\n\nDeconvolution\n\n=== Reconstructed ===\n\nReconstructed \nmultivariate \ntimeseries\n\n=== Encoder ===\n\nEncoder\n\n=== Decoder ===\n\nDecoder\n\n=== Clustering ===\n\nClustering\n\n=== Algorithm ===\n\nAlgorithm\nFig. 1.\nAutoencoder architecture used in the RPS method. Encoder is\nconstructed using three main layers: Convolution, Maximum Pooling and,\nLong short term memory (LSTM) [57]. Decoder is constructed using two main\nlayers: Up sampling and deconvolution [57]. Clustering is performed in the\nlatent with the representative periods identiﬁed from clustering subsequently\ndecoded to produce input time series for the RCEM.\nensure that a global solution can be found [21]. The clustering\nalgorithm produces period-indexed (52 in case of clustering of\nweeks) labels of the annual time series data. This labeling is\nused to generate the reduced time series data after the latent\nrepresentation is reconstructed through the decoder.\nLc =\nk\nX\nj=1\nX\nxi∈Sj\n||xi −¯xj||2\n2\n(4)\nD. Overall loss function deﬁnition\nTo guide the autoencoder to represent features that are\nimportant to forming clusters, the overall loss function for\nthe RPS is deﬁned by Eq. 5. Here, γ is a tunable parameter\nbetween 0 and 1 that adjusts the relative importance of\nthe error induced in the latent representation and the error\nintroduced via the clustering process.\nL = Lr + γLc\n(5)\nWe examine three alternative conﬁgurations for coupling\nautoencoders and the clustering process as illustrated in Fig. 2.\nType 1 only uses input data, Type 2 uses both input and output\ndata in one autoencoder and, Type 3 splits the autoencoding of\nthe input and the output data into two separate autoencoders.\nSpeciﬁcally, the outputs of both encoders in Type 3 are\nintermediate latent representations which are fed into a second-\nlevel autoencoder that produces the latent representation on\nwhich clustering is performed. The decoding side of the Type\n3 method mirrors the encoding side. Both Type 1 and 2\nautoencoders use the loss function deﬁned by Eq. 1. Type 3\nhas an expanded autoencoder loss function as detailed in Eq. 6,\nwhere Lint is the intermediate autoencoder loss function, LI\nis the input data autoencoder loss function, LO is the output\ndata autoencoder loss function and, α and β are parameters\nthat balance the feature importance of input relative to output\ndata, while satisfying the condition: α+β = 1. We identify the\nvalues of α and β that minimize the overall loss function by\nscanning through 100 combinations of values that satisfy the\nabove-mentioned condition. Note that Lri,LI,LO are deﬁned\nbased on their respective input and output data using Eq. 1.\nLr = Lint × (αLI + βLO)\n(6)\nBy jointly reducing input and output, the Type 2 autoen-\ncoder could in principle, identify input features that have a\ngreater impacts on CEM outputs. However, even a dimen-\nsionality reduction technique will have diminishing returns\nwith increasing number of features i.e. the dimension of data\ninput to the encoder. This motivated us to consider the Type\n3 encoder, where we use a separate autoencoder for input and\noutput and then combine them in a third autoencoder (Eq. 6).\n\n=== Input ===\n\nInput\n\n=== Reconstructed ===\n\nReconstructed\n\n=== Input ===\n\nInput\nInput +Output\n\n=== Reconstructed ===\n\nReconstructed\nInput + Output\n\n=== Input Output ===\n\nInput Output\n\n=== Reconstructed ===\n\nReconstructed\n\n=== Input ===\n\nInput\n\n=== Reconstructed ===\n\nReconstructed\n\n=== Output ===\n\nOutput\n\n=== Encoder ===\n\nEncoder\n\n=== Decoder ===\n\nDecoder\n\n=== Latent representation ===\n\nLatent representation\nT\nype \n1\nT\n\u0000pe \n2\n\u0001\n\u0002pe \n3\n\n=== Clustering ===\n\nClustering\n\n=== Algorithm ===\n\nAlgorithm\nFig. 2. Three types autoencoder structures proposed. Type 1: input autoen-\ncoding only, Type 2: joint input and output autoencoding, Type 3: separate\ninput and output autoencoding.\nType 1 autoencoder only uses input data therefore it is\ncomparable to k-means on input data only (I k-means). On the\nother hand, Type 2 and Type 3 autoencoders use both input\nand output data and therefore are comparable to k-means on\ninput and output data (I/O k-means).\nE. Error metrics\nWe focus on error metrics that quantify the difference\nbetween the results of the FCEM and the RCEM across multi-\nple dimensions of installed capacity (Ωsize\na,z ,Ωenergy\na,z\n,Ωcharge\na,z\n),\nsystem cost (Eq. 14), annual non-served energy (NSE, χt,z\nin Eqn. 15, summed over the entire year), generation (πt,z\nin Eqn. 15, summed over the entire year), while using the\nsame time-independent parameters inputs. For capacity, we\ncompare capacity results retrieved directly from the outputs\nof RCEM and FCEM. In RCEM, each resource a in the\nset of resource A and each zone z in the set of zones\nZ of a case m (xz,a,m) has a relative absolute error to\ncorresponding FCEM (yz,a,m) deﬁned by the generalized Eq.\n7. Where m ∈M corresponds to the set of cases deﬁned\nby alternative technology assumptions, demand proﬁles, and\nrepresentative periods (Appendix A Table III). We use absolute\nvalue based error metrics to account for both positive and\nnegative deviations between the RCEM outputs and FCEM\noutputs.\nAEa,z,m = |xa,z,m −ya,z,m|\nya,z,m\n(7)\nAdditionally, each case m in M has multiple generation\nsources a ∈A in zones z ∈Z. We report the weighted average\nabsolute error per case m by the generalized equation Eq. 8.\n\n5\nThe weight ya,z,m is the result of FCEM of the corresponding\nresource a of zone z in case m.\nWAEa,z,m =\nP\na∈A,z∈Z AEa,zmya,z,m\nP\na∈A,z∈Z ya,z,m\n(8)\nIn the results, we report the mean and distribution of the\nweighted average absolute error of all the cases m ∈M.\nThe weighted average absolute capacity error is deﬁned as\nthe weighted average installed capacity error relative to the\nfull-space results for each considered generator type (i.e.,\nboth energy generating and dependent resources). The mean\ncapacity error metric is therefore deﬁned by Eq. 9, AEΩsize\na,z,m,\nAEΩenergy\na,z,m\nand, AEΩcharge\na,z,m\nare the installed size, energy\nand charge capacity errors (individually deﬁned by Eq. 7)\nof generator a in zone z from case m and Ωsize,F CEM\na,z,m\n,\nΩenergy,F CEM\na,m\nand, Ωcharge,F CEM\na,z,m\nare the FCEM outcomes\ncorresponding to installed size, energy and charge capacities\nfor the same case m.\nWAECap =\n1\n|M|\nX\nm∈M\n\n\nP\na\nP\nz AEΩsize\na,z,m·Ωsize,F CEM\na,z,m\nP\na\nP\nz Ωsize,F CEM\na,z,m\n+\nP\na\nP\nz AEΩenergy\na,z,m\n·Ωenergy,F CEM\na,z,m\nP\na\nP\nz Ωenergy,F CEM\na,z,m\n+\nP\na AEΩcharge\na,z,i\n·Ωcharge,F CEM\na,z,m\nP\na\nP\nz Ωcharge,F CEM\na,z,m\n\n\n(9)\nFor operational cost, generation and NSE results, direct\ncomparison between the RCEM results and FCEM results is\nnot plausible due to the different temporal resolutions used.\nInstead, we ﬁx the capacity variable of the RCEM solution\nand evaluate the optimal dispatch for the ﬁxed capacity over\nthe entire year at an hourly resolution that can be compared\nagainst the dispatch results and cost of the FCEM. The mean\nsystem cost of electricity (SCOE) error is deﬁned by Eq. 11\nwhich resembles the optimization model’s objective function\nEq. 14 without considering NSE (χ) - error in the NSE is\nconsidered separately. Eq. 10 is the objective function of the\nCEM deﬁned in Eq. 14 (noted as Obj) without the NSE.\nSCOEa,z,m = Obja,z,m −\nX\nz\nX\nt\nwt · χt,z · Cχ\nz\n(10)\nWe normalize SCOE by the total demand to produce the\nerror across all the cases m with differing demand proﬁles as\nin Eq. 11, where SCOEF CEM\na,z,m\nis the full-space SCOE (as\ndeﬁned in Eq. 10) of generator a in zone z.\nWAESCOE =\n1\n|M|\nX\nm∈M\n1\nP\nt\nP\nz Lt,z,m\n×\nP\na\nP\nz AESCOE\na,z,m · SCOEF CEM\na,z,m\nP\na\nP\nz SCOEF CEM\na,z,m\n(11)\nNSE is reported as a percentage of the annual demand of\nthe corresponding load year as described in Eq. 12:\nWAENSE =\n1\n|M|\nX\nm∈M\n\u0012P\nz\nP\nt χt,z,m\nP\nt\nP\nz Lt,z,m\n\u0013\n(12)\nThe generation error is the generation weighted average\nerror relative to the full-space for each considered generator\ntype (i.e., energy generating resources only) as described in\nEq. 13 where AEπ\na,m an individual case’s generation error\n(deﬁned by Eq. 7 of generator a from case m and πF CEM\na,t,z,m\nis the full-space generation output corresponding to the same\ncase m. Note that all the error metrics used to evvaluate the\nperformance of the various RPS methods are dimensionless\nby the deﬁnitions provided above.\nWAEGen =\n1\n|M|\nX\nm∈M\nP\na AEπ\na,m · P\nt πF CEM\na,t,z,m\nP\na\nP\nt πF CEM\na,t,z,m\n(13)\nIII. CASE STUDY DESCRIPTION\nTo assess the performance of the autoencoder-based RPS\nmethod, we evaluate CEM results on three different case\nstudies, all of which are based on the data and topology of the\nElectric Reliability Council of Texas (ERCOT). We consider\nrepresentative period of length 168 hours with k = 4, 8 and,\n20 . Our experiments span three networks: single bus, three\nbus and eight bus systems as highlighted in Fig. 3 and 90\nscenario evaluations per representative period and network\nsize pairing, where each scenario considers an alternative\nassumptions regarding time-independent parameters (e.g. VRE\ncapital cost, see Appendix A Table III). The single bus system\nonly considers the North Central region of Texas without\nnetwork data. The three bus system consists of a complete\nlinkage network of the North Central, South Central and\nCoastal regions of Texas. The eight bus systems considers\nall eight regions of Texas. Load data at the zonal level is\nprovided by the ERCOT [63]. We aggregate historical hourly\nsolar and wind capacity factor data at the county level [64]\nto the zonal level according the ERCOT load zone map [63].\nFinally, we use a publicly available eight bus system [65] to\nmodel the power ﬂow and nodal connections of the ERCOT\nload zones as displayed in Fig. 3. Each load zone has four\ntypes of generation units: combined cycle gas turbine, solar,\nwind and short-duration battery storage. We use the National\nRenewable Energy Laboratory’s Annual Technology Baseline\n[66] for the relevant technical and cost parameters.\nAt each load zone, the input time series data that must be\nclustered are: load, solar and wind proﬁles. Therefore, for the\neight bus system 168 × 3 × 8 columns of length 52 must\nbe clustered into the desired number of representative weeks.\nThe input time series has a shape of 52 × 4, 032 with a latent\nrepresentation of 52 × 504 given the autoencoder parameters\n(see Appendix A Table IV) for the desired cluster size of\nk = 8. Since the pooling layer is set to the cluster size k,\n504 = 4, 032 ÷ 8 is the latent representation size. While both\nlearning and clustering performance can be tuned for better\nresults on a case by case basis, we ﬁx the hyperparameter\nvalues (see Appendix A Table IV) of the autoencoders for\nall number of clusters and all cases so as to facilitate a\nconsistent analysis. All autoencoders, clustering algorithms\nand optimization models were coded in the Python language\nand run on MIT Supercloud High Performance Computer\n\n6\nFig. 3.\nERCOT electricity system. Single bus system (square green node);\nthree bus network (square green node and blue triangle nodes); eight bus\nnetwork is all inclusive. Line thickness highlights the average power transfer\nin 2018 between zones on a relative basis.\nusing Intel Xeon Platinum 8260 processor with up to 48 cores\nand 192 GB of RAM [67].\nIV. RESULTS\nA. CEM results comparison - single case\nFig. 4 highlights the impact of different RPS methods on\ninstalled capacities and annual generation outputs for the 3-\nbus case study and 8 representative weeks (results can be seen\nas a difference plot in Appendix A Fig. 8). The mean NSE of\nthe three autoencoder-based RPS methods is 0.25 % and the\nmean NSE for the I and I/O k-means is 0.61%. As compared\nto k-means only based approaches, Type 1-3 methods also\nresult in smaller deviations in annual generation results and\ncapacity results as compared to the FCEM results (Fig. 4).\nBattery storage energy and charge capacities are relatively\nstable across all methods as seen in Fig. 4 and Appendix A\nFig. 8, with capacity errors below 3% relative to the full-space\nresults. The low battery storage capacity error can be attributed\nto the presence of two VRE sources (solar PV and wind) which\ndiversify the dependency of charging and discharging on the\navailability of VRE generation. We note that both conventional\nRPS methods result in lesser wind resources and more solar\nrelative to both the FCEM results and the RCEM outcomes\nusing autoencoder based RPS. Wind availability proﬁles are\nmore variable than solar, which is not adequately captured in\nthe conventional RPS methods and leads to over investment\nin natural gas which is a dispatchable resource.\nB. CEM results comparison- multiple case\nThe general nature of the results shown in Fig. 4 for a single\ncase are assessed by a broad set of numerical experiments over\nthe three networks and four different values of representative\nperiods. Table I summarizes the average value of different\nerror metrics (over 90 parameter scenarios) related to system\ncost, NSE, annual generation and capacity (as per the deﬁni-\ntions provided earlier see Eq. 9 - 13) across the RPS methods\nand network case studies. We note that Type 2 and Type 3\nautoencoders, which use estimated output data, noticeably im-\nprove all four error metrics relative to both k-means and Type\n−5\n0\n5\n10\n15\n20\nCapacity (GW)\nI k-means\nI/O k-means\nT\nype 1\nT\nype 2\nT\nype 3\n−40\n−30\n−20\n−10\n0\n10\n20\n30\n40\n\n=== Annual energy ===\n\nAnnual energy\ngeneration (TWh)\nPV\n\n=== Wind ===\n\nWind\n\n=== Storage ===\n\nStorage\nNG\n\n=== NSE ===\n\nNSE\nFig. 4.\nDifference in installed capacity and annual generation between\nreduced-space CEM (RCEM) results and full-space CEM results for three\nbus network. Results based on RCEM using k = 8 for ERCOT load year\n2020, mid-range VRE technology cost, 1,000 $/tonne CO2 price.\n1 autoencoder. In contrast, incorporating output data directly\nin the clustering process without dimensionality reduction, as\nin the I/O k-means method, does not lead to improved error\nmetrics as compared to the I k-means method. As pointed in\n[68], including more dimensions to an unsupervised learning\nalgorithm, such as k-means, may increase the complexity of\nidentifying good quality solutions to the clustering problem.\n\n=== TABLE I ===\n\nTABLE I\nMEAN VALUES OF ERROR METRIC DEFINED IN EQ. 9 - 13 TO QUANTIFY\nPERFORMANCE OF DIFFERENT REPRESENTATIVE PERIOD SELECTION\n(RPS) METHODS FOR THE 1-BUS, 3-BUS AND 8-BUS NETWORKS.\nROW-WISE COLOR MAPPING: RED IS HIGHEST AND GREEN IS LOWEST\nVALUE ACROSS THE ROW.\nbus\nI k-means\nI/O k-means\nType 1\nType 2\nType 3\n1\n12.3\n11.97\n11.23\n9.97\n7.8\n3\n12.79\n12.64\n12.25\n9.45\n7.85\n\n=== SCOE ===\n\nSCOE\n8\n14.24\n14.05\n12.07\n8.57\n9.09\n1\n1.12\n0.85\n1.11\n0.91\n0.61\n3\n1.16\n0.96\n1.02\n0.92\n0.7\n\n=== NSE ===\n\nNSE\n8\n1.33\n0.99\n1.02\n0.85\n0.77\n1\n23.9\n19.12\n21.43\n18.3\n15.1\n3\n25.05\n20.96\n21.84\n17.94\n16.32\n\n=== Gen ===\n\nGen\n8\n27.13\n23.35\n22.24\n17.47\n17.77\n1\n29.53\n27.46\n17.54\n15.73\n19.27\n3\n34.76\n31.8\n20.11\n26.1\n19.56",
+      "full_text_length": 63433,
+      "color": {
+        "name": "Green",
+        "hex": "#27AE60",
+        "l3": "#27AE60",
+        "l2p": "#16A085",
+        "l2m": "#1ABC9C",
+        "l1": "#95A5A6"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Computational complexity reduction",
+          "Time series representation",
+          "Power system planning accuracy"
+        ],
+        "Level2": [
+          "Autoencoder framework",
+          "Clustering optimization",
+          "Multi-objective loss function",
+          "Input-output coupling methods",
+          "Error metrics framework"
+        ],
+        "Relations": [
+          {
+            "source": "Time series representation",
+            "target": "Autoencoder framework",
+            "relation": "formulated-as",
+            "confidence": 9,
+            "explanation": "Paper explicitly shows autoencoder framework is used to represent time series data, as shown in Fig. 1 architecture"
+          },
+          {
+            "source": "Computational complexity reduction",
+            "target": "Clustering optimization",
+            "relation": "formulated-as",
+            "confidence": 8,
+            "explanation": "Paper shows clustering is used to reduce computational complexity by selecting representative periods"
+          },
+          {
+            "source": "Autoencoder framework",
+            "target": "Three autoencoder types",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "Paper explicitly describes three types of autoencoder structures (Type 1-3) that implement the framework"
+          },
+          {
+            "source": "Clustering optimization",
+            "target": "K-means clustering",
+            "relation": "solved-by",
+            "confidence": 9,
+            "explanation": "Paper shows k-means is used to perform the clustering optimization"
+          },
+          {
+            "source": "Multi-objective loss function",
+            "target": "Joint loss optimization",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper defines overall loss function combining reconstruction and clustering losses (Eq. 5)"
+          },
+          {
+            "source": "Autoencoder framework",
+            "target": "Convolutional layers",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Fig. 1 shows convolutional layers as part of encoder implementation"
+          },
+          {
+            "source": "Autoencoder framework",
+            "target": "LSTM layers",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Fig. 1 explicitly shows LSTM layers in encoder architecture"
+          },
+          {
+            "source": "Power system planning accuracy",
+            "target": "Error metrics framework",
+            "relation": "formulated-as",
+            "confidence": 8,
+            "explanation": "Paper defines error metrics framework to evaluate planning accuracy against full model"
+          },
+          {
+            "source": "Error metrics framework",
+            "target": "Weighted error calculations",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper defines weighted average error calculations for different metrics (Eq. 7-13)"
+          },
+          {
+            "source": "Input-output coupling methods",
+            "target": "Three autoencoder types",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper describes three different ways of coupling input-output through different autoencoder structures"
+          },
+          {
+            "source": "Computational complexity reduction",
+            "target": "Power system planning accuracy",
+            "relation": "conflicts",
+            "confidence": 7,
+            "explanation": "Paper implies tradeoff between reducing complexity and maintaining accuracy, as shown by error metrics evaluation"
+          }
+        ],
+        "Level1": [
+          "Convolutional layers",
+          "LSTM layers",
+          "Max pooling",
+          "Deconvolution layers",
+          "K-means clustering",
+          "Three autoencoder types",
+          "Weighted error calculations",
+          "Joint loss optimization"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit paper content, particularly the architectural details and mathematical formulations. The three-level hierarchy is clearly shown through the autoencoder framework implementation and clustering approach. Most concepts are meaningfully connected, though some lower-level technical details (like max pooling and deconvolution layers) could have additional relations if paper provided more implementation details.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 5623,
+          "pass1_completion_tokens": 165,
+          "pass2_prompt_tokens": 6257,
+          "pass2_completion_tokens": 872,
+          "prompt_tokens": 11880,
+          "completion_tokens": 1037,
+          "total_tokens": 12917
+        }
+      }
+    },
+    {
+      "id": "paper_4",
+      "name": "Exgan Adversarial generation of extreme samples.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract\nMitigating the risk arising from extreme events is a funda-\nmental goal with many applications, such as the modelling of\nnatural disasters, ﬁnancial crashes, epidemics, and many oth-\ners. To manage this risk, a vital step is to be able to understand\nor generate a wide range of extreme scenarios. Existing ap-\nproaches based on Generative Adversarial Networks (GANs)\nexcel at generating realistic samples, but seek to generate\ntypical samples, rather than extreme samples. Hence, in this\nwork, we propose ExGAN, a GAN-based approach to gener-\nate realistic and extreme samples. To model the extremes of\nthe training distribution in a principled way, our work draws\nfrom Extreme Value Theory (EVT), a probabilistic approach\nfor modelling the extreme tails of distributions. For practical\nutility, our framework allows the user to specify both the de-\nsired extremeness measure, as well as the desired extremeness\nprobability they wish to sample at. Experiments on real US\nprecipitation data show that our method generates realistic\nsamples, based on visual inspection and quantitative measures,\nin an efﬁcient manner. Moreover, generating increasingly ex-\ntreme examples using ExGAN can be done in constant time\n(with respect to the extremeness probability τ), as opposed to\nthe O( 1\nτ ) time required by the baseline approach.\n1\n\n=== Method ===\n\nMethod\n\n=== Method ===\n\nMethod\nExtremeness Probability (τ)\n0.05\n0.01\n0.001\n0.0001\n\n=== Introduction ===\n\nIntroduction\nModelling extreme events in order to evaluate and mitigate\ntheir risk is a fundamental goal with a wide range of applica-\ntions, such as extreme weather events, ﬁnancial crashes, and\nmanaging unexpectedly high demand for online services. A\nvital part of mitigating this risk is to be able to understand or\ngenerate a wide range of extreme scenarios. For example, in\nmany applications, stress-testing is an important tool, which\ntypically requires testing a system on a wide range of extreme\nbut realistic scenarios, to ensure that the system can success-\nfully cope with such scenarios. This leads to the question:\nhow can we generate a wide range of extreme but realistic\nscenarios, for the purpose of understanding or mitigating\ntheir risk?\nRecently, Generative Adversarial Networks (GANs) and\ntheir variants have led to tremendous interest, due to their\nability to generate highly realistic samples. On the other\n*Equal Contribution\nCopyright © 2021, Association for the Advancement of Artiﬁcial\nIntelligence (www.aaai.org). All rights reserved.\nhand, existing GAN-based methods generate typical samples,\ni.e. samples that are similar to those drawn from the bulk\nof the distribution. Our work seeks to address the question:\nhow can we design deep learning-based models which can\ngenerate samples that are not just realistic, but also extreme\n(with respect to any user-speciﬁed measure)? Answering this\nquestion would allow us to generate extreme samples that can\nbe used by domain experts to assist in their understanding of\nthe nature of extreme events in a given application. Moreover,\nsuch extreme samples can be used to perform stress-testing\nof existing systems, to ensure that the systems remain stable\nunder a wide range of extreme but realistic scenarios.\nOur work relates to the recent surge of interest in mak-\ning deep learning algorithms reliable even for safety-critical\napplications such as medical applications, self-driving cars,\naircraft control, and many others. Toward this goal, our work\nexplores how deep generative models can be used for under-\nstanding and generating the extremes of a distribution, for any\nuser-speciﬁed extremeness probability, rather than just gen-\nerating typical samples as existing GAN-based approaches\ndo.\nMore formally, our problem is as follows: Given a data\ndistribution and a criterion to measure extremeness of any\nsample in this data, can we generate a diverse set of realistic\nsamples with any given extremeness probability? Consider a\ndatabase management setting with queries arriving over time;\nusers are typically interested in resilience against high query\nloads, so they could choose to use the number of queries\nper second as a criterion to measure extremeness. Then us-\ning this criterion, we aim to simulate extreme (i.e. rapidly\narriving) but realistic query loads for the purpose of stress\ntesting. Another example is rainfall data over a map, as in\nFigure 1. Here, we are interested in ﬂood resilience, so we\ncan choose to measure extremeness based on total rainfall.\nThen, generating realistic extreme samples would mean gen-\nerating rainfall scenarios with spatially realistic patterns that\nresemble rainfall patterns in actual ﬂoods, such as in the right\nside of Figure 1, which could be used for testing the resilience\nof a city’s ﬂood planning infrastructure.\nTo model extremeness in a principled way, our approach\ndraws from Extreme Value Theory (EVT), a probabilistic\nframework designed for modelling the extreme tails of dis-\ntributions. However, there are two additional aspects to this\nproblem which make it challenging. The ﬁrst issue is the lack\nThe Thirty-Fifth AAAI Conference on Artificial Intelligence (AAAI-21)\n6750\n\nFigure 1: Our goal is to generate samples which are both realistic and extreme, based on any user-speciﬁed extremeness criteria\n(in this case, high total rainfall). Left: Existing GAN-based approaches generate typical rainfall patterns, which have low (green)\nto moderate (red) rainfall. Right: Extreme samples generated by our approach have extreme (violet) rainfall, and realistic spatial\npatterns resembling that of real ﬂoods.\nof training examples: in a moderately sized dataset, the rarity\nof “extreme” samples means that it is typically infeasible to\ntrain a generative model only on these extreme samples. The\nsecond issue is that we need to generate extreme samples at\nany given, user-speciﬁed extremeness probability.\nOne possible approach is to train a GAN, say DCGAN\n(Radford, Metz, and Chintala 2016), over all the images in the\ndataset regardless of their extremeness. A rejection sampling\nstrategy can then be applied, where images are generated\nrepeatedly until an example satisfying the desired extreme-\nness probability is found. However, as we show in Section 5,\nthe time taken to generate extreme samples increases rapidly\nwith increasing extremeness, resulting in poor scalability.\nOur approach, ExGAN, relies on two key ideas. Firstly,\nto mitigate the lack of training data in the extreme tails of\nthe data distribution, we use a novel distribution shifting\napproach, which gradually shifts the data distribution in the\ndirection of increasing extremeness. This allows us to ﬁt a\nGAN in a robust and stable manner, while ﬁtting the tail of\nthe distribution, rather than its bulk. Secondly, to generate\ndata at any given extremeness probability, we use EVT-based\nconditional generation: we train a conditional GAN, condi-\ntioned on the extremeness statistic. This is combined with\nEVT analysis, along with keeping track of the amount of\ndistribution shifting performed, to generate new samples at\nthe given extremeness probability.\nWe present a thorough analysis of our approach, ExGAN,\non the US precipitation data. This dataset consists of daily\nprecipitation data over a spatial grid across the lower 48\nUnited States (Continental United States), Puerto Rico, and\nAlaska. The criteria used to deﬁne extremeness is the total\nrainfall, and, as explained above, an extreme scenario would\ncorrespond to a ﬂood. We show that we are able to generate\nrealistic and extreme rainfall patterns.\nFigure 2 shows images of rainfall patterns from the data,\nboth normal and extreme samples, and images sampled from\nDCGAN and ExGAN simulating normal and extreme condi-\ntions.\nIn summary, the main contributions of our approach are:\n1. Generating Extreme Samples: We propose a novel deep\nlearning-based approach for generating extreme data using\ndistribution-shifting and EVT analysis.\n2. Constant Time Sampling: We demonstrate how our ap-\nproach is able to generate extreme samples in constant-\ntime (with respect to the extremeness probability τ), as\nopposed to the O( 1\nτ ) time taken by the baseline approach.\n3. Effectiveness: Our experimental results show that ExGAN\ngenerates realistic samples based on both visual inspection\nand quantitative metrics, and is faster than the baseline\napproach by at least three orders of magnitude for extreme-\nness probability of 0.01 and beyond.\nReproducibility: Our code and datasets are publicly avail-\nable at https://github.com/Stream-AD/ExGAN.\n2\n\n=== Conclusion ===\n\nConclusion\nIn this paper, we propose ExGAN, a novel deep learning-\nbased approach for generating extreme data. We use (a) dis-\n6755\n\n(a) Samples from ExGAN for extremeness probability τ = 0.001. Time taken to sample = 0.002s\n(b) Samples from ExGAN for extremeness probability τ = 0.0001. Time taken to sample = 0.002s\n(c) Samples from DCGAN for extremeness probability τ = 0.01. Time taken to sample = 7.564s. DCGAN is unable to generate samples in 1\nhour when τ = 0.001 or 0.0001.\nFigure 3: ExGAN generates images which are realistic, similar to the original data samples, in constant time.\n\n=== Experiments ===\n\nExperiments\nIn this section, we evaluate the performance of ExGAN com-\npared to DCGAN on the US precipitation data. We aim to\nanswer the following questions:\nQ1. Realistic Samples (Visual Inspection): Does ExGAN\ngenerate realistic extreme samples, as evaluated by visual\ninspection of the images?\nQ2. Realistic Samples (Quantitative Measures): Does Ex-\nGAN generate realistic extreme samples, as evaluated us-\ning suitable GAN metrics?\nQ3. Speed: How fast does ExGAN generate extreme samples\ncompared to the baseline? Does it scale with high extreme-\nness?\nDetails about our experimental setup, network architecture\nand software implementation can be found in Appendix A, B\nand C respectively.\nDataset:\nWe use the US precipitation dataset 2. The Na-\ntional Weather Service employs a multi-sensor approach to\ncalculate the observed precipitation with a spatial resolution\nof roughly 4 × 4 km on an hourly basis. We use the daily\nspatial rainfall distribution for the duration January 2010 to\nDecember 2016 as our training set, and for the duration of\nJanuary 2017 to August 2020 as our test set. We only re-\ntain those samples in our test set which are more extreme,\ni.e. have higher total rainfall, than the 95th percentile in the\ntrain set. Images with original size 813 × 1051 are resized to\n64 × 64 and normalized between −1 and 1.\nBaseline:\nThe baseline is a DCGAN (Radford, Metz, and\nChintala 2016) trained over all the images in the dataset,\ncombined with rejection sampling. Speciﬁcally, to generate at\na user-speciﬁed level τ, we use EVT as in our framework (i.e.\nEq. (3)) to compute the extremeness level e = G−1\nσ,ξ(1 −τ)\nthat corresponds to an extremeness probability of τ. We then\nrepeatedly generate images until one is found that satisﬁes\nthe extremeness criterion within 10% error; that is, we reject\nthe image x if\n\f\f\f\f\ne −E(x)\ne\n\f\f\f\f > 0.1.\nEvaluation Metrics:\nWe evaluate how effectively the gen-\nerator is able to mimic the tail of the distribution using FID\nand Reconstruction Loss metrics. Fr´echet Inception Distance\n(FID) (Heusel et al. 2017) is a common metric used in the\nGAN literature to evaluate image samples and has been found\nto be consistent with human judgement. Intuitively, it com-\npares the distributions of real and generated samples based on\ntheir activation distributions in a pre-trained network. How-\never, an ImageNet-pretrained Inception network which is\nusually used to calculate FID is not suitable for our dataset.\nHence, we construct an autoencoder trained on test data, as\ndescribed above, and use the statistics on its bottleneck acti-\nvations to compute the FID:\nFID = ∥µr −µg∥2 + Tr\n\u0010\nΣr + Σg −2 (ΣrΣg)1/2\u0011\n2https://water.weather.gov/precip/\n6754\n\nwhere Tr denotes the trace of a matrix, (µr, Σr) and\n(µg, Σg) are the mean and covariance of the bottleneck acti-\nvations for the real and generated samples respectively.\nWe further evaluate our model on its ability to reconstruct\nunseen extreme samples by computing a reconstruction loss\non the test set (Xiang and Li 2017).\nLetting ˜x1, · · · , ˜xm denote the test images, the reconstruc-\ntion loss for an unconditional generator G is given by,\nLrec = 1\nm\nm\nX\ni=1\nmin\nzi ∥G(zi) −˜xi∥2\n2\nwhere zi are the latent space vectors\nFor an extremeness conditioned generator G,\nLrec ext = 1\nm\nm\nX\ni=1\nmin\nzi ∥G(zi, E(˜xi)) −˜xi∥2\n2\nTo compute the reconstruction loss, we initialize the latent\nspace vectors zi as the zero vector, and perform gradient\ndescent on it to minimize the objective deﬁned above. We\nuse similar parameters as (Xiang and Li 2017) to calculate\nthe reconstruction loss, i.e. learning rate was set to 0.001 and\nnumber of gradient descent steps was set to 2000, while we\nuse Adam optimizer instead of RMSprop.\nWe also evaluate how accurately our method is able to\ncondition on the extremeness of the samples. We use Mean\nAbsolute Percentage Error (MAPE), where the error is calcu-\nlated between the extremeness used to generate the sample (e)\nand the extremeness of the generated sample (E(G(z, e))).\nMAPE = Ez,e\n\u0014|e −E(Gs(z, e))|\ne\n\u0015\n× 100%\n(4)\nwhere z is sampled from multivariate standard normal distri-\nbution and e is sampled from a GPD with parameters σ, ξ.\n5.1\nRealistic Samples (Visual Inspection)\nFigure 3 shows the extreme samples generated by ExGAN\ncorresponding to extremeness probability τ = 0.001 and\n0.0001. We observe that ExGAN generates samples that are\nsimilar to the images of rainfall patterns from the original\ndata in Figure 2b. As we change τ from 0.001 to 0.0001, we\nobserve the increasing precipitation in the generated samples.\nThe typical pattern of radially decreasing rainfall in real data\nis learned by ExGAN. ExGAN also learns that coastal areas\nare more susceptible to heavy rainfall.\nFigure 3c shows the extreme samples generated by DC-\nGAN for extremeness probability τ = 0.01. When τ = 0.001\nor 0.0001, DCGAN is unable to generate even one sample,\nwithin 10% error, in 1 hour (as we explain further in Section\n5.3).\n5.2\nRealistic Samples (Quantitative Measures)\nThe GAN is trained for 100 epochs in each iteration of dis-\ntribution shifting. For distribution shifting, we set c = 0.75,\nk = 10 and use warm start. MAPE for DCGAN can be upper\nbounded by the rejection strategy used for sampling, and\nthis bound can be made tighter at the expense of sampling\ntime. For our experiment, we upper bound the MAPE for\nDCGAN by 10% as explained above. MAPE for ExGAN is\n3.14% ± 3.08%.\nTable 1 reports the FID (lower is better) and reconstruction\nloss (lower is better). ExGAN is able to capture the structure\nand extremeness in the data, and generalizes better to unseen\nextreme scenarios, as shown by the lower reconstruction loss\nand lower FID score (loss = 0.0172 and FID = 0.0236 ±\n0.0037) as compared to DCGAN (loss = 0.0292 and FID =\n0.0406 ± 0.0063).\n\n=== Background ===\n\nBackground\n3.1\nExtreme Value Theory (EVT)\nThe Generalized Pareto Distribution (GPD) (Coles et al.\n2001) is a commonly used distribution in EVT. The parame-\nters of GPD are its scale σ, and its shape ξ. The cumulative\ndistribution function (CDF) of the GPD is:\nGσ,ξ(x) =\n\u001a1 −(1 + ξ·x\nσ )−1/ξ\nif ξ ̸= 0\n1 −exp(−x\nσ)\nif ξ = 0\n(1)\nA useful property of the GPD is that it generalizes both\nPareto distributions (which have heavy tails) and exponential\ndistributions (which have exponentially decaying tails). In\nthis way, the GPD can model both heavy tails and exponen-\ntial tails, and smoothly interpolate between them. Another\nproperty of the GPD is its ‘universality’ property for tails:\nintuitively, it can approximate the tails of a large class of\ndistributions following certain smoothness conditions, with\nerror approaching 0. Thus, the GPD is particularly suitable\nfor modelling the tails of distributions.\n(Pickands 1975; Balkema and De Haan 1974) show that\nthe excess over a sufﬁciently large threshold u, denoted by\nX −u, is likely to follow a Generalized Pareto Distribution\n(GPD) with parameters σ(u), ξ. This is also known as the\nPeaks over Threshold method. In practice, the threshold u is\ncommonly set to a value around the 95th percentile, while\nthe remaining parameters can be estimated using maximum\nlikelihood estimation (Grimshaw 1993).\n4\nExGAN: Extreme Sample Generation",
+      "full_text_length": 39897,
+      "color": {
+        "name": "Purple",
+        "hex": "#8E44AD",
+        "l3": "#8E44AD",
+        "l2p": "#9B59B6",
+        "l2m": "#BB79C6",
+        "l1": "#A9AEAF"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Extreme Event Generation",
+          "Data Scarcity Problem",
+          "Sampling Efficiency",
+          "Sample Realism"
+        ],
+        "Level2": [
+          "Extreme Value Theory",
+          "Distribution Shifting",
+          "Conditional Generation",
+          "GAN Framework",
+          "Rejection Sampling"
+        ],
+        "Relations": [
+          {
+            "source": "Data Scarcity Problem",
+            "target": "Distribution Shifting",
+            "relation": "solved-by",
+            "confidence": 9,
+            "explanation": "Paper explicitly states distribution shifting is used to 'mitigate the lack of training data in the extreme tails'"
+          },
+          {
+            "source": "Extreme Event Generation",
+            "target": "Extreme Value Theory",
+            "relation": "modeled-as",
+            "confidence": 9,
+            "explanation": "Paper states EVT is used 'to model extremeness in a principled way' for generating extreme events"
+          },
+          {
+            "source": "Sample Realism",
+            "target": "GAN Framework",
+            "relation": "formulated-as",
+            "confidence": 8,
+            "explanation": "Paper emphasizes GANs' ability to 'generate highly realistic samples'"
+          },
+          {
+            "source": "Sampling Efficiency",
+            "target": "Constant-time Sampling",
+            "relation": "solved-by",
+            "confidence": 9,
+            "explanation": "Paper highlights ExGAN achieves constant-time sampling vs O(1/τ) baseline"
+          },
+          {
+            "source": "GAN Framework",
+            "target": "ExGAN Architecture",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "ExGAN is explicitly described as implementing a GAN-based approach"
+          },
+          {
+            "source": "Extreme Value Theory",
+            "target": "EVT-based Conditioning",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper describes using EVT analysis for conditional generation"
+          },
+          {
+            "source": "Distribution Shifting",
+            "target": "Distribution Shift Training",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "Distribution shift training directly implements the distribution shifting concept"
+          },
+          {
+            "source": "ExGAN Architecture",
+            "target": "DCGAN Baseline",
+            "relation": "improves",
+            "confidence": 8,
+            "explanation": "Paper shows ExGAN outperforms DCGAN baseline in multiple metrics"
+          },
+          {
+            "source": "Sample Realism",
+            "target": "FID Evaluation",
+            "relation": "validated-by",
+            "confidence": 8,
+            "explanation": "FID is used to evaluate realism of generated samples"
+          },
+          {
+            "source": "Sample Realism",
+            "target": "Reconstruction Loss",
+            "relation": "validated-by",
+            "confidence": 8,
+            "explanation": "Reconstruction loss is used to evaluate sample quality"
+          },
+          {
+            "source": "Conditional Generation",
+            "target": "EVT-based Conditioning",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper describes implementing conditional generation using EVT-based conditioning"
+          },
+          {
+            "source": "Data Scarcity Problem",
+            "target": "Sampling Efficiency",
+            "relation": "related-to",
+            "confidence": 7,
+            "explanation": "Paper discusses both as key challenges in extreme event generation"
+          },
+          {
+            "source": "Rejection Sampling",
+            "target": "Constant-time Sampling",
+            "relation": "improves",
+            "confidence": 9,
+            "explanation": "Constant-time sampling is presented as improvement over rejection sampling baseline"
+          }
+        ],
+        "Level1": [
+          "ExGAN Architecture",
+          "EVT-based Conditioning",
+          "Distribution Shift Training",
+          "Constant-time Sampling",
+          "DCGAN Baseline",
+          "FID Evaluation",
+          "Reconstruction Loss"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements in the paper, particularly around the core methodology of ExGAN and its improvements over baselines. The connections between problems, theoretical frameworks, and implementation techniques are clearly described. Most concepts have multiple meaningful connections. The main uncertainty comes from some implicit relationships between high-level problems that aren't directly stated but are reasonably implied by the paper's narrative.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4856,
+          "pass1_completion_tokens": 346,
+          "pass2_prompt_tokens": 5492,
+          "pass2_completion_tokens": 990,
+          "prompt_tokens": 10348,
+          "completion_tokens": 1336,
+          "total_tokens": 11684
+        }
+      }
+    },
+    {
+      "id": "paper_5",
+      "name": "Statistical inference using extreme order statistics.pdf",
+      "text": "\n\n=== The Annals of Statistics ===\n\nThe Annals of Statistics\n1975, Vol. 3, No. 1, 119-131\n\n=== STATISTICAL INFERENCE USING EXTREME ===\n\nSTATISTICAL INFERENCE USING EXTREME\nORDER STATISTICS1\n\n=== BY JAMES PICKANDS III ===\n\nBY JAMES PICKANDS III\n\n=== University of Pennsylvania ===\n\nUniversity of Pennsylvania\nA method is presented for making statistical inferences about the upper\ntail of a distribution function. It is useful for estimating the probabilities\nof future extremely large observations. The method is applicable if the\nunderlying distribution function satisfies a condition which holds for all\ncommon continuous distribution functions.\n1. Introduction. Let X1, X2, *.., Xn, * * be a sequence of mutually inde-\npendent random variables with common continuous distribution function F(x).\nIn many applications we want to estimate the probability that a future obser-\nvation will exceed a given high level during some specified epoch. A machine\nmay break down if a certain noise level is reached for example or a glass store\nwindow might break under the impact of an unusually intense wind. In the\nbook by Gumbel [5] many applications of this sort are discussed.\nThere are two general methods of treating problems of this kind. The first is\nparametric and it is given in Gumbel's book. We give an outline of it here.\nIn n random variables are mutually independent with common distribution\nfunction F(x) and Yn is the largest among these random variables, then the dis-\ntribution function for Yn is Fn(x). Suppose there exists a pair of sequences an\nand bn with a. > 0 for all n and a distribution function A(x) such that\n(1.1) limn co P{(Yn - b,)/a, < x} = limn0oo Fn(anx + b,) = A(x)\nfor all x at which A(x) is continuous. We say that A(x) is an \"extremal distri-\nbution function\" and that F(x) lies in its \"domain of attraction.\" The distri-\nbution function A(x) must belong to one of three parametric families. This is\nthe extreme value trinity theorem. See Gnedenko [3], or Gumbel [5] Chapter 4.\nThe domains of attraction have been characterized by a number of authors.\nThe most recent and most extensive work is the book by de Haan [2]. Most\n\"textbook\" continuous families of distribution functions are discussed in [5].\nThey all lie in the domain of attraction of some extremal distribution function.\nSuppose we have data for a period of, say, 50 years. The data might be the\namount of water discharged through a river for example, or wind speeds meas-\nured every hour, or temperature readings or daily rainfall. Suppose the data are\ndaily. Gumbel's method is to take the largest value for each year, so that we\nhave a sample of annual maxima. The observations are assumed to be mutually\nReceived May 1972; revised February 1974.\n1 This research was supported by National Science Foundation grant GP 20702.\nKey words and phrases. Extreme values, extreme order statistics, upper tail, generalized Pareto\nfunction.\n119\nThis content downloaded from 140.112.179.139 on Fri, 05 Dec 2025 02:12:20 UTC\nAll use subject to https://about.jstor.org/terms\n\n=== JAMES PICKANDS III ===\n\n120 JAMES PICKANDS III\nindependent with common distribution function A(x) where A(x) belongs to one\nof the three families of extreme value distribution functions. The choice is\nnormally made intuitively. The parameters are then estimated to yield what is\nemployed as the distribution of future maxima. These random variables are not\nactually mutually independent in most cases but they are nearly so and the\nmethod has been shown to be very robust against dependence.\nThe second method is the method of exceedances. See Gumbel and von\nSchelling [4] or [5] Section 2.2. This involves the probability distribution for\nthe number of times the mth largest observation will be exceeded during a future\nepoch. The method is nonparametric and combinatoric. No assumption is made\nabout the distribution function for the Xk except that it is continuous.\nA third method is proposed here. Since the grouping of data into epochs is\nsomewhat arbitrary we consider the m largest observations from the original\ndata. For example, if we have daily data, some years may contain several among\nthe m largest whereas others may contain none.\nThe proposed method is explained in Section 2. The theoretical details are\ncontained in Sections 3 and 4, which can be omitted by the reader uninterested\nin the theory. A brief discussion follows in Section 5.\n2. The method. In this section the proposed procedure is explained. The\ntheory which sustains it is contained in the following two sections. Suppose that\nwe have a sample of n mutually independent and identically distributed random\nvariables with common but unknown continuous distribution function F(x). It\nis assumed that for some c, -oo < c < oo,\n(2.1) limU_0 inf0<a<0- sup0z<0- ([1 - F(U + X)]/[l -F(U)])\n- exp(_ xl/a [(I + ct)+]-l dt)l = 0,\nwhere x0 = g.l.b. {x: F(x) = 11 = l.u.b. {x: F(x) < 1} and for any y, y+-\nmax (0, y). For any u, x, [1 - F(u + x)]/[l - F(u)] is the conditional proba-\nbility that an observation is greater than x + u, given that it is greater than u.\nOur condition means that if u is large, the conditional distribution of X given\nthat X > u is very nearly of the form\n(2.2) 1 - G(x) = exp_ S /a [(1 + ct)+]-l dt\nfor some a, c, 0 < a < oo, -oo < c < oo.\nWe distinguish three cases: c > 0, c = 0, and c < 0. If c > 0, then\n1 - G(x) = (1 + cx/a)-1/c\nfor all x, 0 < x < oo. This class of distribution functions is the well known\nPareto family. If c = 0, then\n1 - G(x) = exp(-x/a)\nfor all x, 0 < x < oo. This is the exponential family of distributions. If c < 0,\nThis content downloaded from 140.112.179.139 on Fri, 05 Dec 2025 02:12:20 UTC\nAll use subject to https://about.jstor.org/terms\n\nEXTREME ORDER STATISTICS 121\nthen\n1 - G(x) = (1- Icx/a)i/c\nfor all x, 0 < x < a/lcI and\n1 - G(x) = 0\nfor all x, a/lIl ? x < oo.\nIf F(x) is continuous, as we assume, our condition (2.1) is equivalent to the\nassumption that F(x) lies in the domain of attraction of an extreme value distri-\nbution function. The equivalence is proved in Section 3. See Theorem 7. It\nis shown throughout [5] that most \"textbook\" continuous distribution functions\nlie in the domain of attraction of some extreme value distribution and so con-\ndition (2.1) is satisfied by them.\nLet n be the sample size and let M be an integer much smaller than n. Intui-\ntively the 4M largest observations contain information about the upper tail of\nthe distribution function. This is useful for predictive purposes. We defer the\nquestion of choosing M.\nLet {Zm, m = 1, 2, * * ., n} be the descending order statistics. That is, for each\nm, Z4 is the mth largest observation in the sample. We treat the values {Zm -\nZ4 m= 1, 2, . . ., 4M - 1} as though they were the descending order statistics\nfrom a sample of size 4M - 1 from a population with a distribution function of\nthe form (2.2) for some a, c, 0 < a < oo, -oo < c < oo. We estimate the\nparameters a and c by a simple percentile method as follows.\nIt is shown in Section 3 that for any y, 0 ? y < 1, G-1(l - y) = a 50 lo0v ecu du.\nTherefore G-1(I) = a log ecu du and G-1(3) = a lo04 ecu d4. Clearly, [G-'(4) -\n= ecu du/lg4 og ecu dui = 2c and so c = (log 2)-1 log ([(G-1(3)-\nG-1(2)]/G-'(1)) and a = G-1()/Slog2 ecu du. For every pair of numbers G-1(0),\nG-1(3), 0 < G-1() < G-'(3) < oo, there corresponds one and only one pair of\nparameters a, c, 0 < a < oo, -oo < c < oo. To estimate c and a we replace\nthe population quantiles G-1(1) and G-1(3) by the sample quantiles G-1() =\nZ,M - Z4M and G-1(3) = ZM - Z4M. Then\n(2.3) c = (log 2)-i log ((ZM - Z2M)/(Z2M Z4M))\nand\n(2.4) a= (Z2M - Z4M)/S'oO ecu du.\nNow, we consider the problem of choosing M. It is intuitively clear that as\nn becomes large, so should M, or we fail to reap the benefit of an increasing\nsample size. That is we expect that\nlim4oo M = cc\nin probability. On the other hand, unless a portion of the upper tail is exactly\nof the form (2.2) we expect that\nlimn,0 M/n = 0,\nThis content downloaded from 140.112.179.139 on Fri, 05 Dec 2025 02:12:20 UTC\nAll use subject to https://about.jstor.org/terms\n\n=== JAMES PICKANDS III ===\n\n122 JAMES PICKANDS III\nor the approximation of the population upper tail by means of a distribution of\nthe form (2.2) will not improve indefinitely.\nSpecifically, we compute M in the following way. For each 1, 1 = 1, 2,\n[n/4], let d, = sup,<,.,,. JP(x) - G6(x)I where Ft(x) is the \"enmpirical upper tail\"\ndistribution function and G^(x) is of the form (2.2) with c and a replaced by c\nand a given by (2.3) and (2.4) with M = 1. The function Ft(x) is the usual\nempirical distribution function using the order statistics {Zm - Z,,, m = 1, 2,. * ,\n41 - 1). That is, for each x, 41(1 - Ft(x)) is the number of terms Zm -Z4,\nwhich are greater than or equal to x. We choose M to be the smallest integer\nsolution of\ndM = min,:, [-/4] dl.\nIt is shown in Section 4 that the estimator GM(x) is consistent in the sense that\nfor all s > 0,\nlimnoo P{sup0?!<0. |([1 - F(Z4M + X)]/[1 - F(Z4M)]) - [1 - GM(X)]I > E} = 0\n3. The upper tail. The generalized Pareto upper tail is defined as an attribute\nof a univariate distribution function F(x). It is shown that a continuous distri-\nbution function F(x) has a generalized Pareto upper tail if and only if it lies in\nthe domain of attraction of an extremal distribution function. Some definitions\nand properties are given.\nDEFINITION 1. A function P(x) is a \"tail function\" if 1 - P(x) is a distribution\nfunction with\nP(O) = 1.\nDEFINITION 2. A tail function Q(x) is a GPF (generalized Pareto function) if\nand only if\nQ(x) = exp - 50/a [(1 + ct)+]-l dt\nfor some a, c, 0 < a < oo, -oo < c < oo and all x, 0 < x < oo.\nThe functions Q(x) have well-defined inverse functions. For any y, 0 < y < 1,\nlet Q-'(y) be the value of x which is such that Q(x) = y. For all a, c, 0 < a < oo,\n-oo < c < oo.\n(3.1) Q-'(y) = a SologYec8ds.\nLet xl and x2 be respectively the 50 and 75 percentiles.\nWe solve for a and c in terms of xi and x2.\nEvidently (x2- x,)/x, = 2c and so\n(3.2) c = (log 2)-1 log ((x2 - x,)/xl)\nand\n(3.3) a - xlo g 2ec ds.\nLet Q(x, x1, x2) =Q(x) where c and a are computed from x, and x2 using the\npreceding equations. This is a reparametrization. There is one and only one\nfunction Q(x) for each x,, x2, 0 < x, x2 < oo. Let P,(x) and P2(x) be any pair\nThis content downloaded from 140.112.179.139 on Fri, 05 Dec 2025 02:12:20 UTC\nAll use subject to https://about.jstor.org/terms\n\nEXTREME ORDER STATISTICS 123\nof tail functions. We define the metric\nd(Pl, P2) _ Sup0<.< 1Pl(X) - P2(X)I\nTHEOREM 1. Let Q(x) and Q*(x) be two GPFs with parameters a and c and a*\nand c* respectively. We can write\nd(Q, Q*) = p(c, c*, a/a*) .\nFurthermore for any c*, -oo < c* < oo.\nlimc~c*,a~i -l(c, c*, a) = 0?\nPROOF. Suppose that Q(x) and Q*(x) are replaced by Q(x/b) and Q*(x/b) re-\nspectively, where b is a real positive constant. Then d(Q, Q*) is unchanged.\nLet b = a*. Then d(Q, Q*) has the same value if c and c* are unchanged but\na and a* are replaced by a/a* and 1 respectively. So d(Q, Q*) is a function of\nc, c* and a/a*.\nNow the second part of the theorem is proved. Let x be an arbitrary real\npositive number. If c > 0, it is clear that Q(x) is a continuous function of a and\nc. If c < 0, we can write Q(x) = max (0, 1 - Icjx/a)l/cI. When a and c are such\nthat 1 - iclx/a = 0, Q(x) is not differentiable but it is still continuous. It is\nclearly continuous for all other values of a and c. Since x was arbitrarily cho-\nsen, continuity with respect to the metric d follows by the usual compactness\nargument. O\nTHEOREM 2. Let xl and x2 and xj* and X2* be the 50 and 75 percentilesfor Q(x)\nand Q*(x) respectively. We can write\nd(Q, Q*) = O(x1/xl*, x2/X1*, x2*/X1*) )\nFurthermore, for any a, /3, r, < a, /, r < oo,\nlim_ , ~br0(a, /, r) = 0.\nPROOF. This is a consequence of Theorem 1 and the fact that xl and x2 are\ncontinuous functions of a and c. ['\nTHEOREM 3. Let P(x) be a tailfunction. Iffor some x1, X2 3, 0 < X1 < X2 < c,\nO < a < 1\nd(P, Q*) < 5,\nwhere\nQ*(x) = Q(x, X*', X2*)\nand xi and x2 are such that\nP(xi) = 1/2i , 1~ i=1,2,\nthen\nIxi - Xi*l g9i(X1* X2*9 ) i = 1, 2,\nand the functions g, and g2 are such that for all xj*, x2*, 0 < x1* < x2* < oo,\nThis content downloaded from 140.112.179.139 on Fri, 05 Dec 2025 02:12:20 UTC\nAll use subject to https://about.jstor.org/terms\n\n=== JAMES PICKANDS III ===\n\n124 JAMES PICKANDS III\nPROOF. By assumption\n1 - <Q*(Xj) < I + i= 1, 2.\nRecall the inverse function (3.1) for Q*(x). The theorem is true by continuity. U\nDEFINITION 3. A GPF Q(x) is said to \"be associated with\" a tail function\nP(x) if for some xl, x2, 0 < xl < x2 < 00,\nQ(x) = Q(x, xi, X2),\nand\nP(xi) = 1/2i , i= 1i , 2.\nTHEOREM 4. Let Q(x) and Q*(x) be GPFs and let P(x) be an arbitrary tailfunc-\ntion. Suppose that Q(x) is associated with P(x) in the sense of Definition 3. Assume\nfurther that for some (, 0 < a < 4,\nd(P, Q*) < (3.\n\n=== Then ===\n\nThen\nd(Q, Q *) <_ (XXJX1*, X2/X1*1 X X*/Xl* ) 9\nwhere\nIxi - Xi* gi(Xl*, X2*, () , i 1, 2\n\n=== It follows that ===\n\nIt follows that\nlim_Od(Q, Q*) = .\nPROOF. Let Q(x) Q(x, x1, x2), and Q*(x) = Q(x, x1*, x2*). By Definition 3,\nP(xi) = 1/2i, i = 1, 2. By Theorem 2, d(Q, Q*) = O(xl/xl*, x2/x1*, x2*/x1*). But\nby Theorem 3, Ixi - xj*l < gi(x1*, x2*, 3), i = 1, 2. The limit result is a conse-\nquence of the conclusions of Theorems 2 and 3. O'\nTHEOREM 5. Under the conditions of Theorem 4,\nd(P, Q) < ( + b(xl/xl*, X2/X1*, X2*/X1*)\nand so\nd(P, Q) -0\nas ( -O.\nPROOF. By the triangle inequality d(P, Q) < d(P, Q*) + d(Q*, Q) < 3 +\nd(Q*, Q). The result follows by Theorem 4. [\nLet u be any real number such that F(u) < 1, or equivalently such that\n-oo < u < x<, and let\n(3-4) P.(x) = P{X > u + xl/P{X > u} = [1 - F(u + x)]/[l - F(u)]\nand let Q,(x) be a GPF associated with P.(x) in the sense of Definition 3.\nIn general Q.(x) may not exist for all u. A sufficient condition for it to exist is\nthat F(x) be continuous, because then the equations P.(xi) = 1/2i, i = 1, 2,\nnecessarily have a solution, although it need not be unique. Let\nThis content downloaded from 140.112.179.139 on Fri, 05 Dec 2025 02:12:20 UTC\nAll use subject to https://about.jstor.org/terms\n\nEXTREME ORDER STATISTICS 125\nFor each i, 0 < i < 1, let C2 be the set of all possible values of c for Q.(x)\nwhere u is such that 1 - F(u) = i. Let\n(3.6) c-(2) g.l.b. {c: c E C2}\nand\n(3.7) c+(i) l.u.b. {c: c e CA}.\nIf the function D(2) is well defined, then for each i, 0 < i < 1, the set C2 is\nnonempty and so the functions c-(i) and c+(i) are well defined. The function\nD(i) is necessarily well defined if F(x) is continuous.\nTHEOREM 6. If D(2) = 0 for some i, 0 < i ? 1, then D(a) = 0 for all a,\nO < a < i. Furthermore,\nC-(2) = c+(i) = c-(a) = c+(a).\nPROOF. There exists a value of u which is such that 1 - F(u) = i and\nd(P., Q.) = 0. So we can take P.(x) to be equal to Q.(x) and we can write\nPu(x) = exp -Sx/adtl(l + Ct) for some a, c, 0< a < oo, -oo <c <oo, for\nall x at which Pu(x) > 0. Let v be chosen so that 0 < 1 - F(u + v) < K. Then\nPU+V(x) = [1 - F(u + V + x)]/[l - F(u + v)]\n- PU(v + x)IP.(v) = exp- S \"+ adt/(l + Ct)\n\n=== But ===\n\nBut\nS (V+X)/ dt/( + ct)\n- S/adt[ + c(t + ) = SZ/adt[ + ri?- + et]\ns IL ( ~~a ) IL a\n- xla'dt(l +xc)[1 ?ct(l +C V )']= 5z/(a+CV) dt/(l + Ct)\nSo Pu+X(x) is also a GPF. The value of c is unchanged but the value of a is\nnot. [\nDEFINITION 4. A distribution function F(x) is said to have a generalized\nPareto upper tail if and only if lim0o D(i) = 0, and there exists a constant c,\n-oo < c < oo which is such that\nlim20 c-({) = limj 0 c+(i) = c .\nIn [7], von Mises showed that the extremal distribution functions are of the\nform A(x) = exp -5 ((I + ct)+)-l dt] where y = (x - b)/a and a, b and c are\nrespectively the scale, location and shape parameter, with 0 < a < oo, and\n-oo <b, c< oo.\nTHEOREM 7. A continuous distribution function F(x) has a generalized Pareto\nupper tail in the sense of Definition 4 if and only if it lies in the domain of attraction\nof some extremal distribution function.\nThis content downloaded from 140.112.179.139 on Fri, 05 Dec 2025 02:12:20 UTC\nAll use subject to https://about.jstor.org/terms",
+      "full_text_length": 28999,
+      "color": {
+        "name": "Orange",
+        "hex": "#D35400",
+        "l3": "#D35400",
+        "l2p": "#E67E22",
+        "l2m": "#F39C12",
+        "l1": "#BDC3C7"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Extreme Value Estimation",
+          "Upper Tail Inference",
+          "Distribution Extrapolation",
+          "Statistical Prediction"
+        ],
+        "Level2": [
+          "Generalized Pareto Function",
+          "Extreme Value Theory",
+          "Order Statistics Framework",
+          "Percentile-Based Estimation",
+          "Tail Distribution Modeling"
+        ],
+        "Relations": [
+          {
+            "source": "Extreme Value Estimation",
+            "target": "Upper Tail Inference",
+            "relation": "related-to",
+            "confidence": 9,
+            "explanation": "Paper directly connects these as core problems, with upper tail inference being a key application of extreme value estimation, as shown in introduction"
+          },
+          {
+            "source": "Upper Tail Inference",
+            "target": "Distribution Extrapolation",
+            "relation": "requires",
+            "confidence": 8,
+            "explanation": "Paper shows upper tail inference requires extrapolating distribution properties beyond observed data range"
+          },
+          {
+            "source": "Upper Tail Inference",
+            "target": "Extreme Value Theory",
+            "relation": "formulated-as",
+            "confidence": 9,
+            "explanation": "Paper explicitly formulates upper tail inference problems using extreme value theory framework"
+          },
+          {
+            "source": "Extreme Value Theory",
+            "target": "Generalized Pareto Function",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper shows GPF is key mathematical implementation of EVT, especially for tail modeling"
+          },
+          {
+            "source": "Tail Distribution Modeling",
+            "target": "Generalized Pareto Function",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "Paper explicitly uses GPF as mathematical framework for modeling tail distributions"
+          },
+          {
+            "source": "Order Statistics Framework",
+            "target": "Percentile-Based Estimation",
+            "relation": "enables",
+            "confidence": 8,
+            "explanation": "Paper shows order statistics framework enables percentile-based parameter estimation approach"
+          },
+          {
+            "source": "Percentile-Based Estimation",
+            "target": "Percentile Parameter Estimation",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper describes specific percentile parameter estimation technique implementing this approach"
+          },
+          {
+            "source": "Tail Distribution Modeling",
+            "target": "Empirical Tail Distribution",
+            "relation": "implemented-via",
+            "confidence": 8,
+            "explanation": "Paper uses empirical tail distribution as practical implementation for modeling tail behavior"
+          },
+          {
+            "source": "Statistical Prediction",
+            "target": "Distribution Extrapolation",
+            "relation": "requires",
+            "confidence": 7,
+            "explanation": "Paper implies statistical prediction of extremes requires distribution extrapolation capabilities"
+          },
+          {
+            "source": "Percentile Parameter Estimation",
+            "target": "Consistency Testing",
+            "relation": "validated-by",
+            "confidence": 7,
+            "explanation": "Paper discusses using consistency testing to validate parameter estimates"
+          },
+          {
+            "source": "Sample Size Selection",
+            "target": "Consistency Testing",
+            "relation": "enables",
+            "confidence": 8,
+            "explanation": "Paper shows proper sample size selection enables meaningful consistency testing"
+          }
+        ],
+        "Level1": [
+          "Percentile Parameter Estimation",
+          "Sample Size Selection",
+          "Empirical Tail Distribution",
+          "Consistency Testing",
+          "Quantile-Based Inference"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements and strong implications in the paper, particularly around the core methodology of using generalized Pareto functions and percentile-based estimation for extreme value analysis. The connections between theoretical concepts (Level 3) and their mathematical formulations (Level 2) are especially clear. Some concepts like Quantile-Based Inference have fewer direct connections in the paper text, though they are contextually present. The confidence score reflects the strong paper evidence for most relations while acknowledging some connections require moderate inference from context.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 6294,
+          "pass1_completion_tokens": 319,
+          "pass2_prompt_tokens": 6926,
+          "pass2_completion_tokens": 892,
+          "prompt_tokens": 13220,
+          "completion_tokens": 1211,
+          "total_tokens": 14431
+        }
+      }
+    }
+  ],
+  "cross_paper_relations": [
+    {
+      "source": "Extreme Value Theory",
+      "source_paper": "paper_4",
+      "target": "Extreme Value Theory",
+      "target_paper": "paper_5",
+      "relation": "applies",
+      "confidence": 9,
+      "explanation": "Paper 4's ExGAN explicitly applies EVT principles from Paper 5's foundational statistical framework to generate extreme samples, drawing from the classical theory for modeling distribution tails"
+    },
+    {
+      "source": "Stochastic-Robust Optimization",
+      "source_paper": "paper_2",
+      "target": "Extreme Value Theory",
+      "target_paper": "paper_5",
+      "relation": "combines",
+      "confidence": 7,
+      "explanation": "Paper 2's optimization method incorporates extreme event modeling principles established in Paper 5's statistical framework to handle extreme weather events in energy systems"
+    },
+    {
+      "source": "ExGAN Architecture",
+      "source_paper": "paper_4",
+      "target": "Extreme Weather Events",
+      "target_paper": "paper_2",
+      "relation": "addresses",
+      "confidence": 8,
+      "explanation": "Paper 4's ExGAN framework directly addresses the need to generate extreme scenarios like the weather events that Paper 2 identifies as critical challenges for energy systems"
+    },
+    {
+      "source": "Autoencoder framework",
+      "source_paper": "paper_3",
+      "target": "Distribution Shifting",
+      "target_paper": "paper_4",
+      "relation": "related-to",
+      "confidence": 6,
+      "explanation": "Both papers use deep learning architectures to transform data distributions - Paper 3 for time series representation and Paper 4 for generating extreme samples"
+    }
+  ],
+  "cross_paper_confidence": 7,
+  "cross_paper_explanation": "The strongest connections exist between papers 4 and 5 (theoretical foundations and application of EVT), and papers 2 and 4 (extreme event generation and analysis). Papers 1 and 3 have fewer direct connections to the extreme-value focused papers. The identified relations are well-supported by paper content, particularly in the EVT and extreme event generation domains.",
+  "_cross_paper_token_usage": {
+    "prompt_tokens": 4772,
+    "completion_tokens": 545,
+    "total_tokens": 5317
+  }
+}

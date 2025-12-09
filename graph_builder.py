@@ -138,49 +138,197 @@ class GraphBuilder:
             "dashes": dashes
         }
     
-    def build_graph(self, hlg: Dict) -> nx.DiGraph:
+    def _parse_evaluation_issues(self, eval_data: Dict, hlg: Dict = None) -> Dict:
+        """
+        Parse evaluation data to extract issues mapped to specific nodes and relations.
+        
+        Args:
+            eval_data: Evaluation result dictionary
+            hlg: Optional HLG data to match node names against
+            
+        Returns:
+            Dictionary with:
+                - node_issues: Dict mapping node names to list of issues
+                - relation_issues: Dict mapping (source, target) tuples to list of issues
+                - missing_concepts: List of missing concepts mentioned
+        """
+        node_issues = {}
+        relation_issues = {}
+        missing_concepts = []
+        
+        if not eval_data:
+            return {"node_issues": node_issues, "relation_issues": relation_issues, "missing_concepts": missing_concepts}
+        
+        # Get all node names from HLG for matching
+        all_nodes = set()
+        if hlg:
+            all_nodes.update(hlg.get("Level3", []))
+            all_nodes.update(hlg.get("Level2", []))
+            all_nodes.update(hlg.get("Level1", []))
+            for inferred in hlg.get("InferredNodes", []):
+                all_nodes.add(inferred.get("node", ""))
+        
+        # Get all relations for matching
+        all_relations = []
+        if hlg:
+            for rel in hlg.get("Relations", []):
+                all_relations.append((rel.get("source", ""), rel.get("target", "")))
+            for rel in hlg.get("InferredRelations", []):
+                all_relations.append((rel.get("source", ""), rel.get("target", "")))
+        
+        import re
+        
+        # Parse correctness issues
+        correctness = eval_data.get("correctness", {})
+        for issue in correctness.get("issues", []):
+            issue_type = issue.get("type", "")
+            description = issue.get("description", "")
+            
+            if issue_type == "missing_concept":
+                missing_concepts.append(description)
+            elif issue_type == "wrong_level":
+                # Try to match node names from description against actual nodes
+                for node in all_nodes:
+                    if node.lower() in description.lower() or description.lower() in node.lower():
+                        if node not in node_issues:
+                            node_issues[node] = []
+                        node_issues[node].append(f"⚠️ Wrong Level: {description}")
+                        break
+                # Also try regex as fallback
+                if not any(node in node_issues for node in all_nodes):
+                    match = re.search(r'"([^"]+)"', description)
+                    if match:
+                        potential_name = match.group(1)
+                        for node in all_nodes:
+                            if potential_name.lower() in node.lower() or node.lower() in potential_name.lower():
+                                if node not in node_issues:
+                                    node_issues[node] = []
+                                node_issues[node].append(f"⚠️ Wrong Level: {description}")
+                                break
+            elif issue_type == "hallucination":
+                # Try to match nodes
+                for node in all_nodes:
+                    if node.lower() in description.lower():
+                        if node not in node_issues:
+                            node_issues[node] = []
+                        node_issues[node].append(f"⚠️ Hallucination: {description}")
+                # Try to match relations
+                for source, target in all_relations:
+                    if source.lower() in description.lower() and target.lower() in description.lower():
+                        key = (source, target)
+                        if key not in relation_issues:
+                            relation_issues[key] = []
+                        relation_issues[key].append(f"⚠️ Hallucination: {description}")
+            elif issue_type == "inaccurate_relation":
+                # Try to match relations
+                for source, target in all_relations:
+                    if source.lower() in description.lower() and target.lower() in description.lower():
+                        key = (source, target)
+                        if key not in relation_issues:
+                            relation_issues[key] = []
+                        relation_issues[key].append(f"⚠️ Inaccurate: {description}")
+        
+        # Parse conciseness issues
+        conciseness = eval_data.get("conciseness", {})
+        for issue in conciseness.get("issues", []):
+            issue_type = issue.get("type", "")
+            description = issue.get("description", "")
+            
+            if issue_type == "redundancy":
+                # Try to match redundant nodes
+                for node in all_nodes:
+                    if node.lower() in description.lower():
+                        if node not in node_issues:
+                            node_issues[node] = []
+                        node_issues[node].append(f"⚠️ Redundant: {description}")
+        
+        return {"node_issues": node_issues, "relation_issues": relation_issues, "missing_concepts": missing_concepts}
+    
+    def build_graph(self, hlg: Dict, eval_data: Dict = None) -> nx.DiGraph:
         """
         Build a NetworkX graph from HLG data (including inferred nodes if present).
         
         Args:
             hlg: Hierarchical logic graph dictionary
+            eval_data: Optional evaluation data to incorporate feedback into graph
             
         Returns:
             NetworkX directed graph
         """
         self.G = nx.DiGraph()
         
+        # Parse evaluation issues if provided
+        eval_issues = self._parse_evaluation_issues(eval_data, hlg) if eval_data else {"node_issues": {}, "relation_issues": {}, "missing_concepts": []}
+        node_issues = eval_issues["node_issues"]
+        relation_issues = eval_issues["relation_issues"]
+        
         # Add Level 3 nodes (research field problems & challenges) - PAPER-BASED
         for concept in hlg.get("Level3", []):
+            # Check for evaluation issues
+            issues = node_issues.get(concept, [])
+            issue_text = "\n".join(issues) if issues else ""
+            title_base = f"Level 3 - Problem (Paper): {concept}"
+            title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
+            
+            # Add warning border if there are issues
+            border_color = "#FF6B6B" if issues else None
+            border_width = 3 if issues else 2
+            
             self.G.add_node(
                 concept,
                 level="Level3",
                 color=self.level_colors["Level3"],
-                title=f"Level 3 - Problem (Paper): {concept}",
+                title=title_text,
                 size=30,
-                is_inferred=False
+                is_inferred=False,
+                borderWidth=border_width,
+                borderColor=border_color
             )
         
         # Add Level 2 nodes (mathematical/conceptual frameworks) - PAPER-BASED
         for concept in hlg.get("Level2", []):
+            # Check for evaluation issues
+            issues = node_issues.get(concept, [])
+            issue_text = "\n".join(issues) if issues else ""
+            title_base = f"Level 2 - Framework (Paper): {concept}"
+            title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
+            
+            # Add warning border if there are issues
+            border_color = "#FF6B6B" if issues else None
+            border_width = 3 if issues else 2
+            
             self.G.add_node(
                 concept,
                 level="Level2",
                 color=self.level_colors["Level2"],
-                title=f"Level 2 - Framework (Paper): {concept}",
+                title=title_text,
                 size=25,
-                is_inferred=False
+                is_inferred=False,
+                borderWidth=border_width,
+                borderColor=border_color
             )
         
         # Add Level 1 nodes (concrete technical implementations) - PAPER-BASED
         for technique in hlg.get("Level1", []):
+            # Check for evaluation issues
+            issues = node_issues.get(technique, [])
+            issue_text = "\n".join(issues) if issues else ""
+            title_base = f"Level 1 - Technical Solution (Paper): {technique}"
+            title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
+            
+            # Add warning border if there are issues
+            border_color = "#FF6B6B" if issues else None
+            border_width = 3 if issues else 2
+            
             self.G.add_node(
                 technique,
                 level="Level1",
                 color=self.level_colors["Level1"],
-                title=f"Level 1 - Technical Solution (Paper): {technique}",
+                title=title_text,
                 size=20,
-                is_inferred=False
+                is_inferred=False,
+                borderWidth=border_width,
+                borderColor=border_color
             )
         
         # Add PAPER-BASED relations
@@ -192,12 +340,21 @@ class GraphBuilder:
             explanation = relation.get("explanation", "")
             
             if source and target:
+                # Check for evaluation issues
+                issues = relation_issues.get((source, target), [])
+                issue_text = "\n".join(issues) if issues else ""
+                
                 # Determine edge styling based on same-level vs cross-level
                 style = self._determine_edge_color(source, target, is_cross_paper=False, 
                                                    is_inferred=False, rel_type=rel_type)
                 
-                # Include confidence in the edge title
-                title_text = f"[PAPER] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                # Include confidence and evaluation issues in the edge title
+                title_base = f"[PAPER] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
+                
+                # Use warning color for edges with issues
+                edge_color = "#FF6B6B" if issues else style["color"]
+                edge_width = style["width"] + 1 if issues else style["width"]
                 
                 self.G.add_edge(
                     source,
@@ -205,8 +362,8 @@ class GraphBuilder:
                     label=rel_type,
                     title=title_text,
                     arrows="to",
-                    color=style["color"],
-                    width=style["width"],
+                    color=edge_color,
+                    width=edge_width,
                     dashes=style["dashes"],
                     is_inferred=False
                 )
@@ -604,7 +761,7 @@ class GraphBuilder:
                 # This is from multi-paper mode, extract the concept name
                 display_label = node.split("::", 1)[1] if "::" in node else node
             
-            # Apply dashed border for inferred nodes
+            # Apply dashed border for inferred nodes, or warning border for issues
             node_params = {
                 "label": display_label,
                 "color": attrs.get("color", "#97C2FC"),
@@ -615,9 +772,19 @@ class GraphBuilder:
                 "fixed": False  # Allow free dragging in both x and y
             }
             
+            # Handle border styling
+            border_color = attrs.get("borderColor")
+            border_width = attrs.get("borderWidth", 2)
+            
             if is_inferred:
                 node_params["shapeProperties"] = {"borderDashes": [5, 5]}
                 node_params["borderWidth"] = 3
+            elif border_color:
+                # Warning border for nodes with evaluation issues
+                node_params["borderColor"] = border_color
+                node_params["borderWidth"] = border_width
+            else:
+                node_params["borderWidth"] = border_width
             
             net.add_node(node, **node_params)
         

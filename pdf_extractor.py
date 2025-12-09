@@ -28,7 +28,7 @@ def extract_text_from_pdf(pdf_path: str, section_aware: bool = True, max_chars: 
         doc = fitz.open(pdf_path)
         
         if section_aware:
-            text = _extract_priority_sections(doc, max_chars)
+            text, _ = _extract_priority_sections(doc, max_chars)
         else:
             # Legacy mode: extract all text
             text = ""
@@ -62,7 +62,7 @@ def extract_text_from_pdf(pdf_path: str, section_aware: bool = True, max_chars: 
         raise Exception(f"Error extracting text from PDF: {str(e)}")
 
 
-def _extract_priority_sections(doc, max_chars: int) -> str:
+def _extract_priority_sections(doc, max_chars: int) -> Tuple[str, int]:
     """
     Extract priority sections from a research paper.
     
@@ -71,10 +71,10 @@ def _extract_priority_sections(doc, max_chars: int) -> str:
     
     Args:
         doc: PyMuPDF document object
-        max_chars: Maximum characters to extract
+        max_chars: Maximum characters to extract (soft limit - may slightly exceed for complete sections)
         
     Returns:
-        Intelligently extracted text within character limit
+        Tuple of (extracted text, full text length)
     """
     # Extract all text first
     full_text = ""
@@ -82,12 +82,15 @@ def _extract_priority_sections(doc, max_chars: int) -> str:
         page = doc[page_num]
         full_text += page.get_text() + "\n"
     
+    full_text_length = len(full_text)
+    
     # Detect sections
     sections = _detect_sections(full_text)
     
     if not sections:
         # Fallback: if no sections detected, just take the beginning
-        return full_text[:max_chars] + "\n\n[...truncated...]" if len(full_text) > max_chars else full_text
+        extracted = full_text[:max_chars] + "\n\n[...truncated...]" if len(full_text) > max_chars else full_text
+        return (extracted, full_text_length)
     
     # Define section priorities (higher = more important)
     priority_map = {
@@ -129,19 +132,25 @@ def _extract_priority_sections(doc, max_chars: int) -> str:
     # Sort by priority (descending)
     prioritized_sections.sort(key=lambda x: x[0], reverse=True)
     
-    # Build output text within character limit
+    # Build output text within character limit (soft limit - allow slight overflow for complete sections)
     output_parts = []
     current_length = 0
+    soft_limit = max_chars * 1.1  # Allow 10% overflow to complete sections
     
     for priority, section_name, section_text in prioritized_sections:
         section_header = f"\n\n=== {section_name} ===\n\n"
         section_with_header = section_header + section_text
         
-        if current_length + len(section_with_header) <= max_chars:
+        # Use soft limit for adding complete sections, hard limit for partial
+        if current_length + len(section_with_header) <= soft_limit:
+            output_parts.append((priority, section_name, section_with_header))
+            current_length += len(section_with_header)
+        elif current_length + len(section_with_header) <= max_chars:
+            # Still within hard limit, add it
             output_parts.append((priority, section_name, section_with_header))
             current_length += len(section_with_header)
         else:
-            # Try to fit partial section
+            # Try to fit partial section (only if we have meaningful space)
             remaining_chars = max_chars - current_length - len(section_header) - 50
             if remaining_chars > 500:  # Only include if we can get meaningful content
                 partial_text = section_text[:remaining_chars] + "\n\n[...section truncated...]"
@@ -154,9 +163,9 @@ def _extract_priority_sections(doc, max_chars: int) -> str:
     
     if not result_text.strip():
         # Fallback if something went wrong
-        return full_text[:max_chars]
+        result_text = full_text[:max_chars]
     
-    return result_text
+    return (result_text, full_text_length)
 
 
 def _detect_sections(text: str) -> List[Tuple[str, int, int]]:
@@ -219,7 +228,7 @@ def _detect_sections(text: str) -> List[Tuple[str, int, int]]:
     return sections
 
 
-def extract_text_from_pdf_bytes(pdf_bytes: bytes, section_aware: bool = True, max_chars: int = 15000) -> str:
+def extract_text_from_pdf_bytes(pdf_bytes: bytes, section_aware: bool = True, max_chars: int = 15000) -> Tuple[str, int]:
     """
     Extract text from PDF file bytes (useful for uploaded files).
     
@@ -229,22 +238,23 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes, section_aware: bool = True, ma
         max_chars: Maximum characters to extract (default: 15000)
         
     Returns:
-        Extracted text as a string, optimized for LLM analysis
+        Tuple of (extracted text, full text length)
     """
     try:
         doc = fitz.open(stream=pdf_bytes, filetype="pdf")
         
         if section_aware:
-            text = _extract_priority_sections(doc, max_chars)
+            text, full_length = _extract_priority_sections(doc, max_chars)
         else:
             # Legacy mode: extract all text
             text = ""
             for page_num in range(len(doc)):
                 page = doc[page_num]
                 text += page.get_text()
+            full_length = len(text)
         
         doc.close()
-        return text
+        return (text, full_length)
     
     except Exception as e:
         raise Exception(f"Error extracting text from PDF bytes: {str(e)}")
