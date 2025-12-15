@@ -80,6 +80,63 @@ class GraphBuilder:
         self.intra_paper_cross_level_color = "#3498DB"  # Blue - cross level connections
         self.cross_paper_color = "#FF00FF"  # Magenta - cross paper connections
     
+    def _get_paper_number(self, paper_id: str) -> str:
+        """
+        Extract paper number from paper_id (e.g., "paper_1" -> "1").
+        
+        Args:
+            paper_id: Paper identifier like "paper_1", "paper_2", etc.
+            
+        Returns:
+            Paper number as string (e.g., "1", "2")
+        """
+        if not paper_id:
+            return ""
+        # Extract number from "paper_1" -> "1"
+        parts = paper_id.split("_")
+        if len(parts) > 1:
+            return parts[-1]
+        return paper_id
+    
+    def _wrap_text(self, text: str, max_length: int = 80) -> str:
+        """
+        Wrap long text at word boundaries to prevent tooltip cutoff.
+        
+        Args:
+            text: Text to wrap
+            max_length: Maximum characters per line
+            
+        Returns:
+            Text with line breaks at word boundaries
+        """
+        if not text or len(text) <= max_length:
+            return text
+        
+        words = text.split()
+        lines = []
+        current_line = []
+        current_length = 0
+        
+        for word in words:
+            word_length = len(word)
+            # Calculate space needed: word length + 1 space (if not first word)
+            space_needed = word_length + (1 if current_line else 0)
+            
+            # If adding this word would exceed max_length, start a new line
+            if current_length + space_needed > max_length and current_line:
+                lines.append(' '.join(current_line))
+                current_line = [word]
+                current_length = word_length
+            else:
+                current_line.append(word)
+                current_length += space_needed
+        
+        # Add the last line
+        if current_line:
+            lines.append(' '.join(current_line))
+        
+        return '\n'.join(lines)
+    
     def _get_node_level_number(self, node_id: str) -> int:
         """
         Get numeric level (1, 2, or 3) for a node.
@@ -283,7 +340,7 @@ class GraphBuilder:
             # Check for evaluation issues
             issues = node_issues.get(concept, [])
             issue_text = "\n".join(issues) if issues else ""
-            title_base = f"Level 3 - Problem (Paper): {concept}"
+            title_base = f"Level 3 - Problem (Paper):\n{concept}"
             title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
             
             # Add warning border if there are issues
@@ -365,7 +422,8 @@ class GraphBuilder:
                                                    is_inferred=False, rel_type=rel_type)
                 
                 # Include confidence and evaluation issues in the edge title
-                title_base = f"[PAPER] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                wrapped_explanation = self._wrap_text(explanation)
+                title_base = f"[PAPER] {source}({rel_type}){target}\nConfidence: {confidence}/10\n{wrapped_explanation}"
                 title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
                 
                 # Use warning color for edges with issues
@@ -406,7 +464,8 @@ class GraphBuilder:
                 level_key = "Level1"
             
             # Make inferred nodes slightly transparent/lighter
-            title_text = f"[INFERRED] {node_level}: {node_name}\nConfidence: {confidence}/10\n{explanation}"
+            wrapped_explanation = self._wrap_text(explanation)
+            title_text = f"[INFERRED] {node_level}: {node_name}\nConfidence: {confidence}/10\n{wrapped_explanation}"
             
             self.G.add_node(
                 node_name,
@@ -433,7 +492,8 @@ class GraphBuilder:
                                                    is_inferred=True, rel_type=rel_type)
                 
                 # Inferred relations always have dashed lines
-                title_text = f"[INFERRED] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                wrapped_explanation = self._wrap_text(explanation)
+                title_text = f"[INFERRED] [{rel_type}]: {source} → {target}\nConfidence: {confidence}/10\n{wrapped_explanation}"
                 
                 self.G.add_edge(
                     source,
@@ -470,6 +530,7 @@ class GraphBuilder:
         for paper in papers:
             paper_id = paper['id']
             paper_name = paper['name']
+            paper_number = self._get_paper_number(paper_id)
             hlg = paper['hlg_data']
             colors = paper['color']
             
@@ -482,7 +543,7 @@ class GraphBuilder:
                     color=self.level_border_colors["Level3"],  # Fill color = level color
                     borderColor=colors['hex'],  # Border color = paper color
                     borderWidth=self.multi_paper_border_width,
-                    title=f"Level 3 - Problem [{paper_name}]: {concept}",
+                    title=f"Level 3 - Problem\n[Paper {paper_number}: {paper_name}]:\n{concept}",
                     size=30,
                     is_inferred=False,
                     paper_id=paper_id,
@@ -499,7 +560,7 @@ class GraphBuilder:
                     color=self.level_border_colors["Level2"],  # Fill color = level color
                     borderColor=colors['hex'],  # Border color = paper color
                     borderWidth=self.multi_paper_border_width,
-                    title=f"Level 2 - Framework [{paper_name}]: {concept}",
+                    title=f"Level 2 - Framework [Paper {paper_number}: {paper_name}]:\n {concept}",
                     size=25,
                     is_inferred=False,
                     paper_id=paper_id,
@@ -515,7 +576,7 @@ class GraphBuilder:
                     color=self.level_border_colors["Level1"],  # Fill color = level color
                     borderColor=colors['hex'],  # Border color = paper color
                     borderWidth=self.multi_paper_border_width,
-                    title=f"Level 1 - Technical Solution [{paper_name}]: {technique}",
+                    title=f"Level 1 - Technical Solution\n[Paper {paper_number}: {paper_name}]:\n{technique}",
                     size=20,
                     is_inferred=False,
                     paper_id=paper_id,
@@ -538,7 +599,8 @@ class GraphBuilder:
                     style = self._determine_edge_color(source_id, target_id, is_cross_paper=False, 
                                                        is_inferred=False, rel_type=rel_type)
                     
-                    title_text = f"[PAPER: {paper_name}] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                    wrapped_explanation = self._wrap_text(explanation)
+                    title_text = f"[Paper {paper_number}: {paper_name}]\n {source} \n({rel_type}) \n{target}\nConfidence: {confidence}/10\n{wrapped_explanation}"
                     
                     self.G.add_edge(
                         source_id,
@@ -578,7 +640,9 @@ class GraphBuilder:
                     size = 20
                     level_key = "Level1"
                 
-                title_text = f"[INFERRED - {paper_name}] {node_level}: {node_name}\nConfidence: {confidence}/10\n{explanation}"
+                paper_number = self._get_paper_number(paper_id)
+                wrapped_explanation = self._wrap_text(explanation)
+                title_text = f"[INFERRED- Paper {paper_number}: {paper_name}] {node_level}:\n{node_name}\nConfidence: {confidence}/10\n{wrapped_explanation}"
                 
                 self.G.add_node(
                     node_id,
@@ -610,7 +674,9 @@ class GraphBuilder:
                     style = self._determine_edge_color(source_id, target_id, is_cross_paper=False, 
                                                        is_inferred=True, rel_type=rel_type)
                     
-                    title_text = f"[INFERRED - {paper_name}] {rel_type}: {source} → {target}\nConfidence: {confidence}/10\n{explanation}"
+                    paper_number = self._get_paper_number(paper_id)
+                    wrapped_explanation = self._wrap_text(explanation)
+                    title_text = f"[INFERRED - Paper {paper_number}: {paper_name}]\n [{rel_type}]: {source} → {target}\nConfidence: {confidence}/10\n{wrapped_explanation}"
                     
                     self.G.add_edge(
                         source_id,
@@ -638,14 +704,17 @@ class GraphBuilder:
                 source_id = f"{source_paper}::{source}"
                 target_id = f"{target_paper}::{target}"
                 
-                # Get source and target paper names
+                # Get source and target paper names and numbers
                 source_paper_data = next((p for p in papers if p['id'] == source_paper), None)
                 target_paper_data = next((p for p in papers if p['id'] == target_paper), None)
                 source_paper_name = source_paper_data['name'] if source_paper_data else source_paper
                 target_paper_name = target_paper_data['name'] if target_paper_data else target_paper
+                source_paper_number = self._get_paper_number(source_paper)
+                target_paper_number = self._get_paper_number(target_paper)
                 
                 # Cross-paper edges have special styling (thick magenta dashed line)
-                title_text = f"[CROSS-PAPER] {rel_type}\n[{source_paper_name}] {source} → [{target_paper_name}] {target}\nConfidence: {confidence}/10\n{explanation}"
+                wrapped_explanation = self._wrap_text(explanation)
+                title_text = f"[CROSS-PAPER] \n[Paper {source_paper_number}: {source_paper_name}] \n{source}\n({rel_type})\n[Paper {target_paper_number}: {target_paper_name}]\n {target}\nConfidence: {confidence}/10\n{wrapped_explanation}"
                 
                 self.G.add_edge(
                     source_id,
@@ -772,6 +841,30 @@ class GraphBuilder:
                     if level in nodes_by_paper[paper_id]:
                         nodes_by_paper[paper_id][level].append((node, attrs))
             
+            # Count total nodes per level across all papers for adaptive radius
+            total_nodes_per_level = {"Level3": 0, "Level2": 0, "Level1": 0}
+            for paper_id, levels in nodes_by_paper.items():
+                for level, node_list in levels.items():
+                    total_nodes_per_level[level] += len(node_list)
+            
+            # Calculate adaptive radius based on node density per level
+            # Formula: radius = base_radius * (1 + density_factor * log(num_nodes + 1))
+            # density_factor controls how aggressively radius scales with node count
+            density_factor = 0.3  # Adjust this to control scaling sensitivity
+            
+            base_radius_map = {
+                "Level3": 1000,
+                "Level2": 650,
+                "Level1": 300
+            }
+            
+            adaptive_radius_map = {}
+            for level, base_radius in base_radius_map.items():
+                num_nodes = total_nodes_per_level.get(level, 0)
+                # Use natural logarithm for smooth scaling
+                adaptive_radius = base_radius * (1 + density_factor * math.log(num_nodes + 1))
+                adaptive_radius_map[level] = adaptive_radius
+            
             # Assign angle ranges to each paper
             num_papers = len(nodes_by_paper)
             angle_range_per_paper = 360.0 / num_papers if num_papers > 0 else 360.0
@@ -809,13 +902,8 @@ class GraphBuilder:
                     angle_deg = paper_start_angle + angle_within_paper
                     angle = angle_deg * (math.pi / 180)  # Convert to radians
                     
-                    # Radius based on level
-                    radius_map = {
-                        "Level3": 1000,
-                        "Level2": 650,
-                        "Level1": 300
-                    }
-                    radius = radius_map.get(level, 200)
+                    # Use adaptive radius based on total node count at this level
+                    radius = adaptive_radius_map.get(level, 200)
                     
                     # Calculate x, y position on circle
                     node_positions[node] = {
@@ -823,7 +911,19 @@ class GraphBuilder:
                         "y": radius * math.sin(angle)
                     }
                 else:
-                    node_positions[node] = {"x": 0, "y": 0}
+                    # Fallback: Node doesn't have paper_id or isn't in nodes_by_paper
+                    # Position it based on level with a default radius
+                    fallback_radius_map = {
+                        "Level3": 1000,
+                        "Level2": 650,
+                        "Level1": 300
+                    }
+                    fallback_radius = fallback_radius_map.get(level, 200)
+                    # Place at a default angle (e.g., 0 degrees)
+                    node_positions[node] = {
+                        "x": fallback_radius * math.cos(0),
+                        "y": fallback_radius * math.sin(0)
+                    }
         
         for node, attrs in self.G.nodes(data=True):
             level = attrs.get("level", "Level1")
@@ -834,19 +934,27 @@ class GraphBuilder:
                     x_pos = node_positions[node]["x"]
                     y_pos = node_positions[node]["y"]
                 else:
-                    # Single-paper circular layout: distribute by level (original method)
-                    radius_map = {
+                    # Single-paper circular layout: distribute by level with adaptive radius
+                    # Calculate adaptive radius based on node density per level
+                    # Formula: radius = base_radius * (1 + density_factor * log(num_nodes + 1))
+                    density_factor = 0.3  # Adjust this to control scaling sensitivity
+                    
+                    base_radius_map = {
                         "Level3": 1000,
                         "Level2": 650,
                         "Level1": 300
                     }
-                    radius = radius_map.get(level, 200)
                     
                     # Get nodes in this level for angular distribution
                     if level in nodes_by_level:
                         level_nodes = nodes_by_level[level]
                         node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
                         num_nodes = len(level_nodes)
+                        
+                        # Calculate adaptive radius based on node count at this level
+                        base_radius = base_radius_map.get(level, 200)
+                        # Use natural logarithm for smooth scaling
+                        radius = base_radius * (1 + density_factor * math.log(num_nodes + 1))
                         
                         # Calculate angle: evenly distribute around circle
                         # Add offset per level to avoid alignment (Level3: 0°, Level2: 30°, Level1: 60°)
@@ -858,8 +966,13 @@ class GraphBuilder:
                         x_pos = radius * math.cos(angle)
                         y_pos = radius * math.sin(angle)
                     else:
-                        x_pos = 0
-                        y_pos = 0
+                        # Fallback: Node's level not in nodes_by_level
+                        # Position it based on level with a default radius and angle
+                        base_radius = base_radius_map.get(level, 200)
+                        radius = base_radius
+                        # Place at a default angle (0 degrees) to avoid center
+                        x_pos = radius * math.cos(0)
+                        y_pos = radius * math.sin(0)
             else:
                 # Linear layout: horizontal lines (original)
                 level_y_map = {

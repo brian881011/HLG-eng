@@ -1,0 +1,796 @@
+{
+  "papers": [
+    {
+      "id": "paper_1",
+      "name": "全球模式FGOALS-f和NICAM16大气分量模式水平分辨率提高对亚洲季风区极端降水模拟的影响.pdf",
+      "text": "\n\n=== CWD ===\n\nCWD\n其中, i表示天, pre i表示该次持续降水事件在第i天的日 \n降水量. \n(3) DPI: DPI定义为每年夏季极端持续降水事件的 \n日降水强度(单位: mm d −1):   \nDPI = TPA\nCWD.\n(2)\n1.3 FGOALS-f和NICAM16 系列版本模式和试验 \n介绍 \nF G O A L S - f 是L A S G 开发的全球气候模式.  \nFGOALS-f耦合模式版本包含低分辨率FGOALS-f3-L、 \n高分辨率FGOALS-f3-H和超高分辨率FGOALS-f3-HH \n三个版本, 模式及数据描述详见 [6,8,9]. 其大气分量是 \nFAMIL [10,11], 采用立方球面网格静力平衡框架, 大气模 \n式中每个网格单元包含的网格数分别为96个(C96)、 \n384个(C384)和768个(C768), 对应水平分辨率分别为1° \n(~100 km)、0.25°(~25 km)和0.125°(~12.5 km). 垂直方 \n向模式采用混合坐标系32层, 模式层顶为2.16 hPa \n(~45 km). 模式的物理过程主要包括尺度自适应的显示 \n对流计算方案 [12]、基于湍流动能(turbulent kinetic en­\nergy, TKE)诊断的边界层方案 [13]、单参数的云微物理 \n方案 [14]、RRTMG辐射传输方案 [15]以及重力波拖曳方 \n案 [16]等. 对比这三个分辨率版本, 除了提高分辨率所必 \n要的减少模式积分时间步长以满足Courant-Friedrichs- \nLewy判据(CFL Criterion)以外, 在物理过程上没有进一 \n步修改, 以满足参加CMIP6 HighResMIP的试验要求. \nNICAM16由日本国立海洋研究开发机构、大气与 \n海洋研究所、东京大学、理化学研究所联合开发 [17]. \n模式基于正二十面体网格非静力平衡框架, 包含三种 \n水平分辨率, 分别为NICAM16-7S(56 km网格)、NI­\nCAM16-8S(28 km网格)和NICAM16-9S(14 km网格), \n物理方案、参数以及初始和边界条件在不同的水平分 \n辨率间保持一致. 模式采用混合坐标系, 垂直方向共有 \n38层, 模型顶部高度约为40 km.  \n根据CMIP6试验要求, 本文所有AMIP试验都采用 \n观测的海温和海冰进行强迫. 另外, 包括温室气体等在 \n2025 年 12 月\n第 70 卷\n第 36 期  \n6154  \n\n内的所有外强迫场随时间变化. 除NICAM16-9S以外, \n所有试验数据都为2001~2010十年的结果. 由于数据源 \n本身限制, NICAM16-9S为1951~1960年十年的结果, 但 \n从气候态的角度看, 十年平均有一定的代表性.  \n2 高分辨率模式对气候平均降水和极端 \n降水的模拟 \n图1给出了观测和不同分辨模式模拟的北半球夏 \n季(6~8月)十年气候平均的小时平均降水率空间分布 \n图. 从观测的总体分布上看, 降水的极大值中心主要位 \n于孟加拉湾北部和青藏高原南部, 以及赤道东太平洋 \n地区. 受亚洲夏季风系统的影响, 全球强降水区域主要 \n位于印度洋、海洋性大陆以及西太平洋地区. 此外, 赤 \n道略偏北存在热带辐合带的条状降水分布型. 从两个 \n模式的低分辨率模拟结果上看(图1(b1), (b2)), 两个模 \n式都基本能够模拟出全球降水的主要分布型. 然而, 模 \n式也存在较为系统性的偏差. 例如两个模式的偏差场 \n(图1(e1), (e2))都表现为高估了西太平洋以及热带太平 \n洋地区的降水, 而低估了亚洲大陆及热带印度洋、海 \n洋性大陆以及北美大陆和南美大陆北部的降水. 相比 \n较而言, FGOALS-f3-L模式对西太平洋地区的降水明 \n显模拟偏强, 是主要的模拟偏差, 而NICAM16-7S模式 \n对西太平洋降水的模拟量级与观测相当, 但是分布上 \n南北半球两个降水中心较为分散, 存在“双热带辐合 \n带”模拟现象. 此外, NICAM16-7S模式对热带太平洋 \n地区和热带大西洋地区降水的模拟明显高估.  \n两个模式的分辨率提高到25 km左右后(图1(c1), \n(c2)), 高分辨率模式对全球降水分布的模拟在大尺度 \n分布上没有太大变化, 而局部降水分布的细节上模拟 \n更加突出. 此外, 在西太平洋地区, 两个高分辨率模式 \n的降水模拟量级都有所减少. 从偏差场上(图1(f1), (f2)) \n可以看出, FGOALS-f3-H在西太平洋地区模拟的降水 \n正偏差相比低分辨率模式有所减少, 而NICAM16-8S相 \n比其低分辨率版本在西太平洋出现了较为明显的负偏 \n差. 观测当中西太平洋的降水中心, 在25 km的版本当 \n中没有很好的模拟出来(图1(c2)). 当模式分辨率进一步 \n提高到10 km左右时(图1(d1), (d2)), FGOALS-f3-HH模 \n式模拟的降水大尺度分布相对于低分辨率版本基本没 \n有发生变化, 而西太平洋的降水模拟正偏差进一步减 \n少(图1(g1)). 而NICAM16-9S模拟的全球大尺度降水分 \n布与低分辨率版本出现了较大差异, 热带印度洋和海 \n洋性大陆地区降水几乎消失, 出现了较大的负偏差分 \n布(图1(g2)). 两个高分辨率模式的模拟差异可能跟模 \n式分别采用静力平衡假设和非静力平衡假设方案相关. \nNICAM16模式的非静力平衡假设方案在模式水平分 \n辨率提高后对热带强降水的模拟影响很大.  \n有不少研究表明模式水平分辨率对极端降水的模 \n拟性能较为敏感, 提高模式分辨率应有助于模式对极 \n端降水能力的提高 [5,18~21]. 我们计算了两个模式不同分 \n辨率的降水极值(分别标注于图1(a), (b1), (b2), (c1), \n(c2), (d1), (d2)中右上角). 相比于GPM卫星观测的 \n1.43 mm h−1, FGOALS-f系列模式模拟的降水极值随着 \n分辨率增加明显增多, 相比观测偏强. 即使是100 km低 \n分辨率的FGOALS-f3-L, 其最大降水强度也达到了 \n1.65 mm h−1. 对NICAM16系列模式来说, 其最大降水 \n强度也有类似特征: 其50 km低分辨率版本降水极值达 \n1.74 mm h−1, 而其25 km版本的降水极值却略有所下降 \n为1 . 5  m m  h −1 ,  其1 0  k m 左右版本迅速增加到 \n2.42 mm h−1, 表现出较为明显的非线性变化. \n为了进一步理解两个模式对亚印太季风区极端降 \n水模拟的特征, 图2中计算了观测和模式对降水模拟的 \n概率分布特征. 从图中可以看出, 对于暴雨级别以上 \n(≥50 mm d−1)的降水模拟, 在50~200 mm d−1的降水强 \n度上, FGOALS系列模式和NICAM16-9S都低估了降水 \n发生的频次. 此外, FGOALS-f3-L严重低估了 \n200 mm d−1以上的降水频次, 而分辨率提高到25和 \n12.5 km后, 极端降水频次的模拟得到很大的改进, 更 \n加接近于观测, 仅在500 mm d−1以上略有低估. 相反的, \nNICAM16系列模式在200 mm d−1以上的降水频次都有 \n所高估, 其分辨率提高到14 km后(9S), 反而是降低了极 \n端降水的模拟频次, 减少了模拟偏差.  \n对于中国地区的极端降水模拟来说, 考虑到站点 \n资料一般作为最接近真实的观测资料, 故我们采用了 \n站点观测资料来更准确的分析中国地区极端降水观测 \n特征. 基于模式数据计算极端降水指数时首先在原始 \n格点分辨率上进行计算, 再将格点数据得到的指数统 \n一双线性插值到站点位置进行模式评估. 此外, 我们计 \n算了3个极端降水指数(CWD、TPA、DPI), 从降水的 \n持续时间(CWD)、总降水强度(TPA)和平均日降水强 \n度(DPI)这三个维度来评估模式的模拟能力. 图3给出了 \n观测和FGOALS模式不同分辨率模拟的结果. 从CWD \n的观测和模拟上看, 观测中主要表现为沿西藏东南侧 \n和云南西部地区存在持续时间较长的降水, 以及我国 \n大陆东南部沿海省份存在CWD大值区(图3(a)). 100 km \n论 文  \n6155  \n\n的版本可以较好的模拟CWD的空间分布特征, 空间相 \n关系数达0.62, 均方根误差为1.87(图3(d)). 分辨率分别 \n提高到25和12.5 km后(图3(g), (j)), 模式对CWD空间分 \n布的模拟有一定的提升能力, 12.5 km版本空间相关系 \n图 1 2001~2010年北半球夏季(6~8月)逐小时分辨率(mm h −1)的气候平均降水空间分布和模拟偏差图. (a) 卫星观测(GPM)的结果; \n(b1) FGOALS-f3-L AMIP试验(100 km)的结果; (c1) FGOALS-f3-H AMIP试验(25 km)的结果; (d1) FGOALS-f3-HH AMIP试验(12.5 km)的结果; \n(b2) NICAM16-7S AMIP试验(50 km)的结果; (c2) NICAM16-8S AMIP试验(25 km)的结果; (d2) NICAM16-9S AMIP试验(14 km)的结果. \n(e1) FGOALS-f3-L AMIP试验模拟偏差; (f1) FGOALS-f3-H AMIP试验模拟偏差; (g1) FGOALS-f3-HH AMIP试验模拟偏差; (e2) NICAM16-7S \nAMIP试验模拟偏差; (f2) NICAM16-8S AMIP试验模拟偏差; (g2) NICAM16-9S AMIP试验模拟偏差 \nFigure 1 Spatial distribution of climatology of precipitation (mm h −1) in summer during 2001−2010 in the Northern Hemisphere summer and \nsimulation biases. (a) Satellite observation (GPM); (b1) FGOALS-f3-L AMIP experiment (100 km); (c1) FGOALS-f3-H AMIP experiment (25 km); \n(d1) FGOALS-f3-HH AMIP experiment (12.5 km); (b2) NICAM16-7S AMIP experiment (50 km); (c2) NICAM16-8S AMIP experiment (25 km); \n(d2) NICAM16-9S AMIP experiment (14 km). (e1) Bias of FGOALS-f3-L AMIP experiment; (f1) bias of FGOALS-f3-H AMIP experiment; (g1) bias \nof FGOALS-f3-HH AMIP experiment; (e2) bias of NICAM16-7S AMIP experiment; (f2) bias of NICAM16-8S AMIP experiment; (g2) bias of \nNICAM16-9S AMIP experiment  \n2025 年 12 月\n第 70 卷\n第 36 期  \n6156  \n\n数提高到0.64. 但是, 从均方根误差上看, 分辨率提高 \n后, 模式模拟的CWD均方根误差变大了, 这表明分辨率 \n提高对极端降水的持续时间会更加高估. \n从观测的总降水强度(TPA)上看(图3(b)), 强降水主 \n要发生在中国的中部和南部地区, 特别是两广地区的 \n强度最大. FGOALS低分辨率版本(图3(e))可以较好的 \n模拟出中国南部沿海地区的持续性降水强度, 但是中 \n部地区的持续性强降水模拟能力偏低. 分辨率提高后 \n(图3(h), (k)), 东南沿海局部地区的总降水强度模拟得 \n到改善, 其中12.5 km的版本空间相关系数为0.64, 均 \n方根误差为47.36, 相比低分辨率版本都有所提高. 我 \n们进一步分析了模式对日降水强度(DPI)的模拟能力 \n(图3(c), (f), (i), (l)). 结果表明, 观测的DPI分布与TPA总 \n体较为相似, 而模式对DPI的总体模拟能力要高于对 \nTPA的模拟. 12.5 km的高分辨率版本(图3(l))较好地模 \n拟出了DPI的空间范围和强度特征, 其空间相关系数最 \n高, 均方根误差也最低.  \n图4给出了NICAM16系列版本对这三个指数的模 \n拟技巧. 从降水的持续时间模拟上看, NICAM16系列版 \n本能够抓住CWD的大尺度分布特征, 但是中国南部沿 \n海地区的CWD大值区在中低分辨率版本没有很好的 \n模拟出来(图4(d), (g)), 而14 km左右的高分辨率版本的 \n模拟能力有一定程度提高(图4(j)), 但是高分辨率版本 \n在中国中东部对CWD有所低估, 因此空间相关系数相 \n比中低分辨率有所降低. 对总降水强度的模拟来说 \n(图4(b)), 不同分辨率的NICAM16可以模拟出东南沿海 \n的TPA大值区, 但是受持续时间(CWD)的模拟偏差影 \n响, 中国中部及东部地区的TPA没有很好的模拟出来. \n25 km的高分辨率版本(图4(h))的空间相关系数为0.61, \n均方根误差为46.76, 甚至比14 km的版本要好(图4(k)), \n说明提高分辨率并不能在所有极端降水指标上的有所 \n提高. 这一点在日降水强度(DPI)的模拟结果上也是类 \n似的. 25 km的模拟结果(图4(i))表现出了最好的模拟 \n水平.  \n从图3, 4的对比可知, FGOALS-f模式和NICAM16 \n模式在CWD和TPA这两个指数的空间分布上模拟结果 \n还是比较接近的, 而对于DPI的模拟具有一定的差异. \n例如, FGOALS-f3-HH (图3(l))模拟的DPI大值区主要 \n位于中国东部, 相比观测偏弱一些, 而NICAM16-9S \n(图4(l))模拟的DPI大值区主要位于我国华南以及华北 \n地区, 强度相比观测有所偏强. 造成这种差异的可能原 \n因在于NICAM16模式采用了非静力平衡假设, 因此其 \n垂直速度的模拟在分辨率提高的情况下可以迅速增强, \n导致极端降水强度的模拟偏强. 而FGOALS-f模式采用 \n静力平衡假设, 其垂直运动的模拟基于诊断, 因此该模 \n式模拟的极端降水强度相比NICAM16偏弱. 我们在图5 \n中比较了两个模式10 km左右高分辨率版本模拟的500 \nhPa垂直速度以及850 hPa水汽的空间分布特征. 可以明 \n显看出, NICAM16-9S模式模拟的垂直速度(图5(b))在 \n中国地区明显强于FGOALS-f3-HH的模拟结果(图5(a)). \n此外, 在低层的水汽分布上, NICAM16-9S模式模拟的 \n水汽大值区集中于中国东部地区(图5(d)), 也与图4(l)中 \n极端降水强度分布较为一致, 而FGOALS-f3-HH模拟的 \n水汽(图5(c))在中国东部地区明显少于NICAM16-9S模 \n式. 因此, 水汽条件和垂直运动差异是两个模式极端降 \n水模拟强度差异的直接原因.  \n3 结论和讨论 \n本文通过比较FGOALS-f和NICAM16系列版本的 \nAMIP试验揭示了全球大气模式水平分辨率从100 km \n左右提高到10 km左右, 对全球及亚洲夏季风区极端降 \n水模拟的影响. 主要结果表明, 随着分辨率的提高, 两 \n个模式极端降水量的极大值都有所提高, 但是强度上 \n比观测要偏强. 从大尺度空间分布上来说, 分辨率提高 \n减少了模拟的西太平洋暖池区降水. FGOALS-f模式在 \n该区域存在的降水正偏差在分辨率提高到12.5 km后明 \n显减小, 而NICAM16模式分辨率提高到14 km后, 该区 \n图 2 不同分辨率模式模拟的亚印太季风区(20°S~30°N, 60°E~180°E) \n降水发生概率分布图 \nFigure 2 Probability distribution of precipitation occurrence in \nsummer in the Asian-Australian monsoon region (20°S–30°N, 60°E– \n180°E) simulated by models with different horizontal resolutions  \n论 文  \n6157  \n\n图 3 观测和FGOALS模式不同分辨率模拟的中国地区极端降水指数. (a) 观测的CWD; (b) 观测的TPA; (c) 观测的DPI. (d, e, f)分别与(a, b, c)相 \n同,但为FGOALS-f3-L的模拟结果. (g, h, i)分别与(a, b, c)相同, 但为FGOALS-f3-H的模拟结果. (j, k, l)分别与(a, b, c)相同, 但为FGOALS-f3-HH的 \n模拟结果. r为空间相关系数, σ为均方根误差 \nFigure 3 Extreme precipitation indices over China based on observations and FGOALS simulations with different model resolutions. (a) Observed \nCWD; (b) observed TPA; (c) observed DPI. (d, e, f) As in (a, b, c), but for FGOALS-f3-L; (g, h, i) as in (a, b, c), but for FGOALS-f3-H; (j, k, l) as in \n(a, b, c), but for FGOALS-f3-HH. r denotes the spatial correlation coefficient, and σ the root-mean-square error (RMSE)  \n2025 年 12 月\n第 70 卷\n第 36 期  \n6158  \n\n图 4 观测和NICAM16模式不同分辨率模拟的中国地区极端降水指数. (a) 观测的CWD; (b) 观测的TPA; (c) 观测的DPI; (d~f) NICAM16-7S \nAMIP试验(50 km)的结果; (g~i) NICAM16-8S AMIP试验(25 km)的结果; (j~l) NICAM16-9S AMIP试验(14 km)的结果 \nFigure 4 Extreme precipitation indices over China based on observations and NICAM16 simulations with different model resolutions. (a) Observed \nCWD; (b) observed TPA; (c) observed DPI. (d–f) Results from the NICAM16-7S AMIP experiment (50 km); (g–i) results from the NICAM16-8S \nAMIP experiment (25 km); (j–l) results from the NICAM16-9S AMIP experiment (14 km)  \n论 文  \n6159  \n\n域的主降水雨带几乎消失. 从亚印太地区降水的概率 \n分布上看, FGOALS-f模式25和12.5 km版本能够较好 \n的模拟300~500 mm d−1量级的极端降水, 而低估 \n500 mm d−1以上的极端降水. 相反, NICAM16系列版 \n本都高估了该区域的极端降水, 14 km分辨率的版本在 \n200 mm d−1量级以上更加接近观测. 从中国区域的3个 \n极端降水指数的模拟上看, 两个模式都能够较好的模 \n拟出这三个指数的空间分布特征, 其中FGOALS-f \n12.5 km的高分辨率版本对这三个指数的模拟技巧相比 \n低分辨率都有所提高, 表明了水平分辨率提升有助于 \n提高模式对中国地区极端降水的长期模拟和预估准 \n确率.  \n本文评估了FGOALS-f大气分量模式FAMIL和日 \n本NICAM16模式不同分辨率下AMIP试验对亚洲季风 \n区极端降水的模拟能力. 值得注意的是, 无论从气候 \n平均态还是极端降水概率分布的模拟上来说, 虽然两 \n个模式高分辨率AMIP试验的模拟结果有一定改进, 但 \n仍旧存在一些模拟偏差, 这说明提高模式分辨率仅是 \n改进极端降水模拟的条件之一, 发展与分辨率相适应 \n的物理过程方案, 解决对流“灰区问题”是改进高分 \n辨率极端降水模拟能力的重要途径 [22~25]. 此外, 还应 \n关注天气-次季节过程的模拟, 例如在西太平洋地区, \n夏季台风的路径和强度模拟是导致西太平洋和中国东 \n部地区极端降水成因的关键因素 [26~30], 因此加强台风 \n等天气-次季节系统的机理和模拟研究也是提高亚洲 \n季风区极端降水模拟和预测能力的重要途径之一. 最 \n后, 本文仅评估了AMIP试验的模拟结果, 然而固定 \nSST无法真实模拟海气界面交换的过程. 有研究表明, \n海气耦合过程对MJO, 台风等次季节过程的准确模拟 \n有重要作用 [31~34]. 因此, 利用海气耦合模式开展高分 \n辨率模拟也是提高亚洲季风区极端降水模拟的另一重 \n要途径.   \n图 5 极端降水事件合成的500 hPa垂直速度(Pa s −1)以及850 hPa比湿(kg kg −1)的模拟结果. (a) FGOALS-f3-HH模拟的垂直速度; (b) NICAM16- \n9S模拟的垂直速度; (c) FGOALS-f3-HH模拟的比湿; (d) NICAM16-9S模拟的比湿 \nFigure 5 Simulated vertical velocity (Pa s −1) at 500 hPa and specific humidity (kg kg −1) at 850 hPa for extreme precipitation events. (a) Vertical \nvelocity from FGOALS-f3-HH; (b) vertical velocity from NICAM16-9S; (c) specific humidity from FGOALS-f3-HH; (d) specific humidity from \nNICAM16-9S  \n2025 年 12 月\n第 70 卷\n第 36 期  \n6160  \n\n致谢\n感谢国家重大科技基础设施项目“地球系统数值模拟装置”提供计算资源支持.  \n参考文献  \n1  Huang Z L, Wu X F, Mao J Y. An Evaluation for impacts of the horizontal resolution of CMIP6 models on simulating extreme summer rainfall over \nsouthwest China (in Chinese). Plateau Meteorol, 2021, 40: 1470‒1483 [黄子立, 吴小飞, 毛江玉. CMIP6模式水平分辨率对模拟我国西南地区 \n夏季极端降水的影响评估. 高原气象, 2021, 40: 1470‒1483]   \n2  Chen Q L, Liu H, Hu M, et al. A review of the studies on extreme precipitation in the complex terrain region on the eastern side of the Tibetan \nPlateau (in Chinese). Torrent Rain Disast, 2024, 43: 255‒265 [陈权亮, 刘皓, 胡淼, 等. 青藏高原东侧复杂地形区极端降水研究进展. 暴雨灾害, \n2024, 43: 255‒265]   \n3  Covey C, Gleckler P J, Doutriaux C, et al.  Metrics for the diurnal cycle of precipitation: toward routine benchmarks for climate models. J Clim, \n2016, 29: 4461–4471  \n4  Song J, Song F, Feng Z, et al.  Realistic precipitation diurnal cycle in global convection-permitting models by resolving mesoscale convective \nsystems. Geophys Res Lett, 2024, 51: e2024GL109945  \n5  Haarsma R J, Roberts M J, Vidale P L, et al.  High resolution model intercomparison project (HighResMIP v1.0) for CMIP6. Geosci Model Dev, \n2016, 9: 4185–4208  \n6  Bao Q, Liu Y, Wu G, et al.  CAS FGOALS-f3-H and CAS FGOALS-f3-L outputs for the high-resolution model intercomparison project simulation \nof CMIP6. Atmos Ocean Sci Lett, 2020, 13: 576–581  \n7  Jin D, Oreopoulos L, Lee D, et al.  Cloud-precipitation hybrid regimes and their projection onto IMERG precipitation data. J Appl Meteor \nClimatology, 2021, 60: 733–748  \n8  He B, Bao Q, Wang X, et al.  CAS FGOALS-f3-L model datasets for CMIP6 historical atmospheric model intercomparison project simulation. Adv \nAtmos Sci, 2019, 36: 771–778  \n9  He B, Yu Y, Bao Q, et al.  CAS FGOALS-f3-L model dataset descriptions for CMIP6 DECK experiments. Atmos Ocean Sci Lett, 2020, 13: 582– \n588 \n10  Zhou L, Bao Q, Liu Y, et al.  Global energy and water balance: characteristics from Finite-volume Atmospheric Model of the IAP/LASG \n(FAMIL1). J Adv Model Earth Syst, 2015, 7: 1–20 \n11  Li J, Bao Q, Liu Y, et al.  Evaluation of FAMIL2 in simulating the climatology and seasonal-to-interannual variability of tropical cyclone \ncharacteristics. J Adv Model Earth Syst, 2019, 11: 1117–1136 \n12  Bao Q, Li J. Progress in climate modeling of precipitation over the Tibetan Plateau. Natl Sci Rev, 2020, 7: 486–487 \n13  Bretherton C S, Park S. A new moist turbulence parameterization in the Community Atmosphere Model. J Clim, 2009, 22: 3422–3448 \n14  Lin Y L, Farley R D, Orville H D. Bulk parameterization of the snow field in a cloud model. J Clim Appl Meteor, 1983, 22: 1065–1092 \n15  Clough S A, Shephard M W, Mlawer E J, et al.  Atmospheric radiative transfer modeling: a summary of the AER codes. J Quantit Spectr Radiative \nTransfer, 2005, 91: 233–244 \n16  Palmer T N, Shutts G J, Swinbank R. Alleviation of a systematic westerly bias in general circulation and numerical weather prediction models \nthrough an orographic gravity wave drag parametrization. Quart J R Meteoro Soc, 1986, 112: 1001–1039 \n17  Kodama C, Ohno T, Seiki T, et al.  The nonhydrostatic icosahedral atmospheric model for CMIP6 HighResMIP simulations (NICAM16-S): \nexperimental design, model description, and impacts of model updates. Geosci Model Dev, 2021, 14: 795–820 \n18  Wehner M F, Reed K A, Li F, et al.  The effect of horizontal resolution on simulation quality in the Community Atmospheric Model, CAM 5.1. J \nAdv Model Earth Syst, 2014, 6: 980–997 \n19  Roberts M J, Camp J, Seddon J, et al.  Impact of model resolution on tropical cyclone simulation using the HighResMIP–PRIMAVERA multimodel \nensemble. J Clim, 2020, 33: 2557–2583 \n20  Kinter Iii J L, Cash B, Achuthavarier D, et al.  Revolutionizing climate modeling with project Athena: a multi-institutional, international \ncollaboration. Bull Am Meteorol Soc, 2013, 94: 231–245 \n21  Bador M, Boé J, Terray L, et al.  Impact of higher spatial atmospheric resolution on precipitation extremes over land in global climate models. JGR \nAtmos, 2020, 125: e2019JD032184 \n22  Sun Y, Yi L, Zhong Z, et al.  Performance of a new convective parameterization scheme on model convergence in simulations of a tropical cyclone \nat grey-zone resolutions. J Atmos Sci, 2014, 71: 2078–2088 \n23  Kramer M, Heinzeller D, Hartmann H, et al.  Assessment of MPAS variable resolution simulations in the grey-zone of convection against WRF \nmodel results and observations. Clim Dyn, 2020, 55: 253–276 \n24  Tomassini L, Willett M, Sellar A, et al.  Confronting the convective gray zone in the global configuration of the Met Office Unified Model. J Adv \n论 文  \n6161  \n\nModel Earth Syst, 2023, 15: e2022MS003418 \n25  Yu H Y, Li P X, Wang K C. A review on convection-permitting modeling of extreme precipitation (in Chinese). Chin Sci Bull, 2025, 70: 6137– \n6152 [余弘泳, 李普曦, 王开存. 对流可分辨尺度极端降水模拟研究综述. 科学通报, 2025, 70: 6137–6152]  \n26  Cao J, Zhao H, Wang B, et al.  Hemisphere-asymmetric tropical cyclones response to anthropogenic aerosol forcing. Nat Commun, 2021, 12: 6787 \n27  Cao J, Wang H, Zhao H, et al.  Reversed and comparable climate impacts from historical anthropogenic aerosol and GHG on global-scale tropical \ncyclone genesis potential. Environ Res Lett, 2022, 17: 094027 \n28  Moon Y, Kim D, Wing A A, et al. An evaluation of tropical cyclone rainfall structures in the HighResMIP simulations against satellite \nobservations. J Clim, 2022, 35: 7315–7338 \n29  Shan K Y, Yu X P, Song F F. Global warming is advancing the seasonal cycle of intense tropical cyclones (in Chinese). Chin Sci Bull, 2023, 68: \n4885‒4886 [单楷越, 余锡平, 宋丰飞. 全球变暖导致超强台风季节提前. 科学通报, 2023, 68: 4885‒4886]  \n30  Lee M, Min S K, Cha D H. Convection-permitting simulations reveal expanded rainfall extremes of tropical cyclones affecting the Republic of \nKorea due to anthropogenic warming. npj Clim Atmos Sci, 2023, 6: 176 \n31  Li H, Sriver R L. Impact of air–sea coupling on the simulated global tropical cyclone activity in the high-resolution Community Earth System \nModel (CESM). Clim Dyn, 2019, 53: 3731–3750 \n32  Pegion K, Kirtman B P. The impact of air–sea interactions on the simulation of tropical intraseasonal variability. J Clim, 2008, 21: 6616–6635 \n33  Hirons L C, Klingaman N P, Woolnough S J. The impact of air-sea interactions on the representation of tropical precipitation extremes. J Adv \nModel Earth Syst, 2018, 10: 550–559 \n34  Dong W J, Yan X D, Chou J M. The comment and prospect of research on coupling models of human-Earth system dynamics (in Chinese). Chin \nSci Bull, 2024, 69: 3454‒3465 [董文杰, 延晓冬, 丑洁明. 人-地系统动力学耦合模型研究的评述与展望.科学通报, 2024, 69: 3454‒3465]  \n2025 年 12 月\n第 70 卷\n第 36 期  \n6162  \n\nSummary for “全球模式FGOALS-f和NICAM16大气分量模式水平分辨率提高对亚洲季风区极端降水模拟的影响” \nThe impact of increased horizontal resolution in the \natmospheric components of global models FGOALS-f and \nNICAM16 on the simulation of extreme precipitation in the",
+      "full_text_length": 25572,
+      "color": {
+        "name": "Blue",
+        "hex": "#4A90E2",
+        "l3": "#4A90E2",
+        "l2p": "#9B59B6",
+        "l2m": "#50C878",
+        "l1": "#9B9B9B"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Extreme precipitation modeling",
+          "Model resolution impacts",
+          "Regional climate simulation",
+          "Precipitation bias reduction"
+        ],
+        "Level2": [
+          "Static vs non-static balance",
+          "Atmospheric dynamics framework",
+          "Precipitation probability distribution",
+          "Vertical motion diagnosis",
+          "Moisture transport modeling"
+        ],
+        "Relations": [
+          {
+            "source": "Model resolution impacts",
+            "target": "Extreme precipitation modeling",
+            "relation": "improves",
+            "confidence": 9,
+            "explanation": "Paper explicitly shows how increasing model resolution improves extreme precipitation modeling capabilities, with detailed comparisons across different resolutions"
+          },
+          {
+            "source": "Static vs non-static balance",
+            "target": "Vertical motion diagnosis",
+            "relation": "affects",
+            "confidence": 8,
+            "explanation": "Paper discusses how static vs non-static balance assumptions affect vertical motion simulation, particularly in NICAM16 vs FGOALS-f models"
+          },
+          {
+            "source": "Regional climate simulation",
+            "target": "Precipitation bias reduction",
+            "relation": "contributes-to",
+            "confidence": 7,
+            "explanation": "Paper shows how improved regional climate simulation helps reduce precipitation biases, especially in Asian monsoon region"
+          },
+          {
+            "source": "Atmospheric dynamics framework",
+            "target": "Vertical motion diagnosis",
+            "relation": "implements",
+            "confidence": 8,
+            "explanation": "Paper describes how different atmospheric dynamic frameworks implement vertical motion diagnosis differently"
+          },
+          {
+            "source": "High-resolution grid schemes",
+            "target": "Model resolution impacts",
+            "relation": "implements",
+            "confidence": 9,
+            "explanation": "Paper extensively discusses how different grid resolutions (from 100km to 10km) implement model resolution changes"
+          },
+          {
+            "source": "Physical parameterization",
+            "target": "Atmospheric dynamics framework",
+            "relation": "is-part-of",
+            "confidence": 7,
+            "explanation": "Paper describes physical parameterization schemes as key components of the atmospheric dynamics framework"
+          },
+          {
+            "source": "Moisture transport modeling",
+            "target": "Precipitation probability distribution",
+            "relation": "affects",
+            "confidence": 7,
+            "explanation": "Paper shows how moisture transport affects precipitation distribution, particularly in Asian monsoon region"
+          },
+          {
+            "source": "Statistical bias correction",
+            "target": "Precipitation bias reduction",
+            "relation": "implements",
+            "confidence": 6,
+            "explanation": "Paper implies statistical corrections help reduce precipitation biases in models"
+          },
+          {
+            "source": "Multi-model ensemble analysis",
+            "target": "Precipitation probability distribution",
+            "relation": "validates",
+            "confidence": 8,
+            "explanation": "Paper uses multiple model comparisons to validate precipitation distribution characteristics"
+          },
+          {
+            "source": "Moisture flux computation",
+            "target": "Moisture transport modeling",
+            "relation": "implements",
+            "confidence": 7,
+            "explanation": "Paper discusses moisture flux calculations as implementation of moisture transport modeling"
+          }
+        ],
+        "Level1": [
+          "High-resolution grid schemes",
+          "Physical parameterization",
+          "Precipitation indices calculation",
+          "Moisture flux computation",
+          "Statistical bias correction",
+          "Multi-model ensemble analysis"
+        ],
+        "overall_confidence": 7,
+        "overall_explanation": "The relations are well-supported by the paper's detailed discussion of model resolution impacts on precipitation simulation and the comparison between static/non-static frameworks. Most connections are explicitly stated or strongly implied. The paper focuses heavily on resolution impacts and model framework comparisons, providing strong evidence for those relations. Some lower-level technical relationships are less explicitly detailed but reasonably inferred from model descriptions.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 10901,
+          "pass1_completion_tokens": 341,
+          "pass2_prompt_tokens": 11528,
+          "pass2_completion_tokens": 797,
+          "prompt_tokens": 22429,
+          "completion_tokens": 1138,
+          "total_tokens": 23567
+        }
+      }
+    },
+    {
+      "id": "paper_2",
+      "name": "FIDE：极端感知时间序列的频率发射条件扩散.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract\nTime series generation is a crucial aspect of data analysis, playing a pivotal role in\nlearning the temporal patterns and their underlying dynamics across diverse fields.\nConventional time series generation methods often struggle to capture extreme\nvalues adequately, diminishing their value in critical applications such as scenario\nplanning and risk management for healthcare, finance, climate change adaptation,\nand beyond. In this paper, we introduce a conditional diffusion model called FIDE\nto address the challenge of preserving the distribution of extreme values in gen-\nerative modeling for time series. FIDE employs a novel high-frequency inflation\nstrategy in the frequency domain, preventing premature fade-out of the extreme\nvalues. It also extends the traditional diffusion-based model, enabling the genera-\ntion of samples conditioned on the block maxima, thereby enhancing the model’s\ncapacity to capture extreme events. Additionally, the FIDE framework incorporates\nthe Generalized Extreme Value (GEV) distribution within its generative modeling\nframework, ensuring fidelity to both block maxima and overall data distribution.\nExperimental results on real-world and synthetic data showcase the efficacy of\nFIDE over baseline methods, highlighting its potential in advancing Generative AI\nfor time series analysis, specifically in accurately modeling extreme events.\n1\n\n=== Methods ===\n\nMethods\nAR1\n\n=== Methods ===\n\nMethods\nAR1\n\n=== Methods ===\n\nMethods\nAR1\n\n=== Methods ===\n\nMethods\nAR1\n\n=== Introduction ===\n\nIntroduction\nGenerative models [18, 10, 13] have revolutionized the AI landscape, demonstrating their broad\napplicability across diverse domains, including computer vision and natural language processing.\nSuch models are designed to learn the underlying data distribution and exhibit resilience to overfitting\nwhile promoting automatic feature extraction. Diffusion-based models [12, 19], in particular, have\nemerged as a popular generative AI method due to their capability to generate realistic, high-quality\ndata. This paper examines the application of diffusion-based models for time series generation. In\nparticular, we investigate the following issue: How well do existing diffusion models preserve the\nfidelity of extreme values (i.e., tail distribution) of the original time series?\nThe modeling of extreme values in time series is essential for informed decision-making across diverse\napplications, including weather forecasting, earthquake prediction, and disease outbreak detection.\nEffective generative modeling of these extremes is important as it aids in learning the underlying\ndata distribution, facilitating data augmentation, and improving uncertainty estimation, all of which\nare crucial for developing robust risk management strategies and enhancing disaster preparedness\nmeasures. While there has been growing research on applying diffusion models for time series [20, 2],\ntheir ability to preserve the distribution of extreme values remains largely underexplored. In this\nstudy, we examine how effectively diffusion models preserve extreme values in the form of block\nmaxima [4], defined as the peak value within a specified time window.\nTo illustrate the difficulty of modeling the distribution of block maxima, Figure 1 shows the result of\napplying the Denoising Diffusion Probabilistic Model (DDPM) [12] to a synthetic AR(1) dataset.\n38th Conference on Neural Information Processing Systems (NeurIPS 2024).\n\n(a) All Values Distribution\n(b) Block Maxima Distribution\nFigure 1: Comparing the distributions of all values and block maxima values for real and generated\nsamples using DDPM [12] when applied to the synthetic AR(1) dataset.\nWhile DDPM shows proficiency in generating samples that closely align with the overall data\ndistribution (left diagram), it struggles to preserve the distribution of block maxima values (right\ndiagram) when the generated time series is partitioned into disjoint time windows.\nIn this paper, we identify the key shortcomings of existing diffusion models that hamper their\nability to accurately model block maxima values. We then present a novel framework to overcome\nthis limitation. Our key observation is that unusually large block maxima values, often linked\nto abrupt temporal changes, are strongly associated with high-frequency components of the time\nseries. As the diffusion-based generative model gradually introduces noise with a linearly increasing\nvariance schedule, it slowly diminishes the long-term trends (low-frequency components) of the time\nseries while quickly attenuating the high-frequency components. These high-frequency components\nare crucial for reproducing extreme block maxima values. This limitation hampers the accurate\nrepresentation of the block maxima, necessitating the development of new techniques.\nTo address this challenge, we propose an end-to-end diffusion model framework termed FIDE.\nFirst, to mitigate the rapid dissipation of high-frequency components in the diffusion model, we\nintroduce a novel high-frequency inflation strategy within the frequency domain. This strategic\naugmentation ensures the sustained emphasis on block maxima, preventing their premature fade-\nout. We further employ a conditional diffusion-based generative modeling approach to guide the\ntime series generation by conditioning on their block maxima. To enhance the preservation of the\nblock maxima distribution while learning the overall data distribution, we extend the conventional\nframework with a regularization term in the loss function based on the negative log-likelihood of\nthe Generalized Extreme Value (GEV) distribution. Using these strategies, we empirically show\nthat our approach effectively addresses the challenges of learning the overall data distribution while\nsimultaneously preserving the block maxima distribution.\n2\n\n=== Conclusions ===\n\nConclusions\nThis framework examines the challenges of applying diffusion models to capture extreme values in\ntime series. Through a comprehensive exploration of the constraints within current diffusion-based\nmodels, the proposed FIDE framework addresses these limitations by introducing a novel strategy\nto maintain high-frequency components of the time series. FIDE extends conventional diffusion\nmodels to enable conditional generation of block maxima by integrating a loss function based on\nthe generalized extreme value (GEV) distribution. The superiority of the framework over various\nbaseline methods is validated through rigorous experiments on both synthetic and real-world data.\n7\n\n=== Experimental Results ===\n\nExperimental Results\nTable 1 compares the performance of FIDE against the various baselines in terms of their ability\nto capture the block maxima distribution for 5 diverse datasets (AR1, Stock, Energy, Temperature,\nand ECG). In terms of the distribution metrics (JS divergence, KL divergence, and CRPS), FIDE\nconsistently achieves the best results, providing evidence of FIDE’s superior performance in preserv-\ning the block maxima distribution. For the Predictive Score metric, FIDE achieves the best results\nin 3 out of 5 datasets and ranks second in the remaining 2 datasets. To further illustrate FIDE’s\ncapabilities, Figures 5-(a) and (b) compare the distribution of block maxima values generated by\nDDPM [12] and FIDE for the AR(1) dataset. Note that, while DDPM struggles to capture the block\nmaxima distribution accurately, FIDE generates samples that more faithfully preserve the fidelity\nof the distribution. This improvement is particularly noticeable in the upper tail behavior, which is\ncritical for applications that require precise modeling of extreme block maxima values. This superior\nperformance is not surprising as it directly results from our method’s emphasis on block maxima\ndistribution, achieved through the introduction of frequency inflation, conditional generation based on\nblock maxima, and incorporation of the GEV distribution into the generative modeling framework.\nAs FIDE prioritizes the accurate modeling of block maxima, we have also evaluated its efficacy in\ncapturing the distribution of all (block maxima and non-block maxima) values in time series. The\n9\n\nTable 3 Ablation Study of generated samples’ block maxima distribution metrics and predictive score\nusing the proposed FIDE model and without individual component of the model\n\n=== Experimental Results ===\n\nExperimental Results\nTable 4 reports the evaluation of all values in time series using JS Divergence and predictive score,\ncomparing the performance of our proposed method against baseline methods.\n17\n\nTable 4 Comparison of generated samples’ (all values) JS Divergence and Predictive Score using the\nbaselines methods. Bold and Underlined entries denote the best and second-best result.\n\n=== Experiments Compute Resources ===\n\n8. Experiments Compute Resources\nQuestion: For each experiment, does the paper provide sufficient information on the com-\nputer resources (type of compute workers, memory, time of execution) needed to reproduce\nthe experiments?\nAnswer: [Yes]\nJustification: See 5.\nGuidelines:\n• The answer NA means that the paper does not include experiments.\n• The paper should indicate the type of compute workers CPU or GPU, internal cluster,\nor cloud provider, including relevant memory and storage.\n• The paper should provide the amount of compute required for each of the individual\nexperimental runs as well as estimate the total compute.\n• The paper should disclose whether the full research project required more compute\nthan the experiments reported in the paper (e.g., preliminary or failed experiments that\ndidn’t make it into the paper).\n\n=== Michigan State University ===\n\nMichigan State University\nEmails: {galibasa, ptan, lluo}@msu.edu\n\n=== Preliminaries ===\n\nPreliminaries\nConsider a time series dataset D = {xm,0}M\nm=1 comprising of M samples, where each sample\nxm,0 = (x1\nm,0, x2\nm,0, · · · , xT\nm,0) is a univariate time series of finite length T. Let fm,0 ∈RT be the\nFourier coefficients, whose k-th frequency component is obtained by applying the following discrete\nFourier transform on xm,0:\nf k\nm,0 =\nT\nX\nt=1\nxt\nm,0 e−i2πtk/T =\nT\nX\nt=1\n\u0014\nxt\nm,0 cos\n\u00122πtk\nT\n\u0013\n−i · xt\nm,0 sin\n\u00122πtk\nT\n\u0013\u0015\n(1)\nThe time series can be recovered from its Fourier coefficients using the following inverse discrete\nFourier transform:\nxt\nm,0 = 1\nT\nT\nX\nk=1\nf k\nm,0 ei2πtk/T = 1\nT\nT\nX\nk=1\n\u0012\nf k\nm,0 cos\n\u00122πtk\nT\n\u0013\n+ i · f k\nm,0 sin\n\u00122πtk\nT\n\u0013\u0013\n(2)\nFor brevity, we will drop the sample subscript m when it is clear from the context. Let, ωk = 2πk\nT\nbe\nthe k-th frequency in Fourier transform.\nGiven a sample x0, let y0 be its corresponding block maxima value, where y0 = maxτ∈{1,··· ,T } xτ\n0.\nThe distribution of the block maxima values is governed by the Generalized Extreme Value (GEV)\n2\n\nFigure 2: Removal of high-frequency components from daily temperature time series significantly\nalters the magnitude of its block maxima value (at time step 20), as evidenced by its high residual.\ndistribution, whose cumulative distribution function is given as follows [4]:\nG(y) = exp\n\u001a\n−\n\u0014\n1 + ξ(y −µ\nσ\n)\n\u0015−1/ξ\u001b\n(3)\nwhere µ (location), σ (scale), and ξ (shape) are the distribution parameters. Given M independent\nblock maxima values, denoted as {y1,0, y2,0, · · · , yM,0}, with the cumulative distribution function\ngiven by Equation (3), the distribution parameters can be estimated using the maximum likelihood\napproach by minimizing the following negative log-likelihood function:\n−log LGEV(µ, σ, ξ) = M log σ +\n\u00121\nξ + 1\n\u0013 M\nX\ni=1\nlog\n\u0014\n1 + ξ yi,0 −µ\nσ\n\u0015\n+\nM\nX\ni=1\n\u0012\n1 + ξ yi,0 −µ\nσ\n\u0013−1/ξ\n(4)\n3\nOn the Rapid Dissipation of Block Maxima in Diffusion Models\nWhile diffusion models have demonstrated remarkable capabilities in learning complex data distribu-\ntions, a significant challenge arises in accurately capturing the distribution of block maxima values,\nas evidenced by Figure 1. Addressing this shortcoming is crucial for enhancing the performance and\napplicability of these models across various domains. In this section, we delve into the root cause of\nthis phenomenon and present insightful observations that shed light on the underlying issue.\nOur first key observation reveals a connection between block maxima with abrupt changes and the\nhigh-frequency components of many real-world time series. Block maxima, often characterized by\ntheir rarity and abrupt temporal changes, are intrinsically linked to the high-frequency components of\nthe data. This relationship is observed in many real-world datasets, where the block maxima values\ndo not typically evolve smoothly but rather emerge through large deviations from their adjacent\nvalues.\nTo illustrate this, consider the real-world temperature time series depicted in Figure 2. In this plot,\nwe first transform the time series into its Fourier domain, obtaining its frequency components, and\nselectively zeroing out its top-5 highest frequency components. We then reconstruct the time series\nvia its inverse Fourier transform and compute the difference between the original and reconstructed\ntime series. The recovered signal exhibits a notable distortion around the block maxima value, as\nevidenced by the larger residual at time step 20, where the block maxima value occurs. This suggests\nthat the removal of high-frequency components of a time series has a significant impact on the\n3\n\n(a) Attenuation of Block Maxima by DDPM\n(b) Effect of High Frequency Inflation\nFigure 3: A comparison of the effects of noise addition by existing DDPM versus high-frequency\ninflation on the block maxima of generated samples.\naccurate representation of block maxima values. A more detailed analysis supporting this argument\nis given in Appendix B.\nOur second key observation unveils a concerning behavior of diffusion models: the addition of noise\ndiminishes high frequency components, i.e., block maxima, at a faster rate compared to other\nvalues in the signal. As diffusion-based generative models gradually introduce noise characterized\nby a linearly increasing variance scheduler, they inadvertently attenuate the signals associated with\nhigh-frequency components. These components, as established in our first observation, are crucial\nfor accurately reproducing block maxima. Concurrently, the models effectively capture the long-term\ntrends and low-frequency components, which are conducive to learning the overall data distribution.\nHowever, the high frequency components dissipate more rapidly, hindering the model’s ability to\nadeptly learn the distribution of the block maxima values.\nFigure 3a illustrates this phenomenon. By tracking the evolution of residuals, or the differences\nbetween the original and perturbed time series generated by DDPM, we observe a discernible pattern:\nblock maxima dissipate at a faster rate compared to other values, as evidenced by the higher residuals\nassociated with these extreme points. Notably, in the early iterations highlighted\n\n[...section truncated...]",
+      "full_text_length": 74491,
+      "color": {
+        "name": "Red",
+        "hex": "#E74C3C",
+        "l3": "#E74C3C",
+        "l2p": "#E67E22",
+        "l2m": "#F39C12",
+        "l1": "#BDC3C7"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Extreme value preservation",
+          "Time series generation",
+          "High-frequency loss",
+          "Block maxima modeling"
+        ],
+        "Level2": [
+          "Diffusion modeling framework",
+          "Frequency domain analysis",
+          "GEV distribution modeling",
+          "Conditional generation approach",
+          "High-frequency inflation strategy"
+        ],
+        "Relations": [
+          {
+            "source": "Extreme value preservation",
+            "target": "Time series generation",
+            "relation": "related-to",
+            "confidence": 10,
+            "explanation": "Paper explicitly states preserving extreme values is crucial for time series generation, especially for applications like risk management and scenario planning (Abstract)"
+          },
+          {
+            "source": "High-frequency loss",
+            "target": "Block maxima modeling",
+            "relation": "causes",
+            "confidence": 9,
+            "explanation": "Paper directly shows that rapid dissipation of high-frequency components leads to poor block maxima modeling in diffusion models (Section 'On the Rapid Dissipation of Block Maxima')"
+          },
+          {
+            "source": "Block maxima modeling",
+            "target": "GEV distribution modeling",
+            "relation": "formulated-as",
+            "confidence": 9,
+            "explanation": "Paper explicitly states block maxima distribution is governed by GEV distribution (Preliminaries section)"
+          },
+          {
+            "source": "High-frequency loss",
+            "target": "High-frequency inflation strategy",
+            "relation": "solved-by",
+            "confidence": 9,
+            "explanation": "Paper introduces high-frequency inflation strategy specifically to address the rapid dissipation of high-frequency components"
+          },
+          {
+            "source": "Block maxima modeling",
+            "target": "Conditional generation approach",
+            "relation": "formulated-as",
+            "confidence": 8,
+            "explanation": "Paper describes using conditional generation to guide time series generation by conditioning on block maxima (Introduction)"
+          },
+          {
+            "source": "Diffusion modeling framework",
+            "target": "FIDE algorithm",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "FIDE is explicitly described as the implementation of the proposed diffusion modeling framework (Abstract, Introduction)"
+          },
+          {
+            "source": "GEV distribution modeling",
+            "target": "GEV likelihood optimization",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper describes using maximum likelihood approach to estimate GEV distribution parameters (Preliminaries)"
+          },
+          {
+            "source": "High-frequency inflation strategy",
+            "target": "Frequency component inflation",
+            "relation": "implemented-via",
+            "confidence": 8,
+            "explanation": "Strategy is implemented through frequency component inflation in the frequency domain (Introduction)"
+          },
+          {
+            "source": "Frequency domain analysis",
+            "target": "Fourier transform processing",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper shows frequency domain analysis is implemented using Fourier transforms (Preliminaries section)"
+          },
+          {
+            "source": "Distribution preservation metrics",
+            "target": "FIDE algorithm",
+            "relation": "validates",
+            "confidence": 8,
+            "explanation": "Paper uses distribution metrics (JS divergence, KL divergence, CRPS) to validate FIDE's performance (Experimental Results)"
+          }
+        ],
+        "Level1": [
+          "FIDE algorithm",
+          "Fourier transform processing",
+          "Block maxima conditioning",
+          "GEV likelihood optimization",
+          "Frequency component inflation",
+          "Distribution preservation metrics"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements in the paper, particularly around the core concepts of extreme value preservation, block maxima modeling, and the FIDE framework. The paper clearly describes the problem chain (high-frequency loss causing block maxima modeling issues) and how different components address these challenges. Most connections are explicitly stated or strongly implied with good context. The main concepts are well-connected, though some technical details about specific implementation aspects could have stronger evidence in the paper.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4388,
+          "pass1_completion_tokens": 304,
+          "pass2_prompt_tokens": 5017,
+          "pass2_completion_tokens": 887,
+          "prompt_tokens": 9405,
+          "completion_tokens": 1191,
+          "total_tokens": 10596
+        }
+      }
+    },
+    {
+      "id": "paper_3",
+      "name": "FuXi-Extreme：用扩散模型改进极端降雨和风的预.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract\nSignificant advancements in the development of machine learning (ML) models for weather forecasting have\nproduced remarkable results. State-of-the-art ML-based weather forecast models, such as FuXi, have demonstrated superior\nstatistical forecast performance in comparison to the high-resolution forecasts (HRES) of the European Centre for Medium-\nRange Weather Forecasts (ECMWF). However, a common limitation of these ML models is their tendency to generate in-\ncreasingly smooth predictions as forecast lead times increase, which often results in the underestimation of intensities of extreme\nweather events. To address this challenge, we developed the FuXi-Extreme model, which employs a denoising diffusion\nprobabilistic model (DDPM) to enhance finer-scale details in the surface forecast data generated by the FuXi model in 5-day\nforecasts. An evaluation of extreme total precipitation (TP), 10-meter wind speed (WS10), and 2-meter temperature (T2M)\nillustrates the superior performance of FuXi-Extreme over both FuXi and HRES. Moreover, when evaluating tropical cyclone\n(TC) forecasts based on International Best Track Archive for Climate Stewardship (IBTrACS) dataset, both FuXi and FuXi-\nExtreme shows superior performance in TC track forecasts compared to HRES, but they show inferior performance in TC\nintensity forecasts in comparison to HRES.\n\n=== Methodology ===\n\nMethodology\n3.1\nFuXi-Extreme model\nAs illustrated in Figure 1, the FuXi-Extreme is composed of\na FuXi model and a DDPM model.\n3.1.1\n\n=== Evaluation method ===\n\nEvaluation method\n3.3.1\nCritical success index (CSI)\nCSI (Schaefer, 1990; Wilks, 2011), also known as the Threat\nScore (TS), is a widely used metric in forecast evaluations,\nquantifying the success of forecasts for hit rates. It is cal-\nculated using the equation CSI\nTP\nTP\nFP\nFN\n=\n+\n+\nand its value\nranges from 0 to 1. A value of 0 indicates no predictive skill,\nwhile a value of 1 represents the best possible score. Here,\nTP, FP, FN, and TN represent true positives (hits), false\npositives (false alarms), false negatives (misses), and true\nnegatives, respectively.\nTo compute the CSI metrics for TP and WS10, specific\nthreshold values are required. For TP accumulated over 6\nhours, we reference the 24-hour precipitation values based\non China’s national precipitation grading standard (GB/T\n28592-2012) and divide them by 4 to obtain threshold values\nof 2.5, 6.25, 25, 62.5, and 70 mm for 6-hour precipitation.\nFor wind speed categories, we adopt the Beaufort Scale, an\nempirical measure created by British Admiral Sir Francis\nBeaufort in 1805, which relates wind speed to observed\nconditions at sea or on land. These wind speed thresholds are\nset at 13.9, 17.2, 20.8, 24.5, 28.5, and 32.7 m/s.\n3.3.2\nSymmetric extremal dependency index (SEDI)\nExtreme events are defined as events occurring in the tails of\na variable’s distribution, typically in the upper tail. These\nevents can be identified by either surpassing a specific ab-\nsolute value of a physical variable or by exceeding a per-\ncentile within the climate distribution. Absolute threshold\nvalues are more relevant for assessing damage, whereas\npercentile-based thresholds are useful for generating scores\nthat are more comparable across different regions and sea-\nsons. CSI metrics are computed using the absolute threshold\nvalues, irrespective of geographical locations and time.\nWhile the CSI scores are useful for assessing forecast qual-\nity, they tend to converge to zero values for extreme events\n(Stephenson et al., 2008). To address this issue, Ferro and\nStephenson (Ferro and Stephenson, 2011) developed the\nSEDI, which offers a measure of the association between\npredicted and observed extreme events. The SEDI score is\ncalculated using the following equation:\n\n=== Tropical cyclone tracking method ===\n\nTropical cyclone tracking method\nIn our study, we applied a modified version of the ECMWF’s\nTC tracker algorithm, originally described by van der Grijn\n(2002), to both the FuXi and FuXi-Extreme forecasts. Fol-\nlowing the adaptions suggested by Lam et al. (2023), we\nintroduced several enhancements to this algorithm aimed at\nreducing the occurrence of erroneously tracked cyclones in\nthe FuXi and FuXi-Extreme predictions. Initially, we outline\nthe standard ECMWF TC tracking methodology, then detail\nour modifications and the justification for these changes.\nThe ECMWF TC tracker begins by utilizing TC ob-\nservation data to establish an initial estimate of the TC\nposition. The primary function of the tracker is to identify\nthe cyclone within the initial conditions (analysis) by lo-\ncating the minimum MSL within a 445 km radius of the\nobserved TC location. The tracker then continues this search\nin subsequent forecast data until a cyclone is no longer\ndetectable. Specifically, the tracker updates the estimated\nTC location by incorporating a displacement, calculated by\naveraging two vectors: (1) a linear extrapolation based on\nthe displacement between the current and previous tracked\nlocations, and (2) an advection vector derived from wind\nsteering. This advection vector is calculated by averaging\nthe zonal (U) and meridional (V) wind components at the\ncurrent TC position across pressure levels of 200, 500, 700\nand 850 hPa. The average is then multiplied by the forecast\ntime step (dt, i.e. 6 hours) (U200+U500+U700+U850\n4\n,\nt\nV200+V500+V700+V850\n4\n) × d ).\nIn the initial forecast step, which in our study involves a\nlead time of 6 hours, only one estimated location is available.\nConsequently, linear extrapolation is infeasible, necessitat-\ning the exclusive use of advection by wind steering. Upon\ncalculating the subsequent TC location estimate, the tracker\nassesses all local minima of MSL within a 445 km radius of\nthis estimate. It then seeks the nearest candidate minima that\nsatisfy the three conditions outlined in Table 1. If none of the\nminima satisfy meet all conditions, or if the TC is located\nover terrain exceeding 1000 meters in elevation, the tracker\nconcludes the absence of a cyclone in the forecast data and\nterminates TC tracking.\nBuilding on the modified tracker introduced by Lam et al.\n(2023), and informed by our analysis of misstracks within\nour dataset, we enhanced e-implementation of the default\nECMWF tracker as described below.\n(1) Due to the generally smoother nature of ML-based\nweather forecasts compared to those generated by NWP\nmodels, the differences among adjacent points within ML\nforecasts are correspondingly diminished. Consequently, the\ninherent smoothness of ML forecasts often results in false\nlocal minima. To mitigate this, we reduced the spatial re-\nsolution of FuXi and FuXi-Extreme forecasts from 0.25° to\n1.25° through average-pooling with a stride and kernel size\nof 5. Center candidates are then selected based on the aver-\nage-pooled values of the original 5×5 grid, positioned at the\ngrid’s center.\n(2) In addition to utilizing the local minima of MSL, we\nalso incorporated local maxima of vorticity at 10 meters to\naugment the pool of center candidates.\n(3) Once center candidates are selected, the data is restored\nto its original resolution. An additional condition, beyond the\nthree conditions outlined in Table 1, must be satisfied to be\nselected as the final candidate center: the local minima of\nZ850, computed through average-pooling with a stride of 1\nand kernel size of 4. This modification proved to be the most\nsignificant based on our testing.\n(4) To prevent misstracks resulting from making large\njumps, we explored restricting the estimate from exceeding 3\ntimes the distance moved from the last time step by the TC.\nHowever, we refrained from clipping for the angle formed\nbetween the previous and new directions, as we observed\ncases where TCs experienced significant changes in the di-\nrection of TC tracks (see Figure 2).\nThese adjustments were crucial in improving the accuracy\nand reliability of our tracking method, particularly in ad-\ndressing the challenges posed by ML-based forecasts and the\ncomplexities in TC tracking.\nFurthermore, given that FuXi-Extreme is specifically op-\ntimized for surface variables, the tracker uses a combination\nof FuXi predicted upper-air atmospheric variables and FuXi-\nExtreme predicted surface variables in detecting TCs within\nthe forecast data of FuXi-Extreme.\n3.3.5\n\n=== Introduction ===\n\nIntroduction\nClimate change is driving to an increase in the frequency\nand intensity of extreme weather events, including heavy\nrainfall and strong winds, which have significant negative\nimpacts on human society (Ebi et al., 2021; T. Parmesan and\nMorecroft, 2022). A comprehensive assessment conducted\nby Kotz et al. (2022) analyzed the impact of excessive\nrainfall on the gross regional product (GRP). Their study\ndemonstrated that the rise in both the number of wet days\nand extreme daily rainfall leads to a substantial reduction in\nglobal macro-economic growth rates. In addition, extreme\nwind events disrupt wind energy production by causing\nwind turbines to shut down and obstructing power genera-\ntion (Liu et al., 2023). To mitigate the losses caused by such\nextreme events, accurate forecasting plays a critical role in\nproviding early warnings and timely information. Numerical\nweather prediction (NWP) models, based on physics and\natmospheric dynamics, have been widely employed for\npredicting various weather parameters. However, extreme\nevents are challenging for NWP models due to their high\nspatial and temporal variability, as well as their association\nwith multiple scales, ranging from small scale droplet in-\nteractions to large-scale weather systems (Hess and Boers,\n2022). Therefore, enhancing the prediction of these extreme\nevents should be one of the top priorities for all weather\nforecast agencies.\nIn recent years, machine learning (ML) models have\n© Science China Press 2024\nearth.scichina.com link.springer.com\n\n=== Conclusion and future work ===\n\nConclusion and future work\nDespite significant achievements by ML-based weather\nforecasting models, they tend to produce increasingly\nsmoother predictions as forecast lead times increase. These\nsmooth predictions often result in an underestimation of\nextreme weather events. In this study, we developed FuXi-\nExtreme by training a DDPM model to enhance the granu-\nlarity of surface forecasts generated by the FuXi model.\nEvaluations based on CSI and SEDI metrics demonstrate that\nFuXi-Extreme outperforms both FuXi and HRES in pre-\ndicting extreme values of TP, WS10, T2M. Power spectra\nanalysis suggest FuXi-Extreme is capable of capturing finer-\nscale structures in TP forecasts more effectively. Further-\nmore, evaluations of TC track and intensity forecasts show\nthat FuXi and FuXi-Extreme outperform HRES in predicting\nTC tracks. However, their accuracy in TC intensity forecasts\nis lower than that of HRES when evaluated using the IB-\nTrACS dataset, and they outperform HRES when evaluated\nagainst the ERA5 dataset.\nWhile FuXi-Extreme shows promising results in fore-\ncasting extreme events, it currently focuses exclusively on\nsurface variables. Our future efforts include augmenting our\ncapabilities to predict extreme values for upper-air atmo-\nspheric variables after completing the development of FuXi\nV2.0. FuXi V2.0, designated as the second version of FuXi,\nwhich will incorporate a broader range of weather para-\nmeters. Another aspect that needs improvement is wind\nspeed forecasts. Currently, wind speed is calculated from U\nand V wind components and is not directly optimized in the\nmodel training process. In FuXi V2.0, we will directly model\nand optimize wind speed. Moreover, visual comparisons\nreveal that the ERA5 dataset, commonly used as ground truth\nfor training ML weather forecast models, is smoother com-\npared to HRES. There- fore, we need to use a higher-re-\nsolution\ndataset\nwith\nmore\ndetails\nto\nenhance\nthe\nperformance of ML weather forecast models.\nMoreover, ML weather forecasting models, including\nFuXi and FuXi-Extreme, are purely data-driven and lack\nprior knowledge of the physical systems they predict. As a\nFigure 6\nComparison of snapshot examples of TP. Comparison of snapshot examples of TP among ERA5 (ground truth, first row), HRES (second row),\nFuXi (third row), and FuXi-Extrem (fourth row) for 6 (first column), 60 (second column), and 120 (third column) hours forecasts initialized at 12 UTC on\nAugust 15th, 2018.\n10\nZhong X, et al.\n\n=== Results ===\n\nResults\n4.1\nOverall statistical performance of extreme weather\nforecasts\nFigure 3 shows the time series of the CSI of HRES, FuXi,\nand FuXi-Extreme for WS10 and 6-hour accumulated TP\nevaluated using various threshold values for 5-day forecasts.\nCSI values decrease as the threshold values increase for all\nmodels. The figure illustrates that, at lower threshold values,\nlike 2.5 mm for TP, the difference in CSI between FuXi and\nFuXi-Extreme remains relatively small, while this difference\namplifies significantly for more extreme values. Ad-\nditionally, the CSI values of FuXi and FuXi-Extreme closely\nalign at the beginning of the forecast, with FuXi-Extreme\nsurpassing FuXi as the forecast lead time increases. Overall,\nFuXi-Extreme achieves the highest CSI scores for both\nWS10 and TP. Regarding TP, FuXi ouperforms HRES for\nsmall and moderate threshold values, but lags behind HRES\nfor extreme thresholds, such as 62.5 and 70 mm for TP. In the\ncase of WS10, FuXi-Extreme exhibits superior overall per-\nformance compared to FuXi and HRES.\nFigure 4 presents the SEDI scores for T2M, TP, and WS10\ncalculated based on various percentiles for HRES, FuXi, and\nFuXi-Extreme, as a function of the forecast lead times in 5-\nday forecasts. As expected, SEDI scores decrease with in-\ncreasing percentiles, indicating more challenges for more\nextreme events. Among the three evaluated variables, TP\nshows the lowest skill, while T2M demonstrates the highest\nskill, with SEDI values consistently maintaining above 0.6\nthroughout the entire 5-day forecast period. When comparing\nSEDI scores between FuXi and FuXi-Extreme, difference is\nnegligible at the 90th percentile, but it grows substantially as\nthe percentiles increase, indicating that FuXi-Extreme sig-\nnificantly outperforming FuXi at higher percentiles. FuXi\nsurpasses HRES at the 90th and 95th percentiles, while\nachieving similar performance to HRES at the 98th percen-\ntile. However, for percentiles at the 99.5th, FuXi performs\nless accurately than HRES. Overall, FuXi-Extreme achieves\nthe highest scores for all three variables and forecast lead\ntimes, suggesting its superior forecast capabilities for ex-\ntreme T2M, WS10, and TP in 5-day forecasts.\nThe Figure 5 presents the power spectra of three surface\nvariables over three forecast lead times, illustrating the\nmodel’s efficacy by showcasing the level of energy across\nvarious scales and forecast lead times. The ERA5 spectra,\nserving as a benchmark, remains constant with forecast lead\ntimes. Compared to the HRES forecasts, the FuXi and FuXi-\nExtreme shows a greater alignment with the ERA5 data.\nHowever, as the forecast lead time increases, both models\nexhibit a decline in performance at smaller scales, with this\ntrend being particularly pronounced in TP forecasts of the\nFuXi model. This decline across all scales highlights the\nchallenges in accurately capturing the intricate details of TP.\nUnlike ML models, the HRES forecasts maintain consistent\nperformance over time, demonstrating the inherent ad-\nFigure 2\nTracking results for Typhoon JONGDARI in 2018. HRES, FuXi, FuXi-Extreme, and IBTrACS are represented in light red, light blue, light\npurple, and black lines. The forecast initial time is 00 UTC on July 25th, 2018.\n6\nZhong X, et al.\n\n=== CITATIONS ===\n\nCITATIONS\n32\n\n=== READS ===\n\nREADS\n301\n6 authors, including:\n\n=== Xiaohui Zhong ===\n\nXiaohui Zhong\n\n=== Fudan University ===\n\nFudan University\n45 PUBLICATIONS   611 CITATIONS\n\n=== SEE PROFILE ===\n\nSEE PROFILE\n\n=== Hao Li ===\n\nHao Li\n\n=== Fudan University ===\n\nFudan University\n5 PUBLICATIONS   41 CITATIONS\n\n=== SEE PROFILE ===\n\nSEE PROFILE\nAll content following this page was uploaded by Xiaohui Zhong on 16 October 2024.\nThe user has requested enhancement of the downloaded file.\n\n•ARTICLE•\nhttps://doi.org/10.1007/s11430-023-1427-x\nFuXi-Extreme: Improving extreme rainfall and wind forecasts with\ndiffusion model",
+      "full_text_length": 50717,
+      "color": {
+        "name": "Green",
+        "hex": "#27AE60",
+        "l3": "#27AE60",
+        "l2p": "#16A085",
+        "l2m": "#1ABC9C",
+        "l1": "#95A5A6"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Extreme weather prediction",
+          "Forecast smoothing problem",
+          "Model accuracy degradation",
+          "TC intensity forecasting",
+          "Surface detail preservation"
+        ],
+        "Level2": [
+          "Denoising diffusion model",
+          "Power spectra analysis",
+          "Critical success metrics",
+          "TC tracking framework",
+          "Multi-scale weather modeling",
+          "Statistical validation methods"
+        ],
+        "Relations": [
+          {
+            "source": "Forecast smoothing problem",
+            "target": "Model accuracy degradation",
+            "relation": "causes",
+            "confidence": 9,
+            "explanation": "Paper explicitly states ML models produce increasingly smooth predictions as lead times increase, causing underestimation of extreme events and degrading accuracy"
+          },
+          {
+            "source": "Forecast smoothing problem",
+            "target": "Denoising diffusion model",
+            "relation": "formulated-as",
+            "confidence": 9,
+            "explanation": "Paper directly states DDPM is used to address the forecast smoothing problem by enhancing finer-scale details"
+          },
+          {
+            "source": "TC intensity forecasting",
+            "target": "TC tracking framework",
+            "relation": "formulated-as",
+            "confidence": 8,
+            "explanation": "Paper describes how TC intensity forecasting is formulated through a tracking framework based on modified ECMWF algorithm"
+          },
+          {
+            "source": "Surface detail preservation",
+            "target": "Power spectra analysis",
+            "relation": "validated-by",
+            "confidence": 8,
+            "explanation": "Paper uses power spectra analysis to evaluate how well models preserve surface details across scales"
+          },
+          {
+            "source": "TC tracking framework",
+            "target": "Vorticity maxima detection",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper explicitly describes using local maxima of vorticity at 10m as part of TC tracking implementation"
+          },
+          {
+            "source": "TC tracking framework",
+            "target": "Average pooling tracking",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper details use of average-pooling to reduce resolution for TC tracking"
+          },
+          {
+            "source": "Denoising diffusion model",
+            "target": "FuXi-Extreme architecture",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper states FuXi-Extreme implements DDPM to enhance surface forecast details"
+          },
+          {
+            "source": "Multi-scale weather modeling",
+            "target": "Resolution enhancement",
+            "relation": "implemented-via",
+            "confidence": 7,
+            "explanation": "Paper discusses how model handles multiple scales through resolution enhancement techniques"
+          },
+          {
+            "source": "Extreme weather prediction",
+            "target": "Critical success metrics",
+            "relation": "formulated-as",
+            "confidence": 8,
+            "explanation": "Paper uses CSI and SEDI metrics to formulate evaluation of extreme weather prediction"
+          },
+          {
+            "source": "Statistical validation methods",
+            "target": "Critical success metrics",
+            "relation": "is-part-of",
+            "confidence": 8,
+            "explanation": "Paper shows CSI/SEDI are part of broader statistical validation approach"
+          },
+          {
+            "source": "Track candidate filtering",
+            "target": "Multi-variable optimization",
+            "relation": "requires",
+            "confidence": 7,
+            "explanation": "Paper describes how track filtering requires optimizing across multiple variables like MSL, vorticity, etc."
+          }
+        ],
+        "Level1": [
+          "FuXi-Extreme architecture",
+          "Average pooling tracking",
+          "Vorticity maxima detection",
+          "Resolution enhancement",
+          "Multi-variable optimization",
+          "Track candidate filtering",
+          "Surface forecast refinement"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements in the paper, particularly around the core problems of forecast smoothing and TC tracking. The technical implementation details are clearly described, allowing confident mapping between levels. Some concepts like 'Surface forecast refinement' have fewer explicit connections in the paper text. The relations focus on the paper's main narrative of improving extreme weather prediction through enhanced surface detail preservation.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4838,
+          "pass1_completion_tokens": 185,
+          "pass2_prompt_tokens": 5490,
+          "pass2_completion_tokens": 906,
+          "prompt_tokens": 10328,
+          "completion_tokens": 1091,
+          "total_tokens": 11419
+        }
+      }
+    },
+    {
+      "id": "paper_4",
+      "name": "ExtremeCast：提升全球天气预报的极端值预测.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract\nData-driven weather forecast based on machine\nlearning (ML) has experienced rapid development\nand demonstrated superior performance in the\nglobal medium-range forecast compared to tradi-\ntional physics-based dynamical models. However,\nmost of these ML models struggle with accurately\npredicting extreme weather, which is closely re-\nlated to the extreme value prediction. Through\nmathematical analysis, we prove that the use of\nsymmetric losses, such as the Mean Squared Er-\nror (MSE), leads to biased predictions and un-\nderestimation of extreme values. To address this\nissue, we introduce Exloss, a novel loss func-\ntion that performs asymmetric optimization and\nhighlights extreme values to obtain accurate ex-\ntreme weather forecast. Furthermore, we intro-\nduce a training-free extreme value enhancement\nstrategy named ExEnsemble, which increases the\nvariance of pixel values and improves the forecast\nrobustness. Combined with an advanced global\nweather forecast model, extensive experiments\nshow that our solution can achieve state-of-the-art\nperformance in extreme weather prediction, while\nmaintaining the overall forecast accuracy compa-\nrable to the top medium-range forecast models.\nCode and the model checkpoints are available at\nhttps://github.com/black-yt/ExtremeCast .\n\n=== Method ===\n\n3. Method\n\n=== Introduction ===\n\n1. Introduction\nWeather forecast plays a crucial role in society and im-\npacts various industries including energy (Meenal et al.,\n2022), agriculture (Fathi et al., 2022), and transportation\n(Wang et al., 2020a). In recent years, the field of Numerical\nWeather Prediction (NWP) has witnessed the rapid develop-\nment of many data-driven forecast models based on machine\nlearning (ML) (Kurth et al., 2023) (Lam et al., 2023) (Bi\n1Shanghai Artificial Intelligence Laboratory 2Xi’an Jiao Tong\nUniversity 3University of Science and Technology of China 4The\nHong Kong University of Science and Technology. Correspon-\ndence to: Lei Bai <bailei@pjlab.org.cn>.\nFigure 1. Why does MSE loss fail to predict extremes? It can\nbe proved through extreme value theory that MSE loss provides\na biased estimation of extreme values, leading to inevitable un-\nderestimation of extreme degree. In this paper, we propose an\nasymmetric loss function, Exloss, that corrects the bias. As can be\nseen from the visualization, the loss value of the blurred prediction\nis smaller measuring by MSE, which lacks many extreme values\nsuch as minimum and maximum temperatures. However, using\nExloss can obtain a prediction with more extreme values.\net al., 2023) (Chen et al., 2023a). These models are usually\ntrained on extensive meteorological data spanning decades,\nachieving remarkable accuracy and fast inference.\nDespite the advancements in ML forecast models, there\nremains a significant challenge when it comes to the extreme\nweather forecast. More specifically, these models tend to\nunderestimate extreme values and produce smooth outputs,\nespecially when the prediction lead time extends, which\ngreatly hinders the prediction of natural disasters such as\nheatwaves and typhoons.\nThe underperformance of ML models in extreme weather\nprediction can be attributed to loss function during model\ntraining. Most ML models use Mean Squared Error (MSE)\n1\narXiv:2402.01295v3  [cs.LG]  9 May 2024\n\nas the loss function, which aims to minimize the average er-\nror, improving the overall prediction accuracy at the expense\nof underfitting to extreme values.\nIn this paper, we present a new explanation from extreme\nvalue theory (EVT) to illustrate why the MSE-based models\nperform poorly in extreme weather prediction. Through\nmathematical analysis, we prove that in the case of data\nfollowing an asymmetric extreme value distribution, under-\nestimated predictions have a lower expectation of the total\nMSE loss compared to overestimated predictions, prompt-\ning the model to underestimate extreme values.\nTo tackle this issue, an asymmetric loss function, Exloss, is\ndesigned to correct this underestimation bias. Specifically,\nExloss contains an asymmetric scaling function, which ad-\njusts the distribution of the data to ensure that the expec-\ntations of the total MSE loss for both overestimated and\nunderestimated predictions are equal.\nExloss highlights the extreme values from the perspective\nof data distribution, but at the pixel-level, the predictions of\nthe ML models may also have smoothing problem (Gong\net al., 2024), with minimal variations between pixels. To\naddress this problem, we propose a parameter-free and\ntraining-free module, ExEnsemble, which incorporates the\nrank histograms algorithm (Hamill, 2001) and the ensemble\nforecast (Gneiting & Raftery, 2005) to increase the variance\nof pixel values in the prediction, enhancing the extreme\nweather forecast without compromising overall accuracy.\nBuilding upon an advanced medium-range global weather\nforecast model, i.e. FengWu (Chen et al., 2023a), and the\ndiffusion (Ho et al., 2020) training strategy, we come up with\nExtremeCast, a robust and powerful global weather forecast\nmodel that works on the 0.25◦high-resolution. Trained\nwith large-scale global atmosphere reanalysis dataset, i.e.,\nERA5 (Hersbach et al., 2020), ExtremeCast achieves state-\nof-the-art (SOTA) performance on extreme value metrics\ncompared with both the top-performing data-driven global\nweather forecast models and the physics-based dynamic\nmodel, while maintaining the competitive overall accuracy.\nWe summarize the contributions of this paper as follows:\n• From the perspective of extreme value theory, we pro-\npose a new explanation for why MSE-based model is\ndifficult to predict extreme values and prove that MSE\nleads to underestimation of extreme values.\n• We design a novel loss function named Exloss based\non an asymmetric design, which is able to eliminate the\nbias of the above underestimated forecasts and provide\naccurate extreme weather forecasts.\n• We introduce ExEnsemble, a parameter-free and\ntraining-free module that leverages traditional weather\nforecast algorithms to improve the robustness of ex-\ntreme weather forecasts.\n• Large-scale experiments for global weather forecast on\nthe 0.25◦resolution show that our method significantly\nimprove the forecasting ability of extreme weather,\nwhich is supported by obtaining better performance\non extreme value metrics (e.g., RQE and SEDI) while\nmaintaining the overall accuracy metrics (e.g., RMSE).\n\n=== Conclusions ===\n\n5. Conclusions\nWeather forecast models based on machine learning often\nface challenges in accurately predicting extreme weather.\nIn this paper, we provide an explanation, based on extreme\nvalue theory, for the inherent limitations of MSE-based mod-\nels in forecasting extreme values. To address this issue, a\nnovel loss function called Exloss is introduced, which rec-\ntifies deviations in extreme value prediction through asym-\nmetric optimization.\nMoreover, we propose a training-free module named Ex-\nEnsemble that promotes extreme values at the pixel-level,\nenhancing the model’s capability in predicting extreme\nweather events. Experimental results show that our model,\nExtremeCast, achieves SOTA performance in extreme value\nmetrics such as RQE and SEDI, while maintaining the com-\npetitive overall accuracy.\n\n=== FourCastNet ===\n\nFourCastNet\n(Kurth et al., 2023) utilizes Adaptive Fourier Neural Op-\nerator networks (Guibas et al., 2021) for prediction and\nperforms a two-step finetuning to improve the accuracy of\nautoregressive multi-step forecast, where the model’s output\nis fed back as input for predicting the next step. This was\nfollowed by the Pangu-Weather (Bi et al., 2023), which\nuses 3D Swin-Transformer (Liu et al., 2021) and proposes\nhierarchical temporal aggregation aimed at reducing itera-\ntions in autoregressive forecast through the integration of\nmultiple models. Subsequently, GraphCast (Lam et al.,\n2023) uses graph neural networks and performs a 12-step\nautoregressive finetuning. FengWu (Chen et al., 2023a)\ntreats the prediction problem as a multi-task optimization\nand introduces a novel finetune strategy named replay buffer.\nFuXi (Chen et al., 2023b) reduces the cumulative error of\nthe multi-step forecast by cascading three U-Transformer\nmodels (Petit et al., 2021) optimized at different lead times.\nAlthough many ML models outperform ECMWF-IFS on\nthe root mean square error (RMSE) metric, most of them\nsuffer from the prediction smoothing issue and lag behind\nECMWF-IFS on the extreme value metrics.\n\n=== Extreme Weather Forecast ===\n\n2.2. Extreme Weather Forecast\nThe application of ML models in predicting extreme weather\nremains relatively unexplored. Most existing models for ex-\ntreme weather prediction are limited to regional scale or\nlow resolution (> 0.25◦) rather than global scale and high\n2\n\nresolution (0.25◦). Zhao et al.\n(Zhao et al., 2003) use\nwavelet transform (Farge, 1992) to predict the occurrence\nof extreme weather, but cannot predict their actual values.\nPorto et al.\n(Porto et al., 2022) combine multiple mod-\nels to address the challenge of learning diverse extreme\nweather patterns, which introduces a lot of additional train-\ning overhead and leads to potential gaps between different\nmodels. Lopez-Gomez et al. (Lopez-Gomez et al., 2023) in-\ncrease the learning weight of extreme values by designing an\nexponential-based loss function. However, this method may\ncause exponential explosion in practical applications (Wang\net al., 2019). Ni et al. (Ni, 2023) identify that using GAN\nloss (Creswell et al., 2018) can enhance the performance of\nthe model in predicting extreme values, which is relatively\ndifficult to optimize (Berard et al., 2019). Annau et al.\n(Annau et al., 2023) propose to separate high-frequency and\nlow-frequency in the data through convolution and enhance\nthe learning of high-frequency to improve extreme value pre-\ndiction. However, the learning of high-frequency is notably\nmore challenging than low-frequency, which has not been\neffectively solved. Morozov et al. (Morozov et al., 2023)\napply bias correction on extreme values through quantile\nregression, whose main limitation is that it only performs\nregression on seven discrete quantiles, which may not suffi-\nciently capture the continuous distribution of the data.\nFor the global scale and high resolution extreme weather\nforecast, FuXi-Extreme (Zhong et al., 2023) uses a dif-\nfusion model to improve prediction accuracy of extreme\nweather. But the prediction robustness will be affected due\nto stochastic noise involved in the diffusion model, which\ncan be improved by our proposed ExEnsemble module.\n\n=== Preliminary ===\n\n3.1. Preliminary\nFormally, we denote the weather state at time period i as a\ntensor X i ∈RC×H×W , where C represents the number of\natmospheric variables, H and W are the height and width.\nIn this paper, we consider C = 69 atmospheric variables,\nwhich will be introduced in detail in Section 4.1. To align the\nexperimental setup with ML models like Pangu-Weather (Bi\net al., 2023) and GraphCast (Lam et al., 2023), we adopt a\nlatitude and longitude resolution of 0.25◦, which means the\nglobal atmospheric data is projected into a two-dimensional\nplane that H = 721 and W = 1440 horizontally.\nThe model learns to map from X i to X i+1 with a time\ninterval of 6 hours. Formally, it can be written as:\nFθ(X i) = P(X i+1|X i)\n(1)\nwhere θ denotes the parameters of the model.\nBy iterating the above process n times, i.e. autoregres-\nsive prediction, the model can forecast any future time step\nX i+n(n ∈Z).\n\n=== Model Framework Overview ===\n\n3.2. Model Framework Overview\nFigure 2. Model Framework.\nOur model consists of two trainable modules and one\ntraining-free module. They are, respectively, a determinis-\ntic model denoted as Md, a probabilistic generation model\ndenoted as Mg, and a parameter-free module ExEnsemble.\nSpecifically, Md learns the mapping from X i to X i+1, fol-\nlowed by Mg, a conditional diffusion model that further\nenhances the details of Md’s prediction. Finally, ExEnsem-\nble module integrates and processes the outputs of Md and\nMg to obtain the final prediction.\nIn addition to one-step (X i →X i+1) training, we also\nincorporate a finetuning of autoregressive regime to improve\nmodel’s performance in multi-step prediction.\nThe process (including training and testing) of our model\ncan be divided into four distinct stages:\n• Stage 1: One-Step pretraining. Use MSE loss to train\nMd learning mapping from X i to X i+1 as existing\ndata-driven global weather forecasting models.\n• Stage 2: Muti-Step finetuning.\n\n=== Use the proposed ===\n\nUse the proposed\nExloss to finetune Md learning autoregressive fore-\ncasting. This stage improves not only the accuracy of\nthe model’s multi-step predictions, but also the ability\nto predict extreme weather due to the use of Exloss.\n• Stage 3: Diffusion training. Use Exloss to train Mg\nlearning adding details to the output of Md while freez-\ning the parameters of Md.\n• Stage 4: Inference. In this stage, the ExEnsemble\nmodule that does not require training will be added\nfor complete weather forecast, which further expends\nthe variance of pixel values and enhances the forecast\naccuracy of extreme events.\nIn the following, we will start by analyzing the inherent\nlimitations of MSE in predicting extreme values, followed\nby describing the details of the proposed Exloss and the\n3\n\nExEnsemble.\n3.3. Why MSE Fails to Predict Extreme\nFor simplicity, we abbreviate Equation (1) as Fθ(X) =\nP(Y |X), where X is the input of the model, and Y is the\ntarget. Assume that the prior distribution of the data is a\nnormal distribution Y ∼N\n\u0000µ, σ2\u0001\n(Kendall et al., 2018),\nwhere µ and σ are unknown. The process of model parame-\nter optimization can be interpreted as maximum likelihood\nestimation (Jiang & Zhang, 2009) where the model predicts\nthe mean µ of Y given X, as shown in Equation (2):\nargmax\nθ\nP(Y |µ, σ2), where µ ≡Fθ(X)\n(2)\nIn fact, σ can also be estimated by model (Kendall et al.,\n2018). But for most regression models that only predict the\ntarget, the estimation of σ is not performed. Thus, σ is com-\nmonly treated as a constant during analysis. Equation (2)\ncan be transformed into Equation (3) by negative logarithm.\nargmin\nθ\n−log\n\u0000P\n\u0000Y |µ, σ2\u0001\u0001\n, where µ ≡Fθ(X)\n= argmin\nθ\n−log\n\u0012\n1\nσ\n√\n2π exp\n\u0012\n−(µ −Y )2\n2σ2\n\u0013\u0013\n= argmin\nθ\n(µ −Y )2\n2σ2\n+ log\n\u0010\nσ\n√\n2π\n\u0011\n(3)\nIn the case where σ is not an optimization object,\n1\n2σ2 and\nlog\n\u0000σ\n√\n2π\n\u0001\ncan be treated as constants, and the optimiza-\ntion problem ultimately transforms into Equation (4):\nargmin\nθ\nMSE(µ, Y ), where µ ≡Fθ(X)\n(4)\nTherefore, under the assumption that the data obeys a normal\ndistribution, MSE loss can be interpreted as equivalent to\nmaximum likelihood estimation.\nHowever, this type of optimization has a significant negative\nimpact on extreme values. Consider the introduction of\na new variable, denoted as YM = max{Y1, Y2, ..., Yn},\nwhere Yi(i = 1, 2.., n) represents different \n\n[...section truncated...]",
+      "full_text_length": 56826,
+      "color": {
+        "name": "Purple",
+        "hex": "#8E44AD",
+        "l3": "#8E44AD",
+        "l2p": "#9B59B6",
+        "l2m": "#BB79C6",
+        "l1": "#A9AEAF"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Extreme Weather Prediction",
+          "Model Smoothing Problem",
+          "Forecast Accuracy Tradeoff",
+          "Global Weather Forecasting"
+        ],
+        "Level2": [
+          "Extreme Value Theory",
+          "Asymmetric Optimization",
+          "Maximum Likelihood Estimation",
+          "Ensemble Forecasting Framework",
+          "Autoregressive Prediction"
+        ],
+        "Relations": [
+          {
+            "source": "Model Smoothing Problem",
+            "target": "Extreme Weather Prediction",
+            "relation": "contributes-to",
+            "confidence": 9,
+            "explanation": "Paper explicitly states ML models have smoothing problem that hinders extreme weather prediction, especially for longer lead times"
+          },
+          {
+            "source": "Extreme Weather Prediction",
+            "target": "Extreme Value Theory",
+            "relation": "formulated-as",
+            "confidence": 9,
+            "explanation": "Paper uses extreme value theory to explain and analyze the challenges in extreme weather prediction"
+          },
+          {
+            "source": "Forecast Accuracy Tradeoff",
+            "target": "Extreme Weather Prediction",
+            "relation": "conflicts",
+            "confidence": 8,
+            "explanation": "Paper describes how optimizing for overall accuracy (MSE) conflicts with extreme value prediction accuracy"
+          },
+          {
+            "source": "Maximum Likelihood Estimation",
+            "target": "Asymmetric Optimization",
+            "relation": "enables",
+            "confidence": 8,
+            "explanation": "Paper shows how MLE analysis leads to understanding need for asymmetric optimization"
+          },
+          {
+            "source": "Asymmetric Optimization",
+            "target": "Exloss Function",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Exloss is explicitly described as implementing asymmetric optimization to correct prediction bias"
+          },
+          {
+            "source": "Ensemble Forecasting Framework",
+            "target": "ExEnsemble Module",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "ExEnsemble module implements ensemble forecasting concepts to improve prediction robustness"
+          },
+          {
+            "source": "Rank Histograms Algorithm",
+            "target": "ExEnsemble Module",
+            "relation": "is-part-of",
+            "confidence": 9,
+            "explanation": "Paper explicitly states ExEnsemble incorporates rank histograms algorithm"
+          },
+          {
+            "source": "Diffusion Training Strategy",
+            "target": "Global Weather Forecasting",
+            "relation": "improves",
+            "confidence": 7,
+            "explanation": "Paper describes using diffusion training to enhance global weather forecasting capabilities"
+          },
+          {
+            "source": "Multi-step Finetuning",
+            "target": "Autoregressive Prediction",
+            "relation": "improves",
+            "confidence": 8,
+            "explanation": "Paper describes using multi-step finetuning to improve autoregressive prediction accuracy"
+          },
+          {
+            "source": "MSE Loss Correction",
+            "target": "Exloss Function",
+            "relation": "enables",
+            "confidence": 9,
+            "explanation": "Paper shows how understanding MSE limitations enables development of Exloss function"
+          }
+        ],
+        "Level1": [
+          "Exloss Function",
+          "ExEnsemble Module",
+          "MSE Loss Correction",
+          "Rank Histograms Algorithm",
+          "Diffusion Training Strategy",
+          "Multi-step Finetuning"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements in the paper, particularly around the core concepts of extreme weather prediction, model smoothing, and the proposed solutions. The paper clearly describes the relationships between problems (Level 3), theoretical frameworks (Level 2), and implementation techniques (Level 1). Some concepts like Global Weather Forecasting could have more connections, but the key relationships forming the paper's main contributions are well-documented.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4893,
+          "pass1_completion_tokens": 336,
+          "pass2_prompt_tokens": 5544,
+          "pass2_completion_tokens": 839,
+          "prompt_tokens": 10437,
+          "completion_tokens": 1175,
+          "total_tokens": 11612
+        }
+      }
+    },
+    {
+      "id": "paper_5",
+      "name": "基于增强条件扩散模型的高渗透RES电网概率网.pdf",
+      "text": "\n\n=== Deterministic and Probabilistic Forecasting Results ===\n\n4.4. Deterministic and Probabilistic Forecasting Results\n在确定性预测和概率预测两方面对所提出的ECDM的性能进行了评\n估，并与其他现有的概率预测方法进行了比较。确定性性能使用每个模\n型的第50百分位预测进行评估，而概率能力通过对称预测区间进行量化。\n输入特征包括历史净负荷、天气条件和日历信息。\n表2给出了四个季节的预测结果，对于每个指标，两个表现最好的模\n型以粗体突出显示。所提出的ECDM MAPE最低，为7.19%，ACE和温克\n勒评分第二低，分别为0.80%和2598.67。这些结果表明，ECDM产生了\n准确的情景预测，具有可靠的置信区间。此外，其区间宽度排名第四，\n为1589.84，显示出良好的清晰度。\n与其他生成模型(包括DDPM、GAN、VAE和NF)相比，ECDM通过\n在保持良好平衡的预测的同时实现更精确的确定性预测，表现出更优越\n的整体性能\n\nPreprint. Submitted to a Journal for Possible Publication.\n表2:不同季节拟合模型与对比模型的预测性能比较\n\nPreprint. Submitted to a Journal for Possible Publication.\n间隔。其他生成方法往往在相同置信水平下产生更宽的区间，从而导致更\n高的Winkler分数。在所有模型中，BayesLSTM和ECDM在所有四个季节中\n都一直名列前茅，显示出稳定的预测能力。\n对于基于确定性LSTM的方法，包括IQLSTM、BayesLSTM和Dropout, \nmape越低，确定性预测能力越强。特别是，BayesLSTM在确定性预测和区间\n宽度方面都很出色。然而，这些模型往往产生过窄的置信区间，导致ACE值\n分别为负-4.19%、-7.91%和-7.16%，在实际应用中缺乏可靠性。这些发现表明，\n基于lstm的模型可能会因过度拟合而无法提供稳健的概率预测。相比之下，\nECDM有效地平衡了概率生成能力、准确性和区间可靠性。\n4.5. 季节性和区间预测特征分析\n由于RES的波动，不同季节的预测效果会有所不同。如图4所示，2017\n年夏季和冬季RES波动较大，而春季和秋季则较为稳定。因此，在夏季和\n冬季，包括ECDM在内的所有模型的概率预测精度都趋于下降。\n图4:2017年实际负载和RES功率。\n图5显示了使用NF、BayesLSTM和ECDM对三天内超过96个点的净负\n荷的概率预测。实际净负荷\n\nPreprint. Submitted to a Journal for Possible Publication.\n负荷用黑色曲线表示，而红色曲线表示预测的净负荷，蓝色阴影区域表\n示50%、70%和90%水平的置信区间。与NF相比，ECDM展示了更紧凑\n的间隔，在BayesLSTM之上提供了更好的覆盖。具体来说，NF导致的\n区间过宽，预测不太准确，而BayesLSTM产生的区间较窄，但无法捕\n捉到净负荷曲线中更细微的变化。ECDM达到了良好的平衡，提供了更\n高的可靠性，这对电力系统的运行至关重要，尽管仍然需要进一步增强\n间隔清晰度。预测间隔在一天中也会有所不同。在夜间，RES波动最小，\n导致间隔较窄。相反，在正午时段，RES发电量增加，导致间隔变宽。\n值得注意的是，最大概率密度点与实际净负荷值密切匹配，预测区间在\n动态调整其宽度的同时成功捕获了大多数变化。这种能力增强了概率预\n测的弹性，使模型更能适应净负荷波动。\n图5:3天内NF、BayesLSTM和ECDM的概率预测结果。\n图6评估了不同置信水平下ECDM的可靠性和清晰度。很明显，\nECDM的ACE得分接近于零，表明可靠性更高。此外，它的ACE\n\nPreprint. Submitted to a Journal for Possible Publication.\n在不同的置信水平上保持稳定，ECDM的PIAW随较高的置信水平而增\n加。相比之下，其他方法表现出较低的可靠性，在性能上有较大的波动，\n并且在区间宽度和质量之间随着()的变化呈o()贸易。值得注意的是，\nBayesLSTM、VAE和Dropout的ACE可能降至-5%以下，表明它们缺乏可\n靠性。然而，ECDM有效地利用了历史净负荷、天气和日历信息，平衡\n了区间预测的可靠性和准确性，以实现优越的整体性能。\n采用自适应KDE方法提高预测精度。如第3.5节所述，该方法构建了\n一个以最可能的净负荷值为中心的不对称置信区间。图6(紫色线)说明了\n所提出的ECDM相对于标准KDE的优势，显示出更窄的置信区间和更低\n的Winkler分数，同时保持高覆盖概率。计算出的MAPE值为6.86%，进\n一步证实了使用最大概率数据点提高了预测精度，并增加了实际值的覆\n盖率。\n图6:不同置信水平下ECDM的概率预测结果，使用ACE、PIAW和Winkler评分进行评估。\n\nPreprint. Submitted to a Journal for Possible Publication.\n\n=== Preprint submitted to a journal ===\n\nPreprint submitted to a journal\n⇤Corresponding author \nEmail address: chenjinfu@hust.edu.cn (Jinfu Chen)\n\nPreprint. Submitted to a Journal for Possible Publication.\nRES间歇下的自适应核密度估计。此外，将ECDM扩展到多能源预测框\n架，试图提高净负荷预测的可解释性。在公开可用的数据集上进行的数\n值实验表明，与现有的最先进方法相比，所提出的方法具有优越的预测\n性能。\n关键词:可再生能源，概率净负荷预测，条件混合模型，imputation机\n制，每周安排，多能预测\n1. 简介\n作为全球向脱碳过渡的结果，分布式可再生能源(RES)的渗透率，\n特别是太阳能光伏(PV)和风能，在现代电力系统中的渗透率正在显著增\n加。这些创新能源形式通常在能源市场中发挥分布式能源的作用，有助\n于减少停电和减少网络损耗。此外，电网用户正从单纯的消费者转变为\n“产消者”——既消费电力又生产电力的实体，因此在外部表现出负荷\n和新能源的双重特征。在这种新范式中，传统的负荷预测挑战演变为净\n负荷预测，其中前\ncast考虑实际负载减去RES[2]的输出。准确的短期净负荷预测对于维持\n平衡至关重要\n平衡供需关系，保证电力系统未来的经济运行，增强可再生能源的本地\n消费[3,4]。\n多种类型负荷[5]的多样性和电气化，以及气候变率和自然条件下\nRES的间歇性和波动性[6,7]，引入了净负荷的不确定性，并导致传统确\n定性净负荷预测[8]的精度降低。在不确定性增加会影响电网决策的情\n况下，确定性预测的局限性已得到充分证明[9,10]。相比之下，概率预\n测为调度员提供了对固有不确定性的更细致的理解，从而对分位数、区\n间和概率密度函数[11]提供了有价值的见解。\n传统的概率预测方法[10]大致可分为两类:经典统计技术和机器学习\n方法。最近，研究人员越来越关注深度学习\n\nPreprint. Submitted to a Journal for Possible Publication.\n(DL)，与传统方法[12]相比，它具有优越的非线性拟合能力。长短期\n记忆(LSTM)网络[13]和基于注意的神经网络[14]等深度学习模型表现\n出了显著的性能。在[15]中，假设风电遵循beta混合分布，并采用改\n进的深度混合密度网络来预测该分布的参数。然而，关于预测分布的\n假设可能会限制不确定性量化的范围。在[16]中，使用弹球损失函数\n来训练LSTM以获得预测负载的分位数。在[17]中，使用由BiLSTM、\nCNN和其他基础网络构建的深度融合网络，通过残差自适应构造预测\n区间。此外，[18]的作者提出了FPSeq2Q框架，该框架将注意力机制\n与深度神经网络相结合，实现了对净负荷的非参数条件分位数预测。\n在方法上，旨在通过概率分布量化认知不确定性和偶然性不确定\n性[19]的概率预测可分为以下[20]:a)为确定性模型生成多个场景;B)开\n发概率预测模型;C)后处理确定性预测，d)它们的组合。大多数现有的\n研究已经成功地证明了深度学习在这些方面的概率预测任务中的有效\n性。然而，在捕捉不确定变量之间的相关性方面的挑战以及预测中缺\n乏多样性可能导致模型偏差[21]。此外，在离散场景集上做出优化决\n策通常比在概率分布上做出优化决策更实用。情景预测作为概率预测\n的一种，不仅通过以预测区间或分位数预测的形式告知操作员未来的\n不确定性，而且还通过为早期规划[22]生成可信的时间序列来评估不\n确定性的影响，从而提供效用。已经提出了各种生成模型来产生不同\n的场景，这些场景封装了不确定变量(包括极端事件)的相关特征。场\n景从先验概率分布的潜在空间中采样，然后通过生成模型[23]映射到\n实际概率分布，e()以选择性不确定性有效地解决认知不确定性。[23]\n回顾和对比了几种生成技术，阐明了每种生成技术的基本原理和相互\n关系。注意到天气预报和确定性预测等条件有助于更准确、可控的生\n成，[24]提出了一种使用条件生成对抗网络(CGAN)进行短期负荷概率\n预测的方法\n\nPreprint. Submitted to a Journal for Possible Publication.\n生成曲线。[25]引入了一种条件变分自编码器(CVAE)，用于住宅和商\n业账户的短期电力负荷预测，训练于真实世界的消费数据。尽管如此，\nGANs的对抗性训练过程可能会引入不稳定性，而VAEs的性能受到其\n变分后验分布[22]的表达性的限制。[26]中提出了一种灵活的方法，\n利用Bernstein多项式归一化流(NF)进行短期负荷的条件密度预测，展\n示了优于其他概率技术的优势;然而，这种方法限制了网络结构和维度\n[27]的范围。\n作为近年来崭露头角的一种生成模型，降噪的概率模型(DDPM)\n通过利用以贝叶斯学习为基础的降噪过程，比传统的生成模型具有更\n高的准确性和稳定性，从而增强了预测不确定性建模[28]。最初出现\n在图像生成领域[29]，后来逐渐扩展到负荷预测[30]、风电预测[22,31]\n等领域[32,33]。它们生成概率分布的卓越能力，必将为概率净负荷预\n测的研究注入新的活力。在[22]中，虽然构建了一个两阶段模型，但\n场景生成仍然依赖于确定性预测，这增加了计算复杂度，并且没有充\n分利用混合模型的概率预测优势。此外，[31]中的模型采用了过于简\n单的条件嵌入网络，限制了其预测性能。条件浸入式模型的衍生品，\n如无分类器的引导浸入式模型[34]和潜在浸入式模型[35]，能够使用\n基于注意力的神经网络整合数据相关的条件，以生成更具针对性意图\n的内容。[36]和[37]等研究展示了使用具有已知精确测量值的基于di(1)\n的imputation组件来恢复所绘制的图像，而[33]则将这种方法扩展到重\n建电力系统测量值。类似地，[30]使用基于di () usii () usii()预测方法\n生成条件确定性电力预测。然而，它没有研究DDPM在概率预测中的\n表现。\n在带imputation的条件插入模型的基础上，提出了一种用于日前\n概率净负荷预测的新型增强条件插入模型(ECDM)。该框架旨在使用\n概率di . (usion)模型预测净负荷概况，同时充分利用条件引导来生成\n现实场景。本研究的贡献\n\nPreprint. Submitted to a Journal for Possible Publication.\n研究总结如下:\n1. 建立了基于假设的条件预测模型，生成日前净负荷情景。在该模型\n中，历史净负荷被视为指导生成过程的已知测量值，而天气和日历\n信息通过交叉注意机制被纳入。 \n2. 引入了一种新的特征工程方法，通过利用净负荷的周期性特性来提\n高预测精度。此外，将无条件模型集成到所提出的框架中，以确保\n生成场景的多样性。 \n3. 为了提高预测精度，采用了自适应核密度估计方法。此外，将\nECDM扩展到多能源预测，涵盖净负荷及其组成部分，从而提高了\n净负荷预测的综合可解释性。\n实验结果表明，所提出的模型优于几种最先进的方法，并且通过烧蚀实\n验验证了框架的有效性。\n本文的其余部分组织如下。第2节简要介绍了基于分数的di()模型的\n原理以及如何纳入条件指导。第3节详细阐述了提出的概率日前净负荷预\n测框架及其组成部分。关于实验设置、结果和讨论的细节见第4节。最后，\n在第5节对论文进行总结。\n2. 基于分数的Di()模型\n2.1. 基于分数的生成模型(Score-Based Generative Models)\n给定一个从未知分布p(x)中提取的数据集x 2 Rn，随机变量方程\n(SDE)[38]在一个时间范围内以随机过程扰动数据点[0,1]\n其中xt2 Rn表示标准维纳过程(即布朗运动)，xt2 Rn表示随机变量在随机\n\nPreprint. Submitted to a Journal for Possible Publication.\n过程中，t表示一个时间步长，f(x, t)和g(t)分别是漂移系数和di (t)系数。\n反转Eq.(1)中描述的扰动过程，可以从噪声样本x1⇠p1(x)开始，并逐\n渐去除噪声以获得数据样本x0⇠p0(x)⌘p(x)。逆过程公式为\n其中wt和dt表示标准维纳过程和无穷小\n逆时间方向的负时间步长。将数量rxtlogpt(xt)定义为pt(xt)的分数函数。由于\n实际的分数函数rxtlogpt(xt)是未知的，所以需要训练一个神经网络s✓(x，t)\n来近似实际的分数函数。\n给定一个数据集x(1)， x(2)，…， x(N)￡p(x)，s✓(x，t)可以通过求解\n以下目标函数来训练去噪分数匹配\n其中U[0,1]表示[0,1]上的均匀分布。求解Eq.(3)后，得到近似分数函数s✓⇤is，\n即s✓⇤(x，t)rx(i)logp0t(x(i)\nt|x(i))。则Eq.(2)可变换为 \nt\n2.2. 去噪Di (usion)概率模型\nDDPM可以看作是基于分数的生成模型的一种离散形式。它通过模拟\n随机di (usion)过程，将随机噪声逐渐转化为目标数据分布，从而生成新的\n数据样本。特别地，di(模型包括两个主要过程:一个正向噪声添加过程和\n一个反向去噪过程[28]。\n前向过程，通常称为di (usion)过程，涉及在T步中向原始时间序列数\n据x0⇠p0(x)添加高斯噪声，直到数据转换为标准高斯分布xT￥N(0, I)。在\n每个离散时间步T上，向数据引入噪声\n\nPreprint. Submitted to a Journal for Possible Publication.\nxt基于预先确定的强度等级为\n其中t 2 (0,1)Tt=1表示噪声调度在每一步的方差，并遵循条件1 < 2 <···< t。\n变换后的概率表示为\n因为整个前向过程是一个pMarkov \np链中，每一步中的xt可从x0计算为xt =(¯t) x0 + 1(¯t)，其中(¯t = k=1 \n(k)， (t) =1 (t)，而在整个noiseQt中的等效高斯噪声t可相加 \n过程。\n反向去噪过程从随机高斯噪声的初始分布(p(xT)开始，并在T步中逐步\n去噪，直到数据遵循x的分布0。反向条件概率表示为\n其中t 21 =t(1↵¯t1)/(1↵¯t)。这个术语代表的是在浸入过程中增加的噪声，而\n这些噪声不能直接从xt中推导出来。为了估计这个数量，我们使用了一个预\n测器✏✓(xt，t)。因此，xt1的估计值可以通过\n该模型利用深度学习网络在每一步t上预测噪声✏✓(xt，t)，从而确定xt1的预\n测平均值µt1。在此\n结合点，分数函数定义为s✓⇤(xt，t) = p 1 1(¯t✏✓(xt，t)，与\n其训练目标由\n通常，噪声预测模型[28]通常选择基于卷积运算的UNet架构。\n\nPreprint. Submitted to a Journal for Possible Publication.\n2.3. 分类器和无分类器指导\n使用分类器引导[29]来指导生成过程符合输入条件y，根据贝叶斯定\n理，条件概率p(xt|y)表示为p(xt|y)=p(xt)p(y|xt)/p(y)。因此，p(xt|y)的对数\n梯度产生一个分数函数:\n分布。因此，带有分类器引导的条件di (usion)模型利用梯度rxtlogp✓(y|xt)\n将分数函数的预测导向目标分布p(x0|y)。参数!是典型用来调制制导尺度的\n然而，分类器引导需要额外训练显式分类器日志p✓(y|xt)，这会产生\n额外的训练成本，并使生成结果高度依赖于分类器的准确性。为了规避\n这个问题，无分类器引导[34]被实现为一种可选的条件引导方法。将Eq.\n(11)中的加权对抗梯度代入Eq.(10)，得到:\n在Eq.(12)中，引导尺度!调节条件-之间的平衡\n条件性和无条件性得分。更高的值!表示生成过程对条件y的依赖性更强。\n无分类器引导使用隐式分类器来整合条件，允许DDPM仅训练以y为条\n件的噪声预测器。\n3. 支持ecdm的概率净负荷预测\n3.1. 概率净负荷预测框架\n概率净负荷预测框架，基于交叉注意条件di()模型，如图1所示。该\n框架由两个主要部分组成:ECDM和自适应核估计。该\n\nPreprint. Submitted to a Journal for Possible Publication.\nECDM使用来自历史和预测窗口的净负荷数据进行训练。在训练阶段，\n使用净负荷序列来训练噪声预测器，该预测器利用天气和日历信息等\n条件。这个预测器被实现为一个UNet，它通过交叉注意机制集成了这\n些条件。在应用阶段，历史净负荷数据在一个imputation过程中被用于\n去噪，这有利于多个场景的生成。ECDM综合了所有可用的条件来引\n导生成过程，但只依赖于不确定性模型，而不依赖于不确定性模型。\n为了增强场景的多样性，还训练了无条件模型来生成部分无条件样本。\n在生成多个场景之后，利用自适应核密度估计方法来构建更精确的概\n率区间。这个区间以最大概率点为中心。\n图1:提出的净负荷预测框架的整体结构。\n\nPreprint. Submitted to a Journal for Possible Publication.\n\n=== Feature Engineering by Weekly Arrangement ===\n\n3.2. Feature Engineering by Weekly Arrangement\n短期能源预测中的传统di () usion模型通常基于神经网络预测的确\n定性结果生成场景分布p✓(x0)，其中x0表示待预测的能源时间序列。本\n文提出了一种利用单输入阶段预测净负荷的方法。在短期净负荷预测\n(SNLF)中，将数值天气预报(NWP)等天气数据w与预测日的日历信息c\n结合到预测框架中，共同表示为c = [w1，···，wm，c1，···，cd]]。除了\n日类型、工作日和其他日历信息外，温度、太阳辐射和其他NWP特征\n等因素在短期情景生成中起着重要作用。\n除上述特征外，还考虑了历史净负荷y0= [NL1，NL2，···，NLl]]，\n其中NLk表示长度为l的历史窗口中k时刻的实际功率。这个历史净负荷\n是必不可少的，因为它提供了全面的时间序列数据。SNLF的目标是预\n测一天前的净负荷曲线NLf，从而将传统的预测分布修改为p✓(x0|y0，C)。\n在训练阶段，提供x0= [NLf1，···，NLfs]，其中NLfk表示预测窗口内k\n时刻的实际净负荷，s为长度窗口。\n为了构造符合ECDM相同分布的时间序列，序列y0根据周相似度重\n新排列。将前6天作为历史窗口。如图1所示，将历史窗口安排在周一至\n周日，其中插入预测窗口:y0=[NLp，···，NLl，NLf1，···，NLfs, NL1，···，\nNLp1]，其中p表示周一的第一个数据点。虽然这种方法改变了历史窗口\n的顺序并引入了不连续，但它确保了净负荷概况中的每周数据保持一致\n的分布，因为一周内的变化很小。这种组织方法可以类似地适用于月度\n或年度特征。\n3.3. 交叉注意力集成UNet\n无分类器制导在第2.2节中讨论。在本文中，条件模型采用!= 1，\n充分利用基于条件的引导进行场景生成。将天气和日历数据作为神经\n网络的输入，以预测得分函数rxtlogp✓(xt|y)。交叉注意机制是DL中广泛\n采用的一种技术，它促进了不同输入之间的交互，使模型能够有效地\n对齐\n\nPreprint. Submitted to a Journal for Possible Publication.\n来自不同来源的上下文，并更好地捕获它们之间的相关性[35]。这种机\n制涉及到两个系列X1和X2的Query Q, Key K和Value V的计算，如下所\n示:\n其中Q =X1WQ, K =X2WK, V =X2WV, Ws为参数矩阵;D2为比例因子。\n最初为图像分割任务开发的UNet架构可用于处理时间序列数据。\n它利用多个卷积神经网络(cnn)进行下采样和上采样。交叉关注模块在\ncnn之间集成，以在UNet中包含附加条件。具有交叉注意集成的UNet如\n图1所示，其中它根据给定条件预测噪声为✏✓(xt，t, C)。值得注意的是，\n在UNet的中间层中引入了几个交叉注意模块，用于计算特征的注意权\n重。这使得模型能够专注于关键特征，从而增强UNet对不同条件的适\n应性。\n3.4. 利用DDPM的基于输入的采样\n按照第2.2节所述组织的预测净负荷可以被视为包含缺失条目，而\n历史数据可以被认为是不完整的观察结果。这种类型的时间序列与图\n像绘制有相似之处，其中不完整的y0通过利用时间相关性来补充预测位\n置x0来指导生成过程。设历史净负荷的指标集表示为，预测净负荷的指\n标集表示为1，。这样，历史数据表示为(1)，预测数据表示为(1)，重构\n过程如算法1所示。\n训练阶段在第2.2节中讨论，采样过程需要稍作修改。在每个步骤t\n中，xt1由历史窗口中添加噪声的y0和预测窗口中恢复的数据组成。因此，\n每次迭代都以历史数据为指导，最终生成与历史窗口对齐的预测净负\n荷。插补方案如图2所示，其中数据阵列在第2.2节中描述。\n天气信息可能是不精确的，模型中的认知不确定性会引入预测误\n差。为了解决这个问题，条件集成\n\nPreprint. Submitted to a Journal for Possible Publication.\n\nPreprint. Submitted to a Journal for Possible Publication.\n图2:基于假设的抽样过程方案。\nDi(模型可以提高准确性，但可能缺乏生成多样性。因此，本文将有条\n件的di()模型与无条件的di()模型结合起来，无条件的di()模型保留了与\n前者相同的结构，但没有交叉注意模块。这种设计使模型能够灵活地\n灵活调整无条件生成的比例，从而提高预测的准确性和适应性。参考\n算法1中概述的采样过程，给定无条件比puncond和要生成的样本总数n，\n使用添加噪声的数据xt生成puncondn个无条件样本，而同时使用xt和条件c\n生成npuncondn个条件样本，最终，通过混合这两种类型的数据，最终得\n到一组n个样本。参数puncond作为超参数来平衡生成多样性和准确性，\n从而增强预测性能。\n3.5. 自适应核密度估计\nECDM的发展和相应的有效训练，利用历史净负荷数据来告知估\n算方法。该方法生成n个预测净负荷概况。随后，利用KDE推导了日前\n净负荷的概率预测。在该方法中，利用n组高斯噪声，通过对ECDM应\n用反向条件和无条件分布过程来重建n组预测剖面。对于每个时间点k 2\n{1，···，s}，使用预测值z = {z1，z2，…形成概率密度函数f(z)。，zn}\nestimatedby\n\nPreprint. Submitted to a Journal for Possible Publication.\nKDE，可以写成\n其中K(·)表示核函数，具体为本应用中的高斯核函数，h表示通过KDE方法估计\n的带宽。\n随后，将累积分布函数F(z)计算为\n建立置信度的上下边界，即q↵andq↵\n指定置信水平的区间，定义为q↵=F(()) 1和\nPI =[q↵，q↵]，其中=(()、()、()为上端\n以及区间PI的较低水平。\n通常，在KDE中应用对称间隔，满足(+()= 1。\n本研究介绍了一种自适应区间构造方法。该方法基于f(Z)计算Z内的最大概率密\n度点zmax，将其作为确定性预测测度和概率区间的中心。区间边界围绕这个中\n心对称排列。为简单起见，我们使用对称的数据点来定义区间。假设z1< z2<···\n<zn，则区间PI由\n3.6. 多能预测框架\n本小节介绍了一个框架，旨在同时预测负荷、RES和净负荷。虽然许多工\n作分别预测了这些组件，但相对较少的工作涉及它们的同时预测。通过利用由\n荷载、RES和强度串联起来的一系列数据，开发了一个融合模型\n\nPreprint. Submitted to a Journal for Possible Publication.\n净荷载作为输入。UNet模型先前在3.3节中用于1-D系列，这里适用\n于2-D系列。\n(11)中的后一项对封闭式获取提出了挑战，因为它依赖于时间t，\n并且只存在于y和x之间的明确关系0。正演模型的一般形式表示为\n式中A(·):Rd 7!Rn为前向测量算子，n为测量噪声。该级数满足一个\n潜在的关系，具体来说，净负荷NL近似于负荷L与res之间的差异，\n该关系被重新表述为\n对于给定的测量模型(19)，具有n■n (0,2i)，近似值p(y|xt)' p(y|x0)成\n立。通过将p(y|xt)相对于xt进行二次(移位)，由\n其中x↑0:=xˆ0(xt)表示DDPM Eq.(9)中预测的x0是xt的函数。\n图3:多能预测示意图。\n\nPreprint. Submitted to a Journal for Possible Publication.\n结合Eq.(11)，得到控制生成过程的简化式:\n其中，<s:2>作为缩放参数来调节测量指导的重要性。如图3所示的\n多能预报过程被称为DPS后验抽样(di (usion posterior sampling))[39]。\n以DPS为基础的分数函数为研究提供了不同的方向，并使过程更接\n近路径y = A(x)。\n4. 案例研究\n4.1. 数据说明\n在本文中，利用了来自巴登-符腾堡¨地区的负荷、光伏和风力\n测量的实验数据。这些数据由德国TransnetBW公司[40]提供。目标\n合成净荷载计算为荷载与RES输出的差值。TransnetBW数据集包括\n单独报告的负载和发电量测量，间隔15分钟，涵盖2015年1月1日至\n2017年12月31日期间。训练数据集包括2015年至2016年的数据。在\n本研究中，从2017年的每个季节中随机选择7天进行验证，而其余\n的日子作为测试数据集。天气和日历特征，包括风速、平均温度、\n一天中的时间和周类型，来自巴登-符腾堡州的气象站和日历记录。\nZ-score归一化应用于净负荷功率和气象数据。\n4.2. 实验设置\n为了说明所提出模型的优越性能，采用了许多在文献中表现出\n可靠性能的最先进的概率预测模型进行比较。这些模型包括DDPM、\nGAN、VAE和NF[31]等生成模型。此外，还研究了改进的分位数\nLSTM网络(IQLSTM)[41]、贝叶斯LSTM网络(BayesLSTM)[42]和基\n于Dropout的概率模型[43]等其他概率预测模型。所提出的ECDM方\n法与比较模型使用相同的训练集进行训练，并通过网格确定其超参数\n\nPreprint. Submitted to a Journal for Possible Publication.\n表1:建议ECDM的超参数\n在验证数据集上搜索。所有算法都使用Py-Torch在一台配备了两个Intel \nXeon Gold 6248R 3.00 GHz cpu、128 GB RAM和一个NVIDIA RTX 3090 \nGPU的服务器上执行。通过验证确定的ECDM中使用的超参数设置详见\n表1。\n4.3. 评估指标\n标准评价指标用于评估所检查方法的预测性能。这些包括确定性预\n测的平均绝对百分比误差(MAPE)和平均覆盖误差(ACE)，预测区间平均\n宽度(PIAW)以及概率区间预测的Winkler分数。MAPE量化了实际净负荷\n和预测净负荷之间的绝对百分比差异。给定实际净负载NLi和预测净负\n载NLˆi，MAPE计算为\n其中NLˆi表示确定性净负载预测。\n采用平均覆盖误差(ACE)和预测区间平均宽度(PIAW)来评估可靠性\n和准确性。ACE和PIAW表示预测区间的可靠性和清晰度;\n\nPreprint. Submitted to a Journal for Possible Publication.\n其中为区间的名义置信水平;(和()表示\n区间界限的分位数水平，q↵\ni和q↵\ni是第i个样本界限的分位数。理想情况\n下，ACE为0。\n此外，温克勒分数作为概率预测的综合指标，通过\n对可靠性和锐度的综合评估。温克勒分数越低，表示概率估计越好。\n\n=== Weekly Arrangement vs Daily Arrangement ===\n\n4.6. Weekly Arrangement vs Daily Arrangement\n第3.2节介绍了一种新的数据排列方法，将历史数据作为图像处理，\n以利用每周模式并提高预测准确性，从而超越传统的时间顺序。通过\n结合每周相似度，所提出的方法使ECDM能够生成更精确的预测。表3\n比较了传统的时间顺序(每日)安排和建议的每周安排的确定性和概率\n结果。后者全年的表现始终优于前者，在PIAW方面实现了约20%的相\n对改善，ACE接近于零，从而获得了卓越的整体表现。图7给出了具\n有代表性的8天数据，表明在夏季和秋季，每日负载模式与前一周同\n一工作日的负载模式非常相似。这一观察结果与图4一致，其中季节\n性负荷趋势表现出类似的行为。因此，每周的安排有效地减少了预测\n区间宽度，减轻了概率预测的不确定性。通过充分利用周特征，本文\n提出的方法增强了情景生成能力，提高了预测精度。\n图7:8天典型净负荷数据(橙色虚线代表预测日和上周同一天，黑线代表其他日子的数据)。\n\nPreprint. Submitted to a Journal for Possible Publication.\n表3:时间排序与周排序的确定性和概率预报结果\n4.7. Di (event) Unconditional Ratio\n在展示了ECDM的稳健概率预测能力之后，本小节将探讨算法1中\n的无条件比率puncond对概率情景生成准确性的影响。使用ECDM进行80%\n置信水平区间预测，puncond设置为[0.0,0.1,0.2，…]。， 0.9]。各种puncond\n值的评估指标如图8所示。ACE的绝对值从puncond= 0.0开始减小，在\npuncond= 0.3时达到最小值，而PIAW则持续增加，强调了条件和无条件\n情景混合的价值。由天气和日历数据提供信息的条件生成可以产生更\n精确的预测，但实际净负荷覆盖率较低。相比之下，无条件生成以牺\n牲间隔质量和宽度为代价增强了场景多样性。预测精度和多样性之间\n的平衡可以根据电力系统运营商的要求量身定制。当puncond= 0.3时，|\nACE| = 0.0252, PIAW = 1664.26, 温克勒 = 2582.73，达到最佳性能。运\n营商优先考虑可靠性和\n\nPreprint. Submitted to a Journal for Possible Publication.\n更宽的间隔可能会选择更大的puncond。\n图8:跨不同的净负荷预测性能puncond。\n图9:日前净负荷情景生成结果。\n4.8. 多能预报预测\n本节介绍多能预测的综合分析。图9展示了多种能源类型的\n预测结果，\n\nPreprint. Submitted to a Journal for Possible Publication.\n图10多能预报的概率预报结果。\n其中生成情景包含了实际观测结果。图10展示了在多能预报框架下\n采用DPS方法的结果。多能源预测在净负荷、光伏、风电和负荷预\n测中表现出优越的概率预测性能，ACE值接近0，温克勒分数降低。\n值得注意的是，在净负荷预测中，ACE为-0.98%。RES引入的可变\n性是相当大的，然而DPS方法有效地利用了组成部分之间的相互关\n系来生成联合情景。RES预测的ACE较大，由于其固有的随机性，\n导致负荷预测的区间较宽。尽管使用DPS方法比不使用DPS方法具\n有优势，但需要进一步提高多能概率预测的精度，这是未来很有希\n望的研究方向。\n\nPreprint. Submitted to a Journal for Possible Publication.\n5. 结论\n分布式可再生能源(RES)的集成增加了净负荷预测的复杂性，需要\n先进的技术来管理不确定性和波动性。为了解决这一问题，本文提出\n了增强型条件浸入模型(ECDM)，该模型采用具有交叉关注机制的条件\n浸入模型，包括天气和日历数据等外部条件以及以历史净负荷为指导\n的基于假设的抽样，通过捕捉预报不确定性和净负荷动态来解决这一\n问题。ECDM通过每周安排来提高预报精度，并通过混合来自无条件\n模型的情景来增强生成多样性。在公共数据集上进行评估，与现有方\n法相比，ECDM显示出更高的准确性、可靠性、清晰度和不确定性量\n化，消融实验证实了这些增强的有效性。未来的研究将改进ECDM以\n获得更精确的概率多能预测，并探索新的去噪神经网络以促进其在能\n量时间序列预测中的应用。\n参考文献\n[1] M. A. Lima, et al., Renewable energy in reducing greenhouse gas \nemis-sions: Reaching the goals of the Paris agreement in Brazil,  \nEnviron. Dev. 33, Art. no. 100504 (Mar. 2020). \n[2] S. Sreekumar, N. Khan, A. Rana, M. Sajjadi, D. Kothari, Aggregated \nnet-load forecasting using markov-chain monte-carlo regression and \nc-vine copula, Applied Energy 328 (2022) 120171. \n[3] S. Chapaloglou, E. F. Alves, V. Trovato, E. Tedeschi, Optimal energy \nmanagement in autonomous power systems with probabilistic \nsecurity constraints and adaptive frequency control,  IEEE Trans.  \nPower Syst. 39 (1) (2024) 1543–1554. \n[4] B. Zhou, et al., Multi-energy net load forecasting for integrated local \nenergy systems with heterogeneous prosumers, Int. J. Electr. Power \nEn-ergy Syst. 126 (2021) 106542. \n[5] A. Faustine, N. J. Nunes, L. Pereira, Efficiency through simplicity: \nMLP-based approach for net-load forecasting with uncertainty \nestimates",
+      "full_text_length": 15735,
+      "color": {
+        "name": "Orange",
+        "hex": "#D35400",
+        "l3": "#D35400",
+        "l2p": "#E67E22",
+        "l2m": "#F39C12",
+        "l1": "#BDC3C7"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Net Load Uncertainty",
+          "RES Integration Complexity",
+          "Forecast Reliability",
+          "Multi-Energy Prediction"
+        ],
+        "Level2": [
+          "Conditional Diffusion Framework",
+          "Weekly Pattern Modeling",
+          "Cross-Attention Mechanism",
+          "Adaptive KDE",
+          "Multi-Energy Joint Distribution",
+          "Diffusion Posterior Sampling"
+        ],
+        "Relations": [
+          {
+            "source": "RES Integration Complexity",
+            "target": "Net Load Uncertainty",
+            "relation": "causes",
+            "confidence": 9,
+            "explanation": "Paper explicitly states that RES integration increases complexity and introduces uncertainty in net load prediction, as discussed in Introduction and Section 1"
+          },
+          {
+            "source": "Net Load Uncertainty",
+            "target": "Multi-Energy Joint Distribution",
+            "relation": "formulated-as",
+            "confidence": 8,
+            "explanation": "Paper shows net load uncertainty is mathematically formulated through joint distribution modeling of load, RES, and net load components in Section 3.6"
+          },
+          {
+            "source": "Forecast Reliability",
+            "target": "Adaptive KDE",
+            "relation": "modeled-as",
+            "confidence": 9,
+            "explanation": "Section 3.5 explicitly describes using Adaptive KDE to model and improve forecast reliability through confidence interval construction"
+          },
+          {
+            "source": "Multi-Energy Prediction",
+            "target": "Multi-Energy Joint Distribution",
+            "relation": "formulated-as",
+            "confidence": 9,
+            "explanation": "Section 3.6 directly shows multi-energy prediction is formulated as a joint distribution problem using DPS"
+          },
+          {
+            "source": "Conditional Diffusion Framework",
+            "target": "Enhanced Conditional Diffusion Model",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "Paper explicitly presents ECDM as the implementation of the conditional diffusion framework throughout Section 3"
+          },
+          {
+            "source": "Weekly Pattern Modeling",
+            "target": "Weekly Data Arrangement",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Section 4.6 shows weekly pattern modeling is implemented through the weekly data arrangement technique"
+          },
+          {
+            "source": "Cross-Attention Mechanism",
+            "target": "UNet with Cross-Attention",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Section 3.3 describes implementing cross-attention mechanism through UNet with cross-attention modules"
+          },
+          {
+            "source": "Adaptive KDE",
+            "target": "Adaptive Interval Construction",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Section 3.5 shows adaptive KDE is implemented through adaptive interval construction technique"
+          },
+          {
+            "source": "Multi-Energy Joint Distribution",
+            "target": "Diffusion Posterior Sampling",
+            "relation": "solved-by",
+            "confidence": 8,
+            "explanation": "Section 3.6 describes using DPS to solve the multi-energy joint distribution modeling problem"
+          },
+          {
+            "source": "Weekly Pattern Modeling",
+            "target": "Forecast Reliability",
+            "relation": "improves",
+            "confidence": 8,
+            "explanation": "Section 4.6 demonstrates that weekly pattern modeling improves forecast reliability with ~20% improvement in metrics"
+          },
+          {
+            "source": "Conditional-Unconditional Mixing",
+            "target": "Enhanced Conditional Diffusion Model",
+            "relation": "is-part-of",
+            "confidence": 9,
+            "explanation": "Section 4.7 shows conditional-unconditional mixing is a key component of ECDM for balancing accuracy and diversity"
+          }
+        ],
+        "Level1": [
+          "Enhanced Conditional Diffusion Model",
+          "Weekly Data Arrangement",
+          "Conditional-Unconditional Mixing",
+          "UNet with Cross-Attention",
+          "Adaptive Interval Construction",
+          "Imputation-based Sampling"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit paper evidence, particularly for implementation relationships and framework components. The paper clearly describes how Level 3 problems relate to Level 2 frameworks and their Level 1 implementations. Most concepts have meaningful connections grounded in paper text. Some concepts like 'Imputation-based Sampling' have fewer explicit connections in the paper text but are mentioned as part of the overall framework.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 13665,
+          "pass1_completion_tokens": 189,
+          "pass2_prompt_tokens": 14323,
+          "pass2_completion_tokens": 977,
+          "prompt_tokens": 27988,
+          "completion_tokens": 1166,
+          "total_tokens": 29154
+        }
+      }
+    },
+    {
+      "id": "paper_6",
+      "name": "EC-Earth全球气候模型的调谐与气候敏感性研究.pdf",
+      "text": "\n\n=== Abstract ===\n\nAbstract  \nOn the use of ANN in Drought Forecasting across Vietnam: A hybrid \nmodel approach using regional climate modelling \nfor \n6th Summer School on Theory, Mechanisms  and Hierarchical Modelling of \nClimate Dynamics: Artificial Intelligence and Climate Modelling \n \nDao Nguyen-Quynh Hoa 1 , Pham Quang-Nam 1, and Phan Van-Tan 1 \n \nThis document is the template for contributed abstracts (posters and/or talks) and gives the \nguidelines for preparing and submitting abstracts for the 6th Summer School on Theory, \nMechanisms and Hierarchical Modelling of Climate Dynamics: Artificial Intelligence and \nClimate Modelling to be held online from 5th May 2025 to 16th May 2025. \n \nDrought is one of the most pervasive and complex natural hazards, with significant impacts on \necosystems, agriculture, and communities, particularly in Vietnam. The study constructed a \nhybrid model to explore the sensitivity of drought forecast over Vietnam, utilizing ANN \narchitectures in bias-correction procedures of regional climate models, RegCM and clWRF. \nThe resulting 6-month scale Standardized Precipitation Evapotranspiration Index (SPEI-6), \nwhich is then processed through two different multi-model ensemble approaches: a simple \naveraging method (ENS) and a more complex ANN architecture (CTL), forming the basis of \nour two experimental setups. CTL consistently outperformed ENS, demonstrating stronger \ndrought predictive skills. CTL effectively captured the spatio-temporal distribution of SPEI-6, \nshowing high accuracy at a 1-month lead time. Its performance is promising, particularly in \nregions with complex climate patterns like the Central of Vietnam (R4 and R5), though \ndiscrepancies in predicting SPEI-6 amplitudes become slightly evident at 5-month lead time. \nThe geographic extent analysis further supports CTL’s strengths in short-term forecasting, \nhighlighting its utility in early warning systems and immediate drought response planning. \nNonetheless, the decrease in accuracy at extended lead times underscores the need for model \nrefinement. The study contributes to the growing body of literature on ANN-based drought \nforecasting, emphasizing the potential and limitations of these models in the context of \nVietnam.  \n \n \nP07\n\nNumerical modeling of the stability of the George V Land (East Antarctica) \ncontinental margin: interplay between glacio-isostatic adjustment and ice sheet \ndynamics over the past Late Pleistocene interglacials. \n1,2Di Pauli M., 2De Santis L., 2Colleoni F., 3Stocchi P., 4Petrini M. \n1Ca’Foscari University, Venice, Italy \n2OGS, Borgo Grotta Gigante 42/C, 34010, Sgonico (TS), Italy \n3University of Urbino, Italy \n4NORCE Norwegian Research Center, Bergen, Norway  \nContact: mdipauli@ogs.it \nGeological records and morphological features of the George V Land continental margin (East \nAntarctica), located in front of the Cook Ice Shelf and Ninnis Glacier, indicate that the ice sheet over \nthe Wilkes Subglacial Basin (WSB) has been subject to significant fluctuations, making it one of the \nmost dynamic sectors of East Antarctica over its glaciological history. The scarcity of geophysical, \nglaciological, oceanographic, and geological data limits a comprehensive assessment of the instability \npotential of this region, both in the past and in the future. The paleo-climatic context is crucial for \nunderstanding the interactions between ice sheet stability and external forcing factors, providing key \ninsights into potential future responses of the Antarctic Ice Sheet to ongoing climate change. \nStratigraphic records and multi-beam data highlight a complex sedimentary system extending from \nthe continental shelf to the slope, characterized by turbiditic deposits and extensive marine sediment \nslides. These features are likely shaped by the interplay between bathymetry, ice sheet dynamics, and \nglacio-isostatic adjustment. This study investigates whether the observed sedimentary architecture \nhas been influenced by glacio-isostatic adjustments linked to the advance and retreat of the Antarctic \nIce Sheet in the WSB since the Last Glacial Maximum, as well as during key Late Pleistocene \ntransitions from glacial to interglacial periods (MIS 11 and MIS 5). These interglacials present distinct \ncharacteristics: MIS 11 was prolonged but moderately warm, while MIS 5 was shorter yet marked by \nhigher temperatures. The research is conducted within an iterative framework, employing a series of \nnumerical models that integrate ice sheet dynamics, glacio-isostatic adjustment, as well as the \ninfluence of shifting climatic patterns and oceanic dynamics for both periods, allowing for a refined \nunderstanding of their interplay over time and their impact on sedimentary processes. \n \nP08\n\nExploring the Dynamics of Climatological Mean Monsoon Using a\nMachine Learning Based Empirical Leading Order Analysis\nArijeet Dutta1, Ruth Geen1, and Maike Sonnewald2\n1University of Birmingham\n2University of California Davis\nThe global monsoon circulation, which governs the subtropical rainband, can be interpreted\nas a manifestation of the seasonal migration of tropical overturning circulation (Hadley cell).\nHowever, the dynamics of regional monsoons is additionally controlled by zonal asymmetries\noccurring from land sea distribution, zonal gradients in sea surface temperature, and other sta-\ntionary wave forcings. Despite its importance, the dynamics of regional monsoons remain\npoorly understood. Here, we demonstrate, using a machine learning guided empirical leading\norder analysis, emergence of distinct dynamical regimes that describe the complex evolution\nof regional monsoons. Conservation of angular momentum plays an important role in our un-\nderstanding of the climatological and zonal mean picture of monsoon. It suggests, during the\nsolstitial seasons the dominant balance in the momentum budget comes from the mean merid-\nional circulation and the advection of mean zonal wind by the divergent wind. However, for\nregional monsoons the resulting angular momentum budget now includes many terms arising\nfrom the drivers mentioned above. We deploy an unsupervised machine learning algorithm to\nfind the dominant balances in the momentum budget. This enables us to find spatio-temporal\nclusters characterized by distinct balances in the momentum budget and to study how they\nevolve throughout the seasonal cycle. The inherent stochastic nature of the algorithm is lever-\naged to find the robustness of the identified clusters. Entropy is used to measure uncertainty\nfor the clusters recognized by the algorithm. The algorithm is successfully applied to ideal-\nized simulations with varying complexities ranging from aquaplanet to different distributions\nof land-sea-topography. Consistent with zonal mean theory, resulting clusters capture the domi-\nnant tropical overturning. However, zonal asymmetries result in additional clusters with distinct\ndynamical regimes\nP09\n\nHalf-day (daytime and nighttime) precipitation extremes in China: \nChanges and attribution from 1981 to 2022  \nShibo Fang 1, Jiahao Han 1,2 , Xiaomao Lin3 , Zhanhao Zhang1 , Man Li 1，Yanru Yu1，\nWen Zhuo1 and Xinyu Wang1 \n1 State Key Laboratory of Severe Weather, Chinese Academy of Meteorological Sciences, \nBeijing 100081, China  \n2 School of Atmospheric Sciences, Nanjing University of Information Science and \nTechnology, Nanjing 210044, Jiangsu Province, China  \n3 Department of Agronomy, Kansas Climate Center, Kansas State University, Manhattan, KS,\n\n=== Abstract template for poster ===\n\nAbstract template for poster\nNehemiah J. Gyuk\n \n 1,2\n  , Adedeji A. Adelodun3, Vincent O. Ajayi1, \nHyacinth C. Nnamchi4,5\n1WASCAL Graduate Research Programme on West African Climate Systems, \nDepartment of Meteorology and Climate Science, Federal University of Technology \nAkure, Nigeria. \n2Department of Marine Meteorology and Climate, Nigerian Institute for \nOceanography and Marine Research, Lagos, Nigeria. \n3Department of Marine Science and Technology, Federal University of Technology \nAkure, Nigeria\n4GEOMAR Helmholtz Centre for Ocean Research Kiel, Kiel, Germany. \n5Department of Geography and Environmental Sustainability, University of Nigeria, \nNsukka, Nigeria\n\n=== Abstract ===\n\nAbstract\nThe Atlantic Niño, the leading mode of interannual variability in the tropical Atlantic,\nexhibits low prediction skill but the reasons are not fully understood. Here we frame\nits predictability on the basis of the underlying mechanisms: the canonical Atlantic\nNiño events are governed by dynamics similar to the El Niño/Southern Oscillation,\nfeaturing  strong  coupling  between  deep  atmospheric  convection  and  oceanic\nvariability, which is lacking in non-canonical events. Observational analysis reveals\nthat the canonical events are preceded by a strong La Niña-like pattern in the\ntropical Pacific. These events are predictable up to six months in advance using a\n51-member  ensemble  operational  seasonal  forecast  system.  The  non-canonical\nevents are scarcely predictable; however, they lead the emergence of a Pacific La\nNiña-like variability. These findings provide a new framework to disentangle the two-\nway connection between the equatorial Atlantic and Pacific Oceans and improved\nseasonal climate prediction across the tropics. \nP15\n\nStatistical Downscaling of Multiple Atmospheric Variables over Europe\nusing a Super-Resolution Transformer\nSimon Hentschel1, Florian Gallusser1, Anna Krause1, Heiko Paeth2, Andreas Hotho1\n1Data Science Chair\nCenter for Artificial Intelligence and Data Science (CAIDAS)\nJulius-Maximilians-Universit¨at W¨urzburg (JMU)\n2Institute of Geography and Geology\nJulius-Maximilians-Universit¨at W¨urzburg (JMU)\nHigh-resolution climate projections are crucial for understanding regional climate impacts,\nbut current global climate models are limited by their coarse resolution. Downscaling methods\naddress this limitation by bridging the gap between global-scale and regional-scale data.\nRecently, empirical downscaling approaches utilizing deep learning have shown promising re-\nsults [1].\nThis study introduces SwinFSD [2], an empirical downscaling model adapted from the state-\nof-the-art super-resolution model SwinFIR, designed to downscale 20 atmospheric variables\nfrom the ERA5 [3] reanalysis dataset to the high-resolution CERRA [4] dataset. Addition-\nally, we present DECADL [2], a downscaling dataset that enables training and evaluation of\nSwinFSD across Europe using both gridded CERRA data and station-based observational data\n[5, 6].\nSwinFSD achieves good results, demonstrating strong performance in evaluations against\nCERRA data and station-based observations across Europe.\nFurthermore, we evaluate the\nmodel’s generalization capabilities on regions outside the training domain, assessing its abil-\nity to partially generalize to new regions.\n[1] N.Rampal, S.Hobeichi, P.Gibson, J.Ba˜no-Medina, G.Abramowitz et al., “Enhancing Regional Cli-\nmate Downscaling through Advances in Machine Learning”. Artificial Intelligence for the Earth\nSystems, (2024).\n[2] S.Hentschel, F.Gallusser, A.Krause, H.Paeth, A.Hotho, “Statistical Downscaling of Multiple At-\nmospheric Variables over Europe using a Super-Resolution Transformer”, Journal of Advances in\nModeling Earth Systems, (submitted April 2025).\n[3] H.Hersbach, B.Bell, P.Berrisford, S.Hirahara, A.Hor´anyi et al., “The ERA5 global reanalysis”,\nQuarterly Journal of the Royal Meteorological Society, (2020).\n[4] M.Ridal, E.Bazile, P.Le Moigne, R.Randriamampianina, S.Schimanke et al., “CERRA, the Coperni-\ncus European Regional Reanalysis system”, Quarterly Journal of the Royal Meteorological Society,\n(2024).\n[5] A.Smith, N.Lott, and R.Vose, “The Integrated Surface Database: Recent Developments and Partner-\nships”, Bulletin of the American Meteorological Society, (2011).\n[6] F.Kaspar, G.M¨uller-Westermeier, E.Penda, H.M¨achel, K.Zimmermann et al., “Monitoring of climate\nchange in Germany – data, products and services of Germany’s National Climate Data Centre”,\nAdvances in Science and Research, (2013).\nP16\n\nAbstract for the 6th Summer School on Theory, Mechanisms, and\n\n=== Abstract ===\n\nAbstract\nRegional climate is affected by a wide variety of aerosols which modify through their radiative\neffects the precipitation distribution. In this article, the effects of aerosols, mainly dust aerosols\non diurnal cycle of precipitation amount, frequency and intensity are investigated over central\nAfrica by using the latest version of the Abdu Salam ICTP regional climate model coupled with\nthe Community Land Model 4.5 as land surface scheme. Two sets of experiments have been\nconducted (one with aerosols interaction with dynamics and thermodynamics processes and\nanother without this interaction) for a 10-year study period (2002–2011) and the Fourier\ntransformation  is  used  to  study  the  24-h  cycle.  In  order  to  clearly  understand  spatial\ndifferences  in  RegCM  experiments  over  central  Africa,  three  subregions  have  been\nconsidered according to their land cover and climate characteristics. Our results indicate that\nthe pattern of simulated aerosol optical depth (AOD) is well represented particularly northward\nof the study region compared to AOD from moderate resolution imaging spectroradiometer\n(MODIS) even if some differences in terms of magnitude are reported. The aerosols’ effects\non diurnal cycle are generally not similar to those found in the amplitude and phase. The\nresult pointed out that over the Sahelian region, atmospheric aerosol in general and dust in\nparticular always induced a positive effect on diurnal cycle (increase the magnitude of the\ncycle) of precipitation intensities and in precipitation amount and precipitation frequency as\nwell. But, the change is opposite in terms of amplitude and peak time over some subregions.\nIt appears that the forcing of aerosols in solar radiation as well as in latent heat flux leads to\nthe changes in the amplitude of the precipitation amount during the DJF and JAS seasons\nparticularly during daytime. The changes in amplitude of the precipitation frequency are not\nconsistent even if the corresponding phase always tends to increase by up to 5 h.\n¹ Laboratory for Environmental Modeling and Atmospheric Physics, Department of\nPhysics, Faculty of Sciences, University of Yaoundé 1, Yaoundé, Cameroon\n² Laboratory for environmental Physics, Department of Physics, Faculty ofSciences,\nUniversity of Dschang, Dschang, Cameroon\n³ Earth System Physics Section, The Abdus salam ICTP, 34151 Trieste, Italy\n⁴ State Key Laboratory of Remote Sensing Science, College of Global Change and\nEarth System Science, Beijing Normal University, Beijing, China\n⁵ Institute for Atmospheric and Environmental Sciences, Goethe University\nFrankfurt, Frankfurt, Germany\n⁶ Center for atmospheric sciences, IIT Delhi, Hauz Khas, New Delhi-110016, India.\nP28\n\n6th Summer School on Theory, Mechanisms and Hierarchical Modelling of Climate \nDynamics: Artificial Intelligence and Climate Modelling | (smr 4067) \nTitle: Application of machine learning in simulating river flow over the Faleme basin \n(Senegal)",
+      "full_text_length": 127894,
+      "color": {
+        "name": "Violet 6",
+        "hex": "#D82686",
+        "l3": "#D82686",
+        "l2p": "#D65B60",
+        "l2m": "#DFA06B",
+        "l1": "#DBBCCD"
+      },
+      "hlg_data": {
+        "Level3": [
+          "Drought prediction challenges",
+          "Regional climate variability",
+          "Complex spatio-temporal patterns",
+          "Limited forecast accuracy"
+        ],
+        "Level2": [
+          "Multi-model ensemble framework",
+          "Bias correction formulation",
+          "Standardized precipitation index",
+          "Spatio-temporal forecasting",
+          "Regional climate modeling"
+        ],
+        "Relations": [
+          {
+            "source": "Drought prediction challenges",
+            "target": "Limited forecast accuracy",
+            "relation": "causes",
+            "confidence": 8,
+            "explanation": "Paper shows that forecast accuracy decreases at extended lead times, demonstrating how prediction challenges directly impact accuracy"
+          },
+          {
+            "source": "Regional climate variability",
+            "target": "Complex spatio-temporal patterns",
+            "relation": "causes",
+            "confidence": 7,
+            "explanation": "Paper implies this relationship when discussing complex climate patterns in regions like Central Vietnam"
+          },
+          {
+            "source": "Drought prediction challenges",
+            "target": "Multi-model ensemble framework",
+            "relation": "formulated-as",
+            "confidence": 9,
+            "explanation": "Paper explicitly describes using multi-model ensemble approaches to address drought prediction"
+          },
+          {
+            "source": "Regional climate variability",
+            "target": "Regional climate modeling",
+            "relation": "modeled-as",
+            "confidence": 9,
+            "explanation": "Paper directly shows use of regional climate models (RegCM and clWRF) to model regional variability"
+          },
+          {
+            "source": "Complex spatio-temporal patterns",
+            "target": "Spatio-temporal forecasting",
+            "relation": "formulated-as",
+            "confidence": 8,
+            "explanation": "Paper discusses capturing spatio-temporal distribution of SPEI-6 through forecasting approaches"
+          },
+          {
+            "source": "Multi-model ensemble framework",
+            "target": "Simple averaging ensemble",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper explicitly describes simple averaging method (ENS) as one implementation of ensemble framework"
+          },
+          {
+            "source": "Multi-model ensemble framework",
+            "target": "Complex ANN ensemble",
+            "relation": "implemented-via",
+            "confidence": 9,
+            "explanation": "Paper describes CTL as complex ANN architecture implementing ensemble framework"
+          },
+          {
+            "source": "Regional climate modeling",
+            "target": "RegCM climate model",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "Paper explicitly mentions RegCM as one of the regional climate models used"
+          },
+          {
+            "source": "Regional climate modeling",
+            "target": "clWRF model",
+            "relation": "implemented-via",
+            "confidence": 10,
+            "explanation": "Paper explicitly mentions clWRF as one of the regional climate models used"
+          },
+          {
+            "source": "Complex ANN ensemble",
+            "target": "Simple averaging ensemble",
+            "relation": "improves",
+            "confidence": 9,
+            "explanation": "Paper explicitly states CTL consistently outperformed ENS in drought predictive skills"
+          }
+        ],
+        "Level1": [
+          "ANN architecture",
+          "RegCM climate model",
+          "clWRF model",
+          "Simple averaging ensemble",
+          "SPEI-6 index calculation",
+          "Complex ANN ensemble"
+        ],
+        "overall_confidence": 8,
+        "overall_explanation": "The relations are well-supported by explicit statements in the paper, particularly regarding the model implementations and their comparative performance. The hierarchical relationships between problems, frameworks, and techniques are clearly described. The main concepts are well-connected, though some technical details about the ANN architecture and bias correction formulation have fewer explicit connections in the paper text.",
+        "_token_usage": {
+          "pass1_prompt_tokens": 4699,
+          "pass1_completion_tokens": 318,
+          "pass2_prompt_tokens": 5335,
+          "pass2_completion_tokens": 798,
+          "prompt_tokens": 10034,
+          "completion_tokens": 1116,
+          "total_tokens": 11150
+        }
+      }
+    }
+  ],
+  "cross_paper_relations": [
+    {
+      "source": "Extreme precipitation modeling",
+      "source_paper": "paper_1",
+      "target": "Extreme value preservation",
+      "target_paper": "paper_2",
+      "relation": "related-to",
+      "confidence": 7,
+      "explanation": "Paper 1 focuses on modeling extreme precipitation in climate models, while Paper 2 develops techniques specifically for preserving extreme values in time series. Both address the fundamental challenge of accurately representing extreme events in their respective domains."
+    },
+    {
+      "source": "Extreme Weather Prediction",
+      "source_paper": "paper_4",
+      "target": "Extreme weather prediction",
+      "target_paper": "paper_3",
+      "relation": "improves",
+      "confidence": 9,
+      "explanation": "Paper 4 introduces ExtremeCast with Exloss to specifically improve extreme value prediction accuracy, directly addressing the forecast smoothing problem identified in Paper 3's FuXi model. Both papers explicitly discuss the challenge of extreme weather prediction but Paper 4 provides a novel solution."
+    },
+    {
+      "source": "Denoising diffusion model",
+      "source_paper": "paper_3",
+      "target": "Diffusion modeling framework",
+      "target_paper": "paper_2",
+      "relation": "specializes",
+      "confidence": 8,
+      "explanation": "Paper 3 applies denoising diffusion specifically for weather forecasting enhancement, while Paper 2 presents a more general diffusion framework for time series. Paper 3 represents a specialized application of the broader concepts developed in Paper 2."
+    },
+    {
+      "source": "Statistical bias correction",
+      "source_paper": "paper_1",
+      "target": "Asymmetric Optimization",
+      "target_paper": "paper_4",
+      "relation": "improves",
+      "confidence": 7,
+      "explanation": "Paper 4's asymmetric optimization approach through Exloss provides an improvement over traditional statistical bias correction methods discussed in Paper 1, specifically for handling extreme values in predictions."
+    },
+    {
+      "source": "Conditional Diffusion Framework",
+      "source_paper": "paper_5",
+      "target": "Denoising diffusion model",
+      "target_paper": "paper_3",
+      "relation": "extends",
+      "confidence": 8,
+      "explanation": "Paper 5's enhanced conditional diffusion model extends the basic denoising diffusion approach used in Paper 3, adding specific conditioning capabilities for multi-energy predictions while maintaining the core diffusion concept."
+    }
+  ],
+  "cross_paper_confidence": 8,
+  "cross_paper_explanation": "The identified relations are well-supported by paper content, particularly in the areas of extreme value prediction and diffusion modeling approaches. The strongest connections are between papers 3 and 4 regarding extreme weather prediction improvements, and papers 2 and 3 in diffusion model applications. The papers show a clear progression in handling extreme value predictions across different domains, with later papers building upon and improving techniques from earlier ones.",
+  "_cross_paper_token_usage": {
+    "prompt_tokens": 8113,
+    "completion_tokens": 740,
+    "total_tokens": 8853
+  }
+}

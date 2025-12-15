@@ -482,7 +482,7 @@ Level 1 (Techniques & Implementations):
             response = self._call_api_with_retry(
                 messages=[{"role": "user", "content": full_prompt}],
                 max_tokens=4000,  # Increased to allow more comprehensive cross-paper analysis
-                temperature=0.2,  # Slightly higher to explore more relation possibilities
+                temperature=0.0,  # Deterministic generation for consistent results
                 max_retries=3
             )
             
@@ -499,22 +499,94 @@ Level 1 (Techniques & Implementations):
             if not isinstance(parsed_json["relations"], list):
                 raise ValueError("relations must be a list")
             
-            # Validate each cross-paper relation
+            # Build a map of paper_id -> all extracted nodes for validation
+            paper_nodes_map = {}
+            for paper in papers:
+                paper_id = paper['id']
+                hlg = paper.get('hlg_data', {})
+                # Collect all nodes from all levels
+                all_nodes = set()
+                all_nodes.update(hlg.get("Level3", []))
+                all_nodes.update(hlg.get("Level2", []))
+                all_nodes.update(hlg.get("Level1", []))
+                # Also include inferred nodes if present
+                for inferred_node in hlg.get("InferredNodes", []):
+                    all_nodes.add(inferred_node.get("node"))
+                paper_nodes_map[paper_id] = all_nodes
+            
+            # Validate and filter cross-paper relations
+            valid_relations = []
+            invalid_count = 0
+            
             for i, relation in enumerate(parsed_json["relations"]):
+                # Check required fields
                 required_fields = ["source", "source_paper", "target", "target_paper", "relation", "confidence", "explanation"]
                 if not all(k in relation for k in required_fields):
-                    raise ValueError(
-                        f"Cross-paper relation {i}: must have source, source_paper, target, target_paper, relation, confidence, and explanation fields"
-                    )
+                    invalid_count += 1
+                    print(f"[WARNING] Cross-paper relation {i}: missing required fields, skipping")
+                    continue
                 
                 # Validate confidence
                 confidence = relation.get("confidence")
                 if not isinstance(confidence, (int, float)) or not (1 <= confidence <= 10):
-                    raise ValueError(f"Cross-paper relation {i}: confidence must be a number between 1 and 10")
+                    invalid_count += 1
+                    print(f"[WARNING] Cross-paper relation {i}: invalid confidence ({confidence}), skipping")
+                    continue
                 
                 # Validate that source_paper != target_paper
                 if relation.get("source_paper") == relation.get("target_paper"):
-                    raise ValueError(f"Cross-paper relation {i}: source_paper and target_paper must be different")
+                    invalid_count += 1
+                    print(f"[WARNING] Cross-paper relation {i}: source and target papers are the same, skipping")
+                    continue
+                
+                # Validate that source node exists in source paper
+                source = relation.get("source")
+                source_paper = relation.get("source_paper")
+                if source_paper not in paper_nodes_map:
+                    invalid_count += 1
+                    print(f"[WARNING] Cross-paper relation {i}: source paper '{source_paper}' not found, skipping")
+                    continue
+                
+                if source not in paper_nodes_map[source_paper]:
+                    invalid_count += 1
+                    # Try case-insensitive matching to find similar names
+                    source_lower = source.lower()
+                    matching_nodes = [n for n in paper_nodes_map[source_paper] if n.lower() == source_lower]
+                    if matching_nodes:
+                        print(f"[WARNING] Cross-paper relation {i}: source node '{source}' not found in {source_paper}. "
+                              f"Did you mean '{matching_nodes[0]}'? Skipping relation.")
+                    else:
+                        print(f"[WARNING] Cross-paper relation {i}: source node '{source}' not found in {source_paper}. Skipping relation.")
+                    continue
+                
+                # Validate that target node exists in target paper
+                target = relation.get("target")
+                target_paper = relation.get("target_paper")
+                if target_paper not in paper_nodes_map:
+                    invalid_count += 1
+                    print(f"[WARNING] Cross-paper relation {i}: target paper '{target_paper}' not found, skipping")
+                    continue
+                
+                if target not in paper_nodes_map[target_paper]:
+                    invalid_count += 1
+                    # Try case-insensitive matching to find similar names
+                    target_lower = target.lower()
+                    matching_nodes = [n for n in paper_nodes_map[target_paper] if n.lower() == target_lower]
+                    if matching_nodes:
+                        print(f"[WARNING] Cross-paper relation {i}: target node '{target}' not found in {target_paper}. "
+                              f"Did you mean '{matching_nodes[0]}'? Skipping relation.")
+                    else:
+                        print(f"[WARNING] Cross-paper relation {i}: target node '{target}' not found in {target_paper}. Skipping relation.")
+                    continue
+                
+                # Relation is valid, add it
+                valid_relations.append(relation)
+            
+            # Replace relations list with only valid relations
+            parsed_json["relations"] = valid_relations
+            
+            if invalid_count > 0:
+                print(f"[INFO] Filtered out {invalid_count} invalid cross-paper relation(s). {len(valid_relations)} valid relation(s) remaining.")
             
             # Add token usage information
             parsed_json["_token_usage"] = {

@@ -7,6 +7,7 @@ import streamlit as st
 import os
 import json
 import tempfile
+import colorsys
 from pdf_extractor import extract_text_from_pdf_bytes, get_pdf_metadata
 from llm_parser import LLMParser
 from graph_builder import GraphBuilder
@@ -1025,6 +1026,79 @@ def get_node_level_badge(node_name, hlg_data):
     return '<span style="background-color: #666; color: white; padding: 1px 6px; border-radius: 3px; font-size: 0.85em;">?</span>'
 
 
+def hsl_to_hex(h, s, l):
+    """Convert HSL color to hex format.
+    
+    Args:
+        h: Hue (0-360)
+        s: Saturation (0-100)
+        l: Lightness (0-100)
+    
+    Returns:
+        Hex color string (e.g., "#FF0000")
+    """
+    r, g, b = colorsys.hls_to_rgb(h / 360.0, l / 100.0, s / 100.0)
+    return f"#{int(r * 255):02X}{int(g * 255):02X}{int(b * 255):02X}"
+
+
+def generate_paper_color(index, base_colors):
+    """Generate a distinct color for a paper.
+    
+    Args:
+        index: Paper index (0-based)
+        base_colors: List of base color dictionaries
+        
+    Returns:
+        Color dictionary with name, hex, and level colors
+    """
+    # Use predefined colors for first 5 papers
+    if index < len(base_colors):
+        return base_colors[index]
+    
+    # Generate distinct colors for papers beyond 5 using HSL color space
+    # Distribute colors evenly around the color wheel
+    num_extra = index - len(base_colors)
+    total_extra = num_extra + 1  # How many extra colors we need
+    
+    # Use golden angle for even distribution (137.5 degrees)
+    hue_step = 137.5
+    hue = (len(base_colors) * hue_step + num_extra * hue_step) % 360
+    
+    # Use medium saturation and lightness for good visibility
+    saturation = 70
+    lightness = 50
+    
+    # Generate main color
+    hex_color = hsl_to_hex(hue, saturation, lightness)
+    
+    # Generate level-specific colors (slightly adjusted)
+    l3_color = hsl_to_hex(hue, saturation, lightness)
+    l2p_color = hsl_to_hex((hue + 30) % 360, saturation - 10, lightness + 10)
+    l2m_color = hsl_to_hex((hue + 60) % 360, saturation - 5, lightness + 15)
+    l1_color = hsl_to_hex(hue, saturation - 40, lightness + 30)
+    
+    # Generate color name based on hue
+    color_names = {
+        (0, 30): "Red", (30, 60): "Orange", (60, 90): "Yellow",
+        (90, 150): "Green", (150, 210): "Cyan", (210, 270): "Blue",
+        (270, 300): "Indigo", (300, 330): "Violet", (330, 360): "Magenta"
+    }
+    color_name = "Custom"
+    for (start, end), name in color_names.items():
+        if start <= hue < end:
+            color_name = name
+            break
+    
+    return {
+        "name": f"{color_name} {index + 1}",
+        "hex": hex_color,
+        "l3": l3_color,
+        "l2p": l2p_color,
+        "l2m": l2m_color,
+        "l1": l1_color
+    }
+
+
 def render_multi_paper_mode():
     """Render the multi-paper analysis mode."""
     # Define paper colors for visualization
@@ -1080,7 +1154,7 @@ def render_multi_paper_mode():
                     # Ensure papers have color info
                     for idx, paper in enumerate(json_content["papers"]):
                         if "color" not in paper or not paper["color"]:
-                            paper["color"] = PAPER_COLORS[idx % len(PAPER_COLORS)]
+                            paper["color"] = generate_paper_color(idx, PAPER_COLORS)
                     
                     st.session_state.multi_graph_data = json_content
                     st.session_state.multi_papers = json_content["papers"]
@@ -1150,7 +1224,7 @@ def render_multi_paper_mode():
             st.subheader("📋 Uploaded Papers")
             
             for idx, uploaded_file in enumerate(uploaded_files):
-                color = PAPER_COLORS[idx % len(PAPER_COLORS)]
+                color = generate_paper_color(idx, PAPER_COLORS)
                 
                 col1, col2, col3 = st.columns([3, 2, 1])
                 
@@ -1180,7 +1254,7 @@ def render_multi_paper_mode():
                         st.session_state.multi_papers = []
                         
                         for idx, uploaded_file in enumerate(uploaded_files):
-                            color = PAPER_COLORS[idx % len(PAPER_COLORS)]
+                            color = generate_paper_color(idx, PAPER_COLORS)
                             
                             # Extract text
                             pdf_bytes = uploaded_file.read()
@@ -1471,32 +1545,46 @@ def render_multi_paper_mode():
                 st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload Papers' tab to start a new analysis")
         else:
             try:
+                # Layout selection
+                layout_option = st.radio(
+                    "📐 Layout Style:",
+                    ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
+                    horizontal=True,
+                    help="Choose how nodes are arranged: Linear = horizontal lines by level, Circular = concentric circles"
+                )
+                layout = "circular" if layout_option == "Circular (Concentric Circles)" else "linear"
+                
+                st.markdown("---")
+                
                 # Paper Filter Toggles
                 st.markdown("### 🔘 Paper Filters")
                 st.caption("Toggle papers on/off to focus on specific papers or see the complete graph")
                 
-                filter_cols = st.columns(len(st.session_state.multi_papers))
                 active_papers = []
                 
-                for idx, (col, paper) in enumerate(zip(filter_cols, st.session_state.multi_papers)):
-                    with col:
+                for idx, paper in enumerate(st.session_state.multi_papers):
+                    # Create a row with checkbox and colored block containing paper name
+                    row_cols = st.columns([1, 11])
+                    
+                    with row_cols[0]:
                         # Use paper name as part of key to make it unique
                         is_active = st.checkbox(
-                            f"📄 {paper['name'][:15]}...",
+                            "",
                             value=True,  # All papers active by default
                             key=f"filter_{paper['id']}",
                             help=f"Show/hide {paper['name']}"
                         )
-                        
-                        # Show color indicator
+                    
+                    with row_cols[1]:
+                        # Display paper name inside colored block
                         st.markdown(f"""
-                        <div style="background-color: {paper['color']['hex']}; color: white; padding: 5px; border-radius: 3px; text-align: center; font-size: 0.8em;">
-                        {paper['color']['name']}
+                        <div style="background-color: {paper['color']['hex']}; color: white; padding: 8px; border-radius: 5px; text-align: left;">
+                        <strong>📄 {paper['name']}</strong>
                         </div>
                         """, unsafe_allow_html=True)
-                        
-                        if is_active:
-                            active_papers.append(paper['id'])
+                    
+                    if is_active:
+                        active_papers.append(paper['id'])
                 
                 st.markdown("---")
                 
@@ -1513,15 +1601,6 @@ def render_multi_paper_mode():
                         ]
                     }
                     
-                    # Layout selection
-                    layout_option = st.radio(
-                        "📐 Layout Style:",
-                        ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
-                        horizontal=True,
-                        help="Choose how nodes are arranged: Linear = horizontal lines by level, Circular = concentric circles"
-                    )
-                    layout = "circular" if layout_option == "Circular (Concentric Circles)" else "linear"
-                    
                     # Build filtered multi-paper graph
                     builder = GraphBuilder(layout=layout)
                     G = builder.build_multi_paper_graph(filtered_graph_data)
@@ -1534,18 +1613,6 @@ def render_multi_paper_mode():
                     col2.metric("Total Edges", stats['total_edges'])
                     col3.metric("Active Papers", len(active_papers))
                     col4.metric("Cross-Paper Relations", len(filtered_graph_data.get('cross_paper_relations', [])))
-                    
-                    # Paper legend (only active papers)
-                    st.markdown("### 📊 Active Papers")
-                    legend_cols = st.columns(len(active_papers))
-                    active_paper_objs = [p for p in st.session_state.multi_papers if p['id'] in active_papers]
-                    for idx, (col, paper) in enumerate(zip(legend_cols, active_paper_objs)):
-                        with col:
-                            st.markdown(f"""
-                            <div style="background-color: {paper['color']['hex']}; color: white; padding: 10px; border-radius: 5px; text-align: center;">
-                            <strong>{paper['name'][:20]}...</strong>
-                            </div>
-                            """, unsafe_allow_html=True)
                     
                     st.markdown("---")
                     
