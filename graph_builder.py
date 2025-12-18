@@ -730,6 +730,235 @@ class GraphBuilder:
         
         return self.G
     
+    def build_cross_researcher_graph(self, cross_researcher_data: Dict) -> nx.DiGraph:
+        """
+        Build a NetworkX graph from cross-researcher analysis data.
+        
+        Args:
+            cross_researcher_data: Dictionary containing:
+                - researcher_1: {name, hlg_data, original_data}
+                - researcher_2: {name, hlg_data, original_data}
+                - cross_researcher_relations: List of cross-researcher relation dicts
+                
+        Returns:
+            NetworkX directed graph with both researchers' HLGs and cross-researcher relations
+        """
+        self.G = nx.DiGraph()
+        
+        researcher_1 = cross_researcher_data.get("researcher_1", {})
+        researcher_2 = cross_researcher_data.get("researcher_2", {})
+        cross_researcher_relations = cross_researcher_data.get("cross_researcher_relations", [])
+        
+        r1_name = researcher_1.get("name", "R1")
+        r2_name = researcher_2.get("name", "R2")
+        r1_hlg = researcher_1.get("hlg_data", {})
+        r2_hlg = researcher_2.get("hlg_data", {})
+        
+        # Add nodes from Researcher 1 (R1) - use blue tones
+        r1_colors = {"hex": "#4A90E2", "l3": "#4A90E2", "l2": "#9B59B6", "l1": "#9B9B9B"}
+        
+        # R1 Level 3 nodes
+        for concept in r1_hlg.get("Level3", []):
+            node_id = f"R1::{concept}"
+            self.G.add_node(
+                node_id,
+                level="Level3",
+                color=self.level_border_colors["Level3"],
+                borderColor=r1_colors["hex"],
+                borderWidth=self.multi_paper_border_width,
+                title=f"Level 3 - Problem\n[Paper {r1_name}: {r1_name}]:\n{concept}",
+                size=30,
+                is_inferred=False,
+                paper_id="R1",
+                original_name=concept,
+                hasShadow=True,
+                researcher="R1"
+            )
+        
+        # R1 Level 2 nodes
+        for concept in r1_hlg.get("Level2", []):
+            node_id = f"R1::{concept}"
+            self.G.add_node(
+                node_id,
+                level="Level2",
+                color=self.level_border_colors["Level2"],
+                borderColor=r1_colors["hex"],
+                borderWidth=self.multi_paper_border_width,
+                title=f"Level 2 - Framework [Paper {r1_name}: {r1_name}]:\n {concept}",
+                size=25,
+                is_inferred=False,
+                paper_id="R1",
+                original_name=concept,
+                researcher="R1"
+            )
+        
+        # R1 Level 1 nodes
+        for technique in r1_hlg.get("Level1", []):
+            node_id = f"R1::{technique}"
+            self.G.add_node(
+                node_id,
+                level="Level1",
+                color=self.level_border_colors["Level1"],
+                borderColor=r1_colors["hex"],
+                borderWidth=self.multi_paper_border_width,
+                title=f"Level 1 - Technical Solution\n[Paper {r1_name}: {r1_name}]:\n{technique}",
+                size=20,
+                is_inferred=False,
+                paper_id="R1",
+                original_name=technique,
+                researcher="R1"
+            )
+        
+        # Add R1 intra-researcher relations
+        for relation in r1_hlg.get("Relations", []):
+            source = relation.get("source")
+            target = relation.get("target")
+            rel_type = relation.get("relation", "relates-to")
+            confidence = relation.get("confidence", "N/A")
+            explanation = relation.get("explanation", "")
+            
+            if source and target:
+                source_id = f"R1::{source}"
+                target_id = f"R1::{target}"
+                
+                style = self._determine_edge_color(source_id, target_id, is_cross_paper=False, 
+                                                   is_inferred=False, rel_type=rel_type)
+                
+                wrapped_explanation = self._wrap_text(explanation)
+                title_text = f"[Paper {r1_name}: {r1_name}]\n {source} \n({rel_type}) \n{target}\nConfidence: {confidence}/10\n{wrapped_explanation}"
+                
+                self.G.add_edge(
+                    source_id,
+                    target_id,
+                    label=rel_type,
+                    title=title_text,
+                    arrows="to",
+                    color=style["color"],
+                    width=style["width"],
+                    dashes=style["dashes"],
+                    is_cross_paper=False,
+                    researcher="R1"
+                )
+        
+        # Add nodes from Researcher 2 (R2) - use red tones
+        r2_colors = {"hex": "#E74C3C", "l3": "#E74C3C", "l2": "#E67E22", "l1": "#BDC3C7"}
+        
+        # R2 Level 3 nodes
+        for concept in r2_hlg.get("Level3", []):
+            node_id = f"R2::{concept}"
+            self.G.add_node(
+                node_id,
+                level="Level3",
+                color=self.level_border_colors["Level3"],
+                borderColor=r2_colors["hex"],
+                borderWidth=self.multi_paper_border_width,
+                title=f"Level 3 - Problem\n[Paper {r2_name}: {r2_name}]:\n{concept}",
+                size=30,
+                is_inferred=False,
+                paper_id="R2",
+                original_name=concept,
+                hasShadow=True,
+                researcher="R2"
+            )
+        
+        # R2 Level 2 nodes
+        for concept in r2_hlg.get("Level2", []):
+            node_id = f"R2::{concept}"
+            self.G.add_node(
+                node_id,
+                level="Level2",
+                color=self.level_border_colors["Level2"],
+                borderColor=r2_colors["hex"],
+                borderWidth=self.multi_paper_border_width,
+                title=f"Level 2 - Framework [Paper {r2_name}: {r2_name}]:\n {concept}",
+                size=25,
+                is_inferred=False,
+                paper_id="R2",
+                original_name=concept,
+                researcher="R2"
+            )
+        
+        # R2 Level 1 nodes
+        for technique in r2_hlg.get("Level1", []):
+            node_id = f"R2::{technique}"
+            self.G.add_node(
+                node_id,
+                level="Level1",
+                color=self.level_border_colors["Level1"],
+                borderColor=r2_colors["hex"],
+                borderWidth=self.multi_paper_border_width,
+                title=f"Level 1 - Technical Solution\n[Paper {r2_name}: {r2_name}]:\n{technique}",
+                size=20,
+                is_inferred=False,
+                paper_id="R2",
+                original_name=technique,
+                researcher="R2"
+            )
+        
+        # Add R2 intra-researcher relations
+        for relation in r2_hlg.get("Relations", []):
+            source = relation.get("source")
+            target = relation.get("target")
+            rel_type = relation.get("relation", "relates-to")
+            confidence = relation.get("confidence", "N/A")
+            explanation = relation.get("explanation", "")
+            
+            if source and target:
+                source_id = f"R2::{source}"
+                target_id = f"R2::{target}"
+                
+                style = self._determine_edge_color(source_id, target_id, is_cross_paper=False, 
+                                                   is_inferred=False, rel_type=rel_type)
+                
+                wrapped_explanation = self._wrap_text(explanation)
+                title_text = f"[Paper {r2_name}: {r2_name}]\n {source} \n({rel_type}) \n{target}\nConfidence: {confidence}/10\n{wrapped_explanation}"
+                
+                self.G.add_edge(
+                    source_id,
+                    target_id,
+                    label=rel_type,
+                    title=title_text,
+                    arrows="to",
+                    color=style["color"],
+                    width=style["width"],
+                    dashes=style["dashes"],
+                    is_cross_paper=False,
+                    researcher="R2"
+                )
+        
+        # Add cross-researcher relations (distinct styling - thick cyan dashed line)
+        for cross_rel in cross_researcher_relations:
+            source = cross_rel.get("source")
+            source_researcher = cross_rel.get("source_researcher", "R1")
+            target = cross_rel.get("target")
+            target_researcher = cross_rel.get("target_researcher", "R2")
+            rel_type = cross_rel.get("relation", "relates-to")
+            confidence = cross_rel.get("confidence", "N/A")
+            explanation = cross_rel.get("explanation", "")
+            
+            if source and target and source_researcher and target_researcher:
+                source_id = f"{source_researcher}::{source}"
+                target_id = f"{target_researcher}::{target}"
+                
+                # Cross-researcher edges have special styling (thick cyan dashed line)
+                wrapped_explanation = self._wrap_text(explanation)
+                title_text = f"[CROSS-RESEARCHER] \n[Paper {source_researcher}: {source_researcher}] \n{source}\n({rel_type})\n[Paper {target_researcher}: {target_researcher}]\n {target}\nConfidence: {confidence}/10\n{wrapped_explanation}"
+                
+                self.G.add_edge(
+                    source_id,
+                    target_id,
+                    label=rel_type,
+                    title=title_text,
+                    arrows="to",
+                    color="#00FFFF",  # Cyan for cross-researcher
+                    width=5,  # Thicker line
+                    dashes=[10, 5],  # Distinct dashed pattern
+                    is_cross_paper=True,
+                    is_cross_researcher=True
+                )
+        
+        return self.G
+    
     def to_pyvis(self, height: str = "600px", width: str = "100%") -> Network:
         """
         Convert NetworkX graph to PyVis interactive visualization with hierarchical layout.

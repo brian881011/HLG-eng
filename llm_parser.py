@@ -8,6 +8,7 @@ import os
 import json
 import re
 from typing import Dict, Optional
+from difflib import SequenceMatcher
 from openai import OpenAI
 from dotenv import load_dotenv
 
@@ -46,7 +47,48 @@ class LLMParser:
         self.relations_prompt_template = self._load_prompt_template("prompts/find_relations.txt")
         self.inference_prompt_template = self._load_prompt_template("prompts/infer_context.txt")
         self.cross_paper_prompt_template = self._load_prompt_template("prompts/cross_paper_relations.txt")
+        self.cross_researcher_prompt_template = self._load_prompt_template("prompts/cross_researcher_relations.txt")
         self.evaluation_prompt_template = self._load_prompt_template("prompts/evaluate_hlg.txt")
+    
+    def _find_closest_node(self, target_name: str, candidate_nodes: set, threshold: float = 0.6) -> Optional[str]:
+        """
+        Find the closest matching node name from a set of candidates.
+        
+        Args:
+            target_name: The node name to match
+            candidate_nodes: Set of candidate node names
+            threshold: Minimum similarity score (0-1) to consider a match
+            
+        Returns:
+            Closest matching node name, or None if no match above threshold
+        """
+        if not candidate_nodes:
+            return None
+        
+        best_match = None
+        best_score = 0.0
+        
+        target_lower = target_name.lower()
+        
+        for candidate in candidate_nodes:
+            candidate_lower = candidate.lower()
+            
+            # Try exact case-insensitive match first
+            if candidate_lower == target_lower:
+                return candidate
+            
+            # Calculate similarity score
+            score = SequenceMatcher(None, target_lower, candidate_lower).ratio()
+            
+            if score > best_score:
+                best_score = score
+                best_match = candidate
+        
+        # Return match if above threshold
+        if best_score >= threshold:
+            return best_match
+        
+        return None
     
     def _load_prompt_template(self, prompt_path: str = "prompts/paper_to_logicgraph.txt") -> str:
         """
@@ -514,79 +556,80 @@ Level 1 (Techniques & Implementations):
                     all_nodes.add(inferred_node.get("node"))
                 paper_nodes_map[paper_id] = all_nodes
             
-            # Validate and filter cross-paper relations
+            # Validate and auto-correct cross-paper relations
             valid_relations = []
-            invalid_count = 0
+            corrected_count = 0
+            skipped_count = 0
             
             for i, relation in enumerate(parsed_json["relations"]):
                 # Check required fields
                 required_fields = ["source", "source_paper", "target", "target_paper", "relation", "confidence", "explanation"]
                 if not all(k in relation for k in required_fields):
-                    invalid_count += 1
+                    skipped_count += 1
                     print(f"[WARNING] Cross-paper relation {i}: missing required fields, skipping")
                     continue
                 
                 # Validate confidence
                 confidence = relation.get("confidence")
                 if not isinstance(confidence, (int, float)) or not (1 <= confidence <= 10):
-                    invalid_count += 1
+                    skipped_count += 1
                     print(f"[WARNING] Cross-paper relation {i}: invalid confidence ({confidence}), skipping")
                     continue
                 
                 # Validate that source_paper != target_paper
                 if relation.get("source_paper") == relation.get("target_paper"):
-                    invalid_count += 1
+                    skipped_count += 1
                     print(f"[WARNING] Cross-paper relation {i}: source and target papers are the same, skipping")
                     continue
                 
-                # Validate that source node exists in source paper
+                # Check and correct source node
                 source = relation.get("source")
                 source_paper = relation.get("source_paper")
                 if source_paper not in paper_nodes_map:
-                    invalid_count += 1
+                    skipped_count += 1
                     print(f"[WARNING] Cross-paper relation {i}: source paper '{source_paper}' not found, skipping")
                     continue
                 
                 if source not in paper_nodes_map[source_paper]:
-                    invalid_count += 1
-                    # Try case-insensitive matching to find similar names
-                    source_lower = source.lower()
-                    matching_nodes = [n for n in paper_nodes_map[source_paper] if n.lower() == source_lower]
-                    if matching_nodes:
-                        print(f"[WARNING] Cross-paper relation {i}: source node '{source}' not found in {source_paper}. "
-                              f"Did you mean '{matching_nodes[0]}'? Skipping relation.")
+                    # Try to find closest matching node
+                    closest_source = self._find_closest_node(source, paper_nodes_map[source_paper])
+                    if closest_source:
+                        print(f"[INFO] Cross-paper relation {i}: source node '{source}' not found, using closest match '{closest_source}'")
+                        relation["source"] = closest_source
+                        corrected_count += 1
                     else:
-                        print(f"[WARNING] Cross-paper relation {i}: source node '{source}' not found in {source_paper}. Skipping relation.")
-                    continue
+                        skipped_count += 1
+                        print(f"[WARNING] Cross-paper relation {i}: source node '{source}' not found in {source_paper} and no close match found. Skipping relation.")
+                        continue
                 
-                # Validate that target node exists in target paper
+                # Check and correct target node
                 target = relation.get("target")
                 target_paper = relation.get("target_paper")
                 if target_paper not in paper_nodes_map:
-                    invalid_count += 1
+                    skipped_count += 1
                     print(f"[WARNING] Cross-paper relation {i}: target paper '{target_paper}' not found, skipping")
                     continue
                 
                 if target not in paper_nodes_map[target_paper]:
-                    invalid_count += 1
-                    # Try case-insensitive matching to find similar names
-                    target_lower = target.lower()
-                    matching_nodes = [n for n in paper_nodes_map[target_paper] if n.lower() == target_lower]
-                    if matching_nodes:
-                        print(f"[WARNING] Cross-paper relation {i}: target node '{target}' not found in {target_paper}. "
-                              f"Did you mean '{matching_nodes[0]}'? Skipping relation.")
+                    # Try to find closest matching node
+                    closest_target = self._find_closest_node(target, paper_nodes_map[target_paper])
+                    if closest_target:
+                        print(f"[INFO] Cross-paper relation {i}: target node '{target}' not found, using closest match '{closest_target}'")
+                        relation["target"] = closest_target
+                        corrected_count += 1
                     else:
-                        print(f"[WARNING] Cross-paper relation {i}: target node '{target}' not found in {target_paper}. Skipping relation.")
-                    continue
+                        skipped_count += 1
+                        print(f"[WARNING] Cross-paper relation {i}: target node '{target}' not found in {target_paper} and no close match found. Skipping relation.")
+                        continue
                 
-                # Relation is valid, add it
+                # Relation is valid (possibly corrected), add it
                 valid_relations.append(relation)
             
-            # Replace relations list with only valid relations
+            # Replace relations list with corrected/valid relations
             parsed_json["relations"] = valid_relations
             
-            if invalid_count > 0:
-                print(f"[INFO] Filtered out {invalid_count} invalid cross-paper relation(s). {len(valid_relations)} valid relation(s) remaining.")
+            if corrected_count > 0 or skipped_count > 0:
+                print(f"[INFO] Processed cross-paper relations: {corrected_count} corrected, {skipped_count} skipped, {len(valid_relations)} valid relation(s) remaining.")
             
             # Add token usage information
             parsed_json["_token_usage"] = {
@@ -619,6 +662,180 @@ Level 1 (Techniques & Implementations):
         
         except Exception as e:
             raise Exception(f"Error finding cross-paper relations with LLM: {str(e)}")
+    
+    def find_cross_researcher_relations(self, researcher_1_hlg: Dict, researcher_2_hlg: Dict) -> Dict:
+        """
+        Find relations between concepts from two researchers' HLGs.
+        
+        Args:
+            researcher_1_hlg: HLG data from researcher 1 (R1)
+            researcher_2_hlg: HLG data from researcher 2 (R2)
+            
+        Returns:
+            Dictionary with cross-researcher relations array (with confidence scores) and token usage
+        """
+        # Format HLG data for the prompt
+        def format_hlg_data(hlg_data: Dict, researcher_label: str) -> str:
+            """Format HLG data into a readable string for the prompt."""
+            level3_nodes = hlg_data.get("Level3", [])
+            level2_nodes = hlg_data.get("Level2", [])
+            level1_nodes = hlg_data.get("Level1", [])
+            relations = hlg_data.get("Relations", [])
+            
+            formatted = f"""
+{researcher_label} CONCEPTS:
+
+Level 3 (Problems & Challenges):
+{chr(10).join(f"  - {node}" for node in level3_nodes) if level3_nodes else "  (none)"}
+
+Level 2 (Mathematical/Conceptual Frameworks):
+{chr(10).join(f"  - {node}" for node in level2_nodes) if level2_nodes else "  (none)"}
+
+Level 1 (Techniques & Implementations):
+{chr(10).join(f"  - {node}" for node in level1_nodes) if level1_nodes else "  (none)"}
+
+{researcher_label} RELATIONS ({len(relations)} total):
+{chr(10).join(f"  - {rel.get('source')} --[{rel.get('relation')}]--> {rel.get('target')}" for rel in relations[:20]) if relations else "  (none)"}
+{"..." if len(relations) > 20 else ""}
+"""
+            return formatted
+        
+        researcher_1_text = format_hlg_data(researcher_1_hlg, "RESEARCHER 1 (R1)")
+        researcher_2_text = format_hlg_data(researcher_2_hlg, "RESEARCHER 2 (R2)")
+        
+        # Construct the prompt
+        full_prompt = self.cross_researcher_prompt_template.replace("{researcher_1_data}", researcher_1_text.strip())
+        full_prompt = full_prompt.replace("{researcher_2_data}", researcher_2_text.strip())
+        
+        try:
+            # Call the LLM API with retry logic
+            print(f"[DEBUG] Calling LLM API (Cross-Researcher Relations) with model: {self.model}")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_prompt}],
+                max_tokens=4000,
+                temperature=0.0,  # Deterministic generation
+                max_retries=3
+            )
+            
+            # Extract the response
+            content = response.choices[0].message.content
+            
+            # Parse JSON from the response
+            parsed_json = self._extract_json(content)
+            
+            # Validate structure
+            if "relations" not in parsed_json:
+                raise ValueError("Missing required key: relations")
+            
+            if not isinstance(parsed_json["relations"], list):
+                raise ValueError("relations must be a list")
+            
+            # Build node maps for validation
+            r1_nodes = set()
+            r1_nodes.update(researcher_1_hlg.get("Level3", []))
+            r1_nodes.update(researcher_1_hlg.get("Level2", []))
+            r1_nodes.update(researcher_1_hlg.get("Level1", []))
+            for inferred_node in researcher_1_hlg.get("InferredNodes", []):
+                r1_nodes.add(inferred_node.get("node"))
+            
+            r2_nodes = set()
+            r2_nodes.update(researcher_2_hlg.get("Level3", []))
+            r2_nodes.update(researcher_2_hlg.get("Level2", []))
+            r2_nodes.update(researcher_2_hlg.get("Level1", []))
+            for inferred_node in researcher_2_hlg.get("InferredNodes", []):
+                r2_nodes.add(inferred_node.get("node"))
+            
+            # Validate and auto-correct cross-researcher relations
+            valid_relations = []
+            corrected_count = 0
+            skipped_count = 0
+            
+            for i, relation in enumerate(parsed_json["relations"]):
+                # Check required fields
+                required_fields = ["source", "source_researcher", "target", "target_researcher", "relation", "confidence", "explanation"]
+                if not all(k in relation for k in required_fields):
+                    skipped_count += 1
+                    print(f"[WARNING] Cross-researcher relation {i}: missing required fields, skipping")
+                    continue
+                
+                # Validate confidence
+                confidence = relation.get("confidence")
+                if not isinstance(confidence, (int, float)) or not (1 <= confidence <= 10):
+                    skipped_count += 1
+                    print(f"[WARNING] Cross-researcher relation {i}: invalid confidence ({confidence}), skipping")
+                    continue
+                
+                # Validate that source_researcher != target_researcher
+                if relation.get("source_researcher") == relation.get("target_researcher"):
+                    skipped_count += 1
+                    print(f"[WARNING] Cross-researcher relation {i}: source and target researchers are the same, skipping")
+                    continue
+                
+                # Check and correct source node
+                source = relation.get("source")
+                source_researcher = relation.get("source_researcher")
+                source_nodes = r1_nodes if source_researcher == "R1" else r2_nodes if source_researcher == "R2" else None
+                
+                if source_nodes is None:
+                    skipped_count += 1
+                    print(f"[WARNING] Cross-researcher relation {i}: invalid source researcher '{source_researcher}', skipping")
+                    continue
+                
+                if source not in source_nodes:
+                    # Try to find closest matching node
+                    closest_source = self._find_closest_node(source, source_nodes)
+                    if closest_source:
+                        print(f"[INFO] Cross-researcher relation {i}: source node '{source}' not found, using closest match '{closest_source}'")
+                        relation["source"] = closest_source
+                        corrected_count += 1
+                    else:
+                        skipped_count += 1
+                        print(f"[WARNING] Cross-researcher relation {i}: source node '{source}' not found in {source_researcher} and no close match found. Skipping relation.")
+                        continue
+                
+                # Check and correct target node
+                target = relation.get("target")
+                target_researcher = relation.get("target_researcher")
+                target_nodes = r1_nodes if target_researcher == "R1" else r2_nodes if target_researcher == "R2" else None
+                
+                if target_nodes is None:
+                    skipped_count += 1
+                    print(f"[WARNING] Cross-researcher relation {i}: invalid target researcher '{target_researcher}', skipping")
+                    continue
+                
+                if target not in target_nodes:
+                    # Try to find closest matching node
+                    closest_target = self._find_closest_node(target, target_nodes)
+                    if closest_target:
+                        print(f"[INFO] Cross-researcher relation {i}: target node '{target}' not found, using closest match '{closest_target}'")
+                        relation["target"] = closest_target
+                        corrected_count += 1
+                    else:
+                        skipped_count += 1
+                        print(f"[WARNING] Cross-researcher relation {i}: target node '{target}' not found in {target_researcher} and no close match found. Skipping relation.")
+                        continue
+                
+                # Relation is valid (possibly corrected), add it
+                valid_relations.append(relation)
+            
+            # Replace relations list with corrected/valid relations
+            parsed_json["relations"] = valid_relations
+            
+            # Add token usage information
+            parsed_json["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
+            
+            if corrected_count > 0 or skipped_count > 0:
+                print(f"[INFO] Processed cross-researcher relations: {corrected_count} corrected, {skipped_count} skipped, {len(valid_relations)} valid relation(s) remaining.")
+            
+            return parsed_json
+        
+        except Exception as e:
+            raise Exception(f"Error finding cross-researcher relations with LLM: {str(e)}")
     
     def _extract_json(self, text: str) -> Dict:
         """

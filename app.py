@@ -99,6 +99,16 @@ def initialize_session_state():
     if 'multi_processing_complete' not in st.session_state:
         st.session_state.multi_processing_complete = False
     
+    # Cross-researcher mode
+    if 'cross_researcher_data' not in st.session_state:
+        st.session_state.cross_researcher_data = None
+    if 'researcher_1_hlg' not in st.session_state:
+        st.session_state.researcher_1_hlg = None
+    if 'researcher_2_hlg' not in st.session_state:
+        st.session_state.researcher_2_hlg = None
+    if 'cross_researcher_graph_html' not in st.session_state:
+        st.session_state.cross_researcher_graph_html = None
+    
     # Debug: Log state status (comment out in production)
     # st.sidebar.markdown("---")
     # st.sidebar.caption("🔍 State Debug Info")
@@ -119,9 +129,9 @@ def main():
     # Mode Selection
     mode = st.radio(
         "Select Mode:",
-        ["📄 Single Paper Mode", "📚 Multi-Paper Mode"],
+        ["📄 Single Paper Mode", "📚 Multi-Paper Mode", "👥 Cross-Researcher Mode"],
         horizontal=True,
-        help="Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers"
+        help="Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers | Cross-Researcher: Compare two researchers' HLGs"
     )
     
     st.markdown("---")
@@ -216,22 +226,30 @@ def main():
                 st.info("📝 Text Extracted - Ready to Analyze")
             else:
                 st.warning("⏳ No data yet - Upload a PDF to start")
-        else:  # Multi-paper mode
+        elif mode == "📚 Multi-Paper Mode":
             if st.session_state.multi_graph_data:
                 st.success(f"✅ Multi-Paper Analysis Complete ({len(st.session_state.multi_papers)} papers)")
                 st.caption("Your analysis data is available in all tabs")
             elif st.session_state.multi_papers:
                 st.info(f"📝 {len(st.session_state.multi_papers)} Paper(s) Ready to Analyze")
+        else:  # Cross-Researcher mode
+            if st.session_state.cross_researcher_data:
+                st.success("✅ Cross-Researcher Analysis Complete")
+                st.caption("Your analysis data is available in all tabs")
             else:
-                st.warning("⏳ No data yet - Upload PDFs to start")
+                st.info("📝 Load two HLG JSON files to start cross-researcher analysis")
     
     # ==================== SINGLE PAPER MODE ====================
     if mode == "📄 Single Paper Mode":
         render_single_paper_mode()
     
     # ==================== MULTI-PAPER MODE ====================
-    else:
+    elif mode == "📚 Multi-Paper Mode":
         render_multi_paper_mode()
+    
+    # ==================== CROSS-RESEARCHER MODE ====================
+    else:  # Cross-Researcher mode
+        render_cross_researcher_mode()
 
 
 def render_single_paper_mode():
@@ -1097,6 +1115,286 @@ def generate_paper_color(index, base_colors):
         "l2m": l2m_color,
         "l1": l1_color
     }
+
+
+def render_cross_researcher_mode():
+    """Render the cross-researcher analysis mode."""
+    st.header("👥 Cross-Researcher Analysis Mode")
+    st.markdown("Compare two researchers' hierarchical logic graphs to find cross-researcher relations.")
+    
+    # Initialize session state
+    if 'cross_researcher_data' not in st.session_state:
+        st.session_state.cross_researcher_data = None
+    if 'researcher_1_hlg' not in st.session_state:
+        st.session_state.researcher_1_hlg = None
+    if 'researcher_2_hlg' not in st.session_state:
+        st.session_state.researcher_2_hlg = None
+    
+    tab1, tab2, tab3, tab4 = st.tabs(["📁 Load HLGs", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
+    
+    # Tab 1: Load HLGs
+    with tab1:
+        st.markdown("### Load Researcher HLGs")
+        st.caption("Upload two HLG JSON files exported from Multi-Paper Mode (one for each researcher)")
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("#### Researcher 1 (R1)")
+            r1_file = st.file_uploader(
+                "Upload R1 HLG JSON",
+                type=['json'],
+                key="r1_hlg_upload",
+                help="Upload the HLG JSON file for Researcher 1"
+            )
+            
+            if r1_file is not None:
+                try:
+                    r1_data = json.load(r1_file)
+                    # Validate it's a multi-paper HLG structure
+                    if 'papers' in r1_data and 'cross_paper_relations' in r1_data:
+                        st.session_state.researcher_1_hlg = r1_data
+                        st.success(f"✅ R1 HLG loaded: {len(r1_data.get('papers', []))} papers")
+                    else:
+                        st.error("❌ Invalid HLG format. Please upload a JSON file exported from Multi-Paper Mode.")
+                except json.JSONDecodeError:
+                    st.error("❌ Invalid JSON file. Please check the file format.")
+        
+        with col2:
+            st.markdown("#### Researcher 2 (R2)")
+            r2_file = st.file_uploader(
+                "Upload R2 HLG JSON",
+                type=['json'],
+                key="r2_hlg_upload",
+                help="Upload the HLG JSON file for Researcher 2"
+            )
+            
+            if r2_file is not None:
+                try:
+                    r2_data = json.load(r2_file)
+                    # Validate it's a multi-paper HLG structure
+                    if 'papers' in r2_data and 'cross_paper_relations' in r2_data:
+                        st.session_state.researcher_2_hlg = r2_data
+                        st.success(f"✅ R2 HLG loaded: {len(r2_data.get('papers', []))} papers")
+                    else:
+                        st.error("❌ Invalid HLG format. Please upload a JSON file exported from Multi-Paper Mode.")
+                except json.JSONDecodeError:
+                    st.error("❌ Invalid JSON file. Please check the file format.")
+        
+        # Show loaded HLG summaries
+        if st.session_state.researcher_1_hlg and st.session_state.researcher_2_hlg:
+            st.markdown("---")
+            st.markdown("### HLG Summaries")
+            
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                r1_hlg = st.session_state.researcher_1_hlg
+                r1_papers = r1_hlg.get('papers', [])
+                total_r1_nodes = sum(
+                    len(p.get('hlg_data', {}).get('Level3', [])) +
+                    len(p.get('hlg_data', {}).get('Level2', [])) +
+                    len(p.get('hlg_data', {}).get('Level1', []))
+                    for p in r1_papers
+                )
+                st.markdown(f"**Researcher 1 (R1):**")
+                st.markdown(f"- Papers: {len(r1_papers)}")
+                st.markdown(f"- Total Nodes: {total_r1_nodes}")
+                st.markdown(f"- Cross-Paper Relations: {len(r1_hlg.get('cross_paper_relations', []))}")
+            
+            with col2:
+                r2_hlg = st.session_state.researcher_2_hlg
+                r2_papers = r2_hlg.get('papers', [])
+                total_r2_nodes = sum(
+                    len(p.get('hlg_data', {}).get('Level3', [])) +
+                    len(p.get('hlg_data', {}).get('Level2', [])) +
+                    len(p.get('hlg_data', {}).get('Level1', []))
+                    for p in r2_papers
+                )
+                st.markdown(f"**Researcher 2 (R2):**")
+                st.markdown(f"- Papers: {len(r2_papers)}")
+                st.markdown(f"- Total Nodes: {total_r2_nodes}")
+                st.markdown(f"- Cross-Paper Relations: {len(r2_hlg.get('cross_paper_relations', []))}")
+    
+    # Tab 2: Analysis
+    with tab2:
+        st.markdown("### Cross-Researcher Relation Analysis")
+        
+        if not st.session_state.researcher_1_hlg or not st.session_state.researcher_2_hlg:
+            st.warning("⚠️ Please load both HLG files in the 'Load HLGs' tab first.")
+        else:
+            if st.button("🔍 Find Cross-Researcher Relations"):
+                with st.spinner("Analyzing cross-researcher relations..."):
+                    try:
+                        parser = LLMParser(model=st.session_state.model)
+                        
+                        # Combine all papers from each researcher into a single HLG structure
+                        def combine_researcher_hlg(multi_paper_data):
+                            """Combine multiple papers into a single HLG structure."""
+                            combined = {
+                                "Level3": [],
+                                "Level2": [],
+                                "Level1": [],
+                                "Relations": []
+                            }
+                            
+                            for paper in multi_paper_data.get('papers', []):
+                                hlg = paper.get('hlg_data', {})
+                                # Collect unique nodes (avoid duplicates)
+                                for level in ["Level3", "Level2", "Level1"]:
+                                    for node in hlg.get(level, []):
+                                        if node not in combined[level]:
+                                            combined[level].append(node)
+                                
+                                # Collect intra-paper relations
+                                for rel in hlg.get("Relations", []):
+                                    combined["Relations"].append(rel)
+                            
+                            return combined
+                        
+                        r1_combined_hlg = combine_researcher_hlg(st.session_state.researcher_1_hlg)
+                        r2_combined_hlg = combine_researcher_hlg(st.session_state.researcher_2_hlg)
+                        
+                        # Find cross-researcher relations
+                        cross_researcher_result = parser.find_cross_researcher_relations(
+                            r1_combined_hlg,
+                            r2_combined_hlg
+                        )
+                        
+                        # Store results
+                        st.session_state.cross_researcher_data = {
+                            "researcher_1": {
+                                "name": "R1",
+                                "hlg_data": r1_combined_hlg,
+                                "original_data": st.session_state.researcher_1_hlg
+                            },
+                            "researcher_2": {
+                                "name": "R2",
+                                "hlg_data": r2_combined_hlg,
+                                "original_data": st.session_state.researcher_2_hlg
+                            },
+                            "cross_researcher_relations": cross_researcher_result.get("relations", []),
+                            "overall_confidence": cross_researcher_result.get("overall_confidence", 0),
+                            "overall_explanation": cross_researcher_result.get("overall_explanation", ""),
+                            "_token_usage": cross_researcher_result.get("_token_usage", {})
+                        }
+                        
+                        st.success(f"✅ Cross-Researcher Analysis Complete!")
+                        st.experimental_rerun()
+                        
+                    except Exception as e:
+                        st.error(f"❌ Error during analysis: {str(e)}")
+                        import traceback
+                        st.code(traceback.format_exc())
+            
+            # Display results if available
+            if st.session_state.cross_researcher_data:
+                st.markdown("---")
+                st.markdown("### Analysis Results")
+                
+                relations = st.session_state.cross_researcher_data.get("cross_researcher_relations", [])
+                overall_confidence = st.session_state.cross_researcher_data.get("overall_confidence", 0)
+                overall_explanation = st.session_state.cross_researcher_data.get("overall_explanation", "")
+                
+                col1, col2 = st.columns(2)
+                col1.metric("Cross-Researcher Relations", len(relations))
+                col2.metric("Overall Confidence", f"{overall_confidence}/10")
+                
+                if overall_explanation:
+                    st.info(f"💡 {overall_explanation}")
+                
+                if relations:
+                    st.markdown("#### Cross-Researcher Relations")
+                    for i, rel in enumerate(relations, 1):
+                        source = rel.get("source", "N/A")
+                        source_researcher = rel.get("source_researcher", "N/A")
+                        target = rel.get("target", "N/A")
+                        target_researcher = rel.get("target_researcher", "N/A")
+                        rel_type = rel.get("relation", "N/A")
+                        confidence = rel.get("confidence", "N/A")
+                        explanation = rel.get("explanation", "")
+                        
+                        st.markdown(f"**[{i}] [{source_researcher}] {source} → *{rel_type}* → [{target_researcher}] {target}** (Confidence: {confidence}/10)")
+                        if explanation:
+                            st.caption(f"💡 {explanation}")
+                        st.markdown("")
+                else:
+                    st.info("ℹ️ No cross-researcher relations found.")
+    
+    # Tab 3: Visualization
+    with tab3:
+        st.markdown("### Cross-Researcher Graph Visualization")
+        
+        if not st.session_state.cross_researcher_data:
+            st.warning("⚠️ Please run analysis in the 'Analysis' tab first.")
+        else:
+            # Layout selection
+            layout_option = st.radio(
+                "📐 Layout Style:",
+                ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
+                horizontal=True,
+                help="Choose how nodes are arranged"
+            )
+            layout = "circular" if layout_option == "Circular (Concentric Circles)" else "linear"
+            
+            try:
+                builder = GraphBuilder(layout=layout)
+                G = builder.build_cross_researcher_graph(st.session_state.cross_researcher_data)
+                
+                # Display statistics
+                stats = builder.get_statistics()
+                col1, col2, col3 = st.columns(3)
+                col1.metric("Total Nodes", stats['total_nodes'])
+                col2.metric("Total Edges", stats['total_edges'])
+                col3.metric("Cross-Researcher Relations", len(st.session_state.cross_researcher_data.get('cross_researcher_relations', [])))
+                
+                st.markdown("---")
+                
+                # Generate visualization
+                with st.spinner("Generating interactive graph..."):
+                    net = builder.to_pyvis(height="700px", width="100%")
+                    
+                    # Save to temporary file
+                    with tempfile.NamedTemporaryFile(delete=False, suffix='.html', mode='w', encoding='utf-8') as f:
+                        net.save_graph(f.name)
+                        st.session_state.cross_researcher_graph_html = f.name
+                        
+                        # Read and display
+                        with open(f.name, 'r', encoding='utf-8') as html_file:
+                            html_content = html_file.read()
+                            components.html(html_content, height=750, scrolling=True)
+                
+            except Exception as e:
+                st.error(f"❌ Error generating visualization: {str(e)}")
+                import traceback
+                st.code(traceback.format_exc())
+    
+    # Tab 4: Export
+    with tab4:
+        st.markdown("### Export Results")
+        
+        if not st.session_state.cross_researcher_data:
+            st.warning("⚠️ No cross-researcher analysis data available to export.")
+        else:
+            # Export JSON
+            json_str = json.dumps(st.session_state.cross_researcher_data, indent=2, ensure_ascii=False)
+            st.download_button(
+                label="📥 Download Cross-Researcher Analysis (JSON)",
+                data=json_str,
+                file_name="cross_researcher_analysis.json",
+                mime="application/json"
+            )
+            
+            # Export HTML graph if available
+            if 'cross_researcher_graph_html' in st.session_state:
+                with open(st.session_state.cross_researcher_graph_html, 'r', encoding='utf-8') as f:
+                    html_content = f.read()
+                    st.download_button(
+                        label="📥 Download Interactive Graph (HTML)",
+                        data=html_content,
+                        file_name="cross_researcher_graph.html",
+                        mime="text/html"
+                    )
 
 
 def render_multi_paper_mode():
