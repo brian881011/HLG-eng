@@ -754,8 +754,9 @@ class GraphBuilder:
         r1_hlg = researcher_1.get("hlg_data", {})
         r2_hlg = researcher_2.get("hlg_data", {})
         
-        # Add nodes from Researcher 1 (R1) - use blue tones
-        r1_colors = {"hex": "#4A90E2", "l3": "#4A90E2", "l2": "#9B59B6", "l1": "#9B9B9B"}
+        # Add nodes from Researcher 1 (R1) - use orange/red tones (hue ~0.05, researcher range 0.0-0.45)
+        # Using orange color from researcher palette to avoid conflicts with clusters (0.55-1.0)
+        r1_colors = {"hex": "#FF6B35", "l3": "#FF6B35", "l2": "#FF8C42", "l1": "#FFB88C"}
         
         # R1 Level 3 nodes
         for concept in r1_hlg.get("Level3", []):
@@ -840,8 +841,9 @@ class GraphBuilder:
                     researcher="R1"
                 )
         
-        # Add nodes from Researcher 2 (R2) - use red tones
-        r2_colors = {"hex": "#E74C3C", "l3": "#E74C3C", "l2": "#E67E22", "l1": "#BDC3C7"}
+        # Add nodes from Researcher 2 (R2) - use red tones (hue ~0.0, researcher range 0.0-0.45)
+        # Using red color from researcher palette to avoid conflicts with clusters (0.55-1.0)
+        r2_colors = {"hex": "#E74C3C", "l3": "#E74C3C", "l2": "#EC7063", "l1": "#F1948A"}
         
         # R2 Level 3 nodes
         for concept in r2_hlg.get("Level3", []):

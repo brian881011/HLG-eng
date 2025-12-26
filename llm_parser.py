@@ -1218,6 +1218,47 @@ OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
             import traceback
             traceback.print_exc()
             return False
+    
+    def generate_embeddings(self, texts: list, model: str = "openai/text-embedding-3-small") -> list:
+        """
+        Generate embeddings for a list of texts using OpenAI embedding model via OpenRouter.
+        
+        Args:
+            texts: List of text strings to embed
+            model: Embedding model to use (default: openai/text-embedding-3-small)
+            
+        Returns:
+            List of embedding vectors (each is a list of floats)
+        """
+        try:
+            print(f"[EMBEDDING] Generating embeddings for {len(texts)} texts using model: {model}")
+            
+            # Use OpenAI embeddings endpoint via OpenRouter
+            # OpenRouter supports OpenAI embeddings at: https://openrouter.ai/api/v1/embeddings
+            embeddings = []
+            
+            # Process in batches to avoid rate limits (OpenAI embeddings API supports batching)
+            batch_size = 100  # OpenAI allows up to 2048 texts per request, but we'll use smaller batches
+            
+            for i in range(0, len(texts), batch_size):
+                batch = texts[i:i + batch_size]
+                print(f"[EMBEDDING] Processing batch {i//batch_size + 1}/{(len(texts) + batch_size - 1)//batch_size} ({len(batch)} texts)")
+                
+                # Call OpenAI embeddings API via OpenRouter
+                response = self.client.embeddings.create(
+                    model=model,
+                    input=batch
+                )
+                
+                # Extract embeddings from response
+                batch_embeddings = [item.embedding for item in response.data]
+                embeddings.extend(batch_embeddings)
+            
+            print(f"[EMBEDDING] Successfully generated {len(embeddings)} embeddings")
+            return embeddings
+            
+        except Exception as e:
+            raise Exception(f"Error generating embeddings: {str(e)}")
 
 
 if __name__ == "__main__":

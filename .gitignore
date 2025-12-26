@@ -48,3 +48,14 @@ Thumbs.db
 # Temporary files
 *.tmp
 
+# JSON files
+*.json
+
+# PDF files
+*.pdf
+
+# HTML files
+*.html
+
+# Papers directory
+papers/
