@@ -9,6 +9,8 @@ import json
 import tempfile
 import colorsys
 import numpy as np
+from difflib import SequenceMatcher
+import networkx as nx
 from pdf_extractor import extract_text_from_pdf_bytes, get_pdf_metadata
 from llm_parser import LLMParser
 from graph_builder import GraphBuilder
@@ -100,6 +102,14 @@ def initialize_session_state():
     if 'multi_processing_complete' not in st.session_state:
         st.session_state.multi_processing_complete = False
     
+    # HLG search mode
+    if 'hlg_matching_nodes' not in st.session_state:
+        st.session_state.hlg_matching_nodes = None
+    if 'hlg_search_text' not in st.session_state:
+        st.session_state.hlg_search_text = None
+    if 'hlg_subgraph_html' not in st.session_state:
+        st.session_state.hlg_subgraph_html = None
+    
     # Embedding mode
     if 'embedding_data' not in st.session_state:
         st.session_state.embedding_data = None
@@ -134,9 +144,9 @@ def main():
     # Mode Selection
     mode = st.radio(
         "Select Mode:",
-        ["📄 Single Paper Mode", "📚 Multi-Paper Mode", "👥 Cross-Researcher Mode", "🌐 Embedding Mode"],
+        ["📄 Single Paper Mode", "📚 Multi-Paper Mode", "👥 Cross-Researcher Mode", "🌐 Embedding Mode", "🔍 HLG Search Mode"],
         horizontal=True,
-        help="Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers | Cross-Researcher: Compare two researchers' HLGs | Embedding: 3D visualization of multi-paper nodes"
+        help="Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers | Cross-Researcher: Compare two researchers' HLGs | Embedding: 3D visualization of multi-paper nodes | HLG: Semantic search and subgraph extraction"
     )
     
     st.markdown("---")
@@ -261,6 +271,10 @@ def main():
     # ==================== EMBEDDING MODE ====================
     elif mode == "🌐 Embedding Mode":
         render_embedding_mode()
+    
+    # ==================== HLG SEARCH MODE ====================
+    elif mode == "🔍 HLG Search Mode":
+        render_hlg_search_mode()
     
     # ==================== CROSS-RESEARCHER MODE ====================
     else:  # Cross-Researcher mode
@@ -1074,6 +1088,116 @@ def hsl_to_hex(h, s, l):
     return f"#{int(r * 255):02X}{int(g * 255):02X}{int(b * 255):02X}"
 
 
+def semantic_search_nodes(search_text, graph_data, threshold=0.4):
+    """
+    Perform semantic search to find nodes matching the search text.
+    
+    Args:
+        search_text: Text to search for
+        graph_data: Multi-paper graph data dictionary with 'papers' list
+        threshold: Minimum similarity score (0-1) to consider a match
+        
+    Returns:
+        List of tuples: (node_id, node_name, paper_id, similarity_score)
+    """
+    if not search_text or not search_text.strip():
+        return []
+    
+    matches = []
+    search_lower = search_text.lower().strip()
+    search_words = set(search_lower.split())
+    
+    # Collect all nodes from all papers
+    for paper in graph_data.get('papers', []):
+        paper_id = paper.get('id', '')
+        hlg_data = paper.get('hlg_data', {})
+        
+        # Skip papers without hlg_data
+        if not hlg_data:
+            continue
+        
+        # Search in Level 3, Level 2, Level 1 nodes
+        for level_key in ['Level3', 'Level2', 'Level1']:
+            for node_name in hlg_data.get(level_key, []):
+                node_id = f"{paper_id}::{node_name}"
+                node_lower = node_name.lower()
+                
+                # Calculate multiple similarity metrics
+                # 1. Exact substring match
+                if search_lower in node_lower or node_lower in search_lower:
+                    matches.append((node_id, node_name, paper_id, 1.0))
+                    continue
+                
+                # 2. Word overlap score
+                node_words = set(node_lower.split())
+                word_overlap = len(search_words & node_words) / max(len(search_words), 1)
+                
+                # 3. Sequence similarity (fuzzy matching)
+                seq_similarity = SequenceMatcher(None, search_lower, node_lower).ratio()
+                
+                # 4. Combined score (weighted average)
+                combined_score = (word_overlap * 0.4 + seq_similarity * 0.6)
+                
+                if combined_score >= threshold:
+                    matches.append((node_id, node_name, paper_id, combined_score))
+        
+        # Also search in inferred nodes
+        for inferred_node in hlg_data.get('InferredNodes', []):
+            node_name = inferred_node.get('node', '')
+            if node_name:
+                node_id = f"{paper_id}::{node_name}"
+                node_lower = node_name.lower()
+                
+                if search_lower in node_lower or node_lower in search_lower:
+                    matches.append((node_id, node_name, paper_id, 1.0))
+                    continue
+                
+                node_words = set(node_lower.split())
+                word_overlap = len(search_words & node_words) / max(len(search_words), 1)
+                seq_similarity = SequenceMatcher(None, search_lower, node_lower).ratio()
+                combined_score = (word_overlap * 0.4 + seq_similarity * 0.6)
+                
+                if combined_score >= threshold:
+                    matches.append((node_id, node_name, paper_id, combined_score))
+    
+    # Sort by similarity score (descending) and remove duplicates
+    matches = sorted(set(matches), key=lambda x: x[3], reverse=True)
+    return matches
+
+
+def extract_subgraph_with_connected_components(graph, matching_node_ids):
+    """
+    Extract subgraph containing all nodes reachable from matching nodes.
+    
+    Args:
+        graph: NetworkX DiGraph
+        matching_node_ids: List of node IDs that match the search
+        
+    Returns:
+        NetworkX DiGraph containing the subgraph
+    """
+    if not matching_node_ids or graph.number_of_nodes() == 0:
+        return nx.DiGraph()
+    
+    # Find all nodes reachable from matching nodes (forward and backward)
+    reachable_nodes = set(matching_node_ids)
+    
+    for node_id in matching_node_ids:
+        if node_id in graph:
+            # Forward reachable (nodes reachable from this node)
+            forward_reachable = nx.descendants(graph, node_id)
+            reachable_nodes.update(forward_reachable)
+            
+            # Backward reachable (nodes that can reach this node)
+            backward_reachable = nx.ancestors(graph, node_id)
+            reachable_nodes.update(backward_reachable)
+    
+    # Create subgraph with all reachable nodes
+    subgraph = graph.subgraph(reachable_nodes).copy()
+    
+    return subgraph
+
+
 def generate_paper_color(index, base_colors):
     """Generate a distinct color for a paper.
     
@@ -1132,112 +1256,364 @@ def generate_paper_color(index, base_colors):
     }
 
 
+def render_hlg_search_mode():
+    """Render the HLG semantic search mode."""
+    st.header("🔍 HLG Search Mode - Semantic Subgraph Search")
+    st.markdown("Search for nodes by text and visualize their connected subgraph. Load a multi-paper analysis JSON file to begin searching.")
+    
+    tab1, tab2 = st.tabs(["📁 Load JSON", "🔍 Search & Visualize"])
+    
+    # Tab 1: Load JSON
+    with tab1:
+        st.markdown("### 📁 Load Multi-Paper Analysis JSON")
+        st.markdown("""
+        **Load a multi-paper analysis JSON file to enable semantic search**
+        
+        Upload a JSON file exported from Multi-Paper Mode to search for nodes and visualize subgraphs.
+        """)
+        
+        uploaded_json = st.file_uploader(
+            "Choose a multi-paper JSON file",
+            type=['json'],
+            key="hlg_mode_json_upload",
+            help="Upload a multi-paper analysis JSON file exported from Multi-Paper Mode"
+        )
+        
+        if uploaded_json is not None:
+            try:
+                json_content = json.loads(uploaded_json.read().decode('utf-8'))
+                
+                # Validate multi-paper structure
+                if "papers" in json_content and isinstance(json_content.get("papers"), list):
+                    # Ensure papers have color info
+                    PAPER_COLORS = [
+                        {"name": "Blue", "hex": "#4A90E2", "l3": "#4A90E2", "l2p": "#9B59B6", "l2m": "#50C878", "l1": "#9B9B9B"},
+                        {"name": "Red", "hex": "#E74C3C", "l3": "#E74C3C", "l2p": "#E67E22", "l2m": "#F39C12", "l1": "#BDC3C7"},
+                        {"name": "Green", "hex": "#27AE60", "l3": "#27AE60", "l2p": "#16A085", "l2m": "#1ABC9C", "l1": "#95A5A6"},
+                        {"name": "Purple", "hex": "#8E44AD", "l3": "#8E44AD", "l2p": "#9B59B6", "l2m": "#BB79C6", "l1": "#A9AEAF"},
+                        {"name": "Orange", "hex": "#D35400", "l3": "#D35400", "l2p": "#E67E22", "l2m": "#F39C12", "l1": "#BDC3C7"}
+                    ]
+                    
+                    for idx, paper in enumerate(json_content["papers"]):
+                        if "color" not in paper or not paper["color"]:
+                            paper["color"] = generate_paper_color(idx, PAPER_COLORS)
+                    
+                    st.session_state.multi_graph_data = json_content
+                    st.session_state.multi_papers = json_content["papers"]
+                    st.session_state.multi_processing_complete = True
+                    
+                    st.success(f"✅ Successfully loaded: {uploaded_json.name}")
+                    
+                    # Show preview of loaded data
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.metric("Papers Loaded", len(json_content["papers"]))
+                    with col2:
+                        total_relations = sum(
+                            len(p.get('hlg_data', {}).get('Relations', []))
+                            for p in json_content["papers"]
+                        )
+                        st.metric("Intra-Paper Relations", total_relations)
+                    with col3:
+                        cross_relations = len(json_content.get('cross_paper_relations', []))
+                        st.metric("Cross-Paper Relations", cross_relations)
+                    
+                    st.info("💡 Go to the 'Search & Visualize' tab to search for nodes!")
+                    
+                    # Show papers list
+                    st.markdown("### 📚 Loaded Papers:")
+                    for idx, paper in enumerate(json_content["papers"]):
+                        color = paper.get('color', PAPER_COLORS[0])
+                        st.markdown(f"**{idx+1}.** {paper.get('name', 'Unknown')} - <span style='background-color: {color['hex']}; color: white; padding: 2px 8px; border-radius: 4px;'>{color['name']}</span>", unsafe_allow_html=True)
+                    
+                    # Show quick preview
+                    with st.expander("👁️ Preview Loaded Data"):
+                        preview_data = json_content.copy()
+                        for paper in preview_data.get("papers", []):
+                            if "text" in paper:
+                                paper["text"] = f"{paper['text'][:200]}... (truncated)"
+                        st.json(preview_data)
+                else:
+                    st.error("❌ Invalid multi-paper JSON format. Missing 'papers' array")
+                    st.info("💡 Make sure you're uploading a file exported from Multi-Paper Mode.")
+                    
+            except json.JSONDecodeError as e:
+                st.error(f"❌ Invalid JSON file: {str(e)}")
+            except Exception as e:
+                st.error(f"❌ Error loading JSON: {str(e)}")
+        else:
+            st.info("👆 Upload a multi-paper JSON file to get started")
+    
+    # Tab 2: Search & Visualize
+    with tab2:
+        st.markdown("### 🔍 Semantic Search & Subgraph Visualization")
+        st.markdown("""
+        **Search for nodes by text and visualize their connected subgraph**
+        
+        Enter text to search for nodes semantically. The system will find matching nodes and display
+        all connected components (all nodes reachable from the found nodes).
+        """)
+        
+        if not st.session_state.multi_graph_data:
+            st.warning("⚠️ No multi-paper analysis data available")
+            st.info("💡 Please load a multi-paper JSON file in the 'Load JSON' tab first.")
+        else:
+            # Search input
+            st.markdown("### 🔎 Search for Nodes")
+            search_text = st.text_input(
+                "Enter text to search for nodes:",
+                key="hlg_search_input",
+                placeholder="e.g., 'machine learning', 'optimization', 'neural network'",
+                help="Search for nodes by keywords or phrases. The system will find semantically similar nodes."
+            )
+            
+            # Search threshold slider
+            threshold = st.slider(
+                "Similarity Threshold:",
+                min_value=0.0,
+                max_value=1.0,
+                value=0.4,
+                step=0.05,
+                help="Lower threshold = more matches (may include less relevant results). Higher threshold = fewer but more precise matches."
+            )
+            
+            if st.button("🔍 Search", key="hlg_search_button"):
+                if not search_text or not search_text.strip():
+                    st.warning("⚠️ Please enter search text")
+                else:
+                    with st.spinner("Searching for matching nodes..."):
+                        # Perform semantic search
+                        matches = semantic_search_nodes(
+                            search_text,
+                            st.session_state.multi_graph_data,
+                            threshold=threshold
+                        )
+                        
+                        if not matches:
+                            st.info(f"ℹ️ No nodes found matching '{search_text}' with threshold {threshold:.2f}")
+                            st.caption("💡 Try lowering the similarity threshold or using different keywords")
+                        else:
+                            st.success(f"✅ Found {len(matches)} matching node(s)")
+                            
+                            # Display matches
+                            st.markdown("### 📋 Matching Nodes:")
+                            matching_node_ids = []
+                            
+                            for idx, (node_id, node_name, paper_id, score) in enumerate(matches, 1):
+                                # Find paper info
+                                paper_info = next(
+                                    (p for p in st.session_state.multi_papers if p['id'] == paper_id),
+                                    None
+                                )
+                                paper_name = paper_info['name'] if paper_info else paper_id
+                                paper_color = paper_info['color']['hex'] if paper_info else '#666'
+                                
+                                # Get level badge
+                                hlg_data = paper_info.get('hlg_data', {}) if paper_info else {}
+                                level_badge = get_node_level_badge(node_name, hlg_data)
+                                
+                                # Display match
+                                st.markdown(f"""
+                                **[{idx}]** {level_badge} **{node_name}** 
+                                <span style="background-color: {paper_color}; color: white; padding: 2px 6px; border-radius: 3px;" title="{paper_name}">{paper_name[:20]}</span>
+                                <span style="color: #666; font-size: 0.9em;">(Similarity: {score:.2f})</span>
+                                """, unsafe_allow_html=True)
+                                
+                                matching_node_ids.append(node_id)
+                            
+                            # Store matching nodes in session state
+                            st.session_state.hlg_matching_nodes = matching_node_ids
+                            st.session_state.hlg_search_text = search_text
+                            
+                            st.markdown("---")
+                            
+                            # Extract and visualize subgraph
+                            st.markdown("### 🎨 Subgraph Visualization")
+                            
+                            try:
+                                # Build the full graph first
+                                builder = GraphBuilder(layout="linear")
+                                full_graph = builder.build_multi_paper_graph(st.session_state.multi_graph_data)
+                                
+                                # Extract subgraph with all connected components
+                                subgraph = extract_subgraph_with_connected_components(full_graph, matching_node_ids)
+                                
+                                if subgraph.number_of_nodes() == 0:
+                                    st.warning("⚠️ No connected components found. The matching nodes may be isolated.")
+                                else:
+                                    # Display subgraph statistics
+                                    col1, col2, col3 = st.columns(3)
+                                    col1.metric("Matching Nodes", len(matching_node_ids))
+                                    col2.metric("Subgraph Nodes", subgraph.number_of_nodes())
+                                    col3.metric("Subgraph Edges", subgraph.number_of_edges())
+                                    
+                                    st.markdown("---")
+                                    
+                                    # Layout selection for subgraph
+                                    subgraph_layout_option = st.radio(
+                                        "📐 Layout Style:",
+                                        ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
+                                        horizontal=True,
+                                        key="hlg_layout",
+                                        help="Choose how nodes are arranged in the subgraph"
+                                    )
+                                    subgraph_layout = "circular" if subgraph_layout_option == "Circular (Concentric Circles)" else "linear"
+                                    
+                                    # Create a new GraphBuilder with the subgraph
+                                    subgraph_builder = GraphBuilder(layout=subgraph_layout)
+                                    subgraph_builder.G = subgraph
+                                    
+                                    # Generate visualization
+                                    with st.spinner("Generating subgraph visualization..."):
+                                        net = subgraph_builder.to_pyvis(height="700px", width="100%")
+                                        
+                                        # Save to temporary file
+                                        with tempfile.NamedTemporaryFile(delete=False, suffix='.html', mode='w', encoding='utf-8') as f:
+                                            net.save_graph(f.name)
+                                            st.session_state.hlg_subgraph_html = f.name
+                                            
+                                            # Read and display
+                                            with open(f.name, 'r', encoding='utf-8') as html_file:
+                                                html_content = html_file.read()
+                                                components.html(html_content, height=750, scrolling=True)
+                                    
+                                    st.info("💡 **Tip**: This subgraph shows all nodes reachable from the matching nodes. You can drag nodes and zoom in/out!")
+                            
+                            except Exception as e:
+                                st.error(f"❌ Error creating subgraph visualization: {str(e)}")
+                                import traceback
+                                with st.expander("🐛 Error Details"):
+                                    st.code(traceback.format_exc())
+            
+            # Show previous search results if available
+            if st.session_state.get('hlg_matching_nodes') and st.session_state.get('hlg_search_text'):
+                st.markdown("---")
+                st.markdown("### 📌 Previous Search")
+                st.caption(f"Last search: '{st.session_state.hlg_search_text}' - Found {len(st.session_state.hlg_matching_nodes)} node(s)")
+                if st.button("🔄 Re-run Last Search", key="hlg_rerun_search"):
+                    # Trigger re-run by setting search text
+                    st.session_state.hlg_search_input = st.session_state.hlg_search_text
+                    st.experimental_rerun()
+
+
 def render_cross_researcher_mode():
     """Render the cross-researcher analysis mode."""
     st.header("👥 Cross-Researcher Analysis Mode")
-    st.markdown("Compare two researchers' hierarchical logic graphs to find cross-researcher relations.")
+    st.markdown("Compare multiple researchers' hierarchical logic graphs to find cross-researcher relations.")
     
     # Initialize session state
     if 'cross_researcher_data' not in st.session_state:
         st.session_state.cross_researcher_data = None
-    if 'researcher_1_hlg' not in st.session_state:
-        st.session_state.researcher_1_hlg = None
-    if 'researcher_2_hlg' not in st.session_state:
-        st.session_state.researcher_2_hlg = None
+    if 'researchers_hlg' not in st.session_state:
+        st.session_state.researchers_hlg = {}  # Dictionary: {researcher_id: hlg_data}
     
     tab1, tab2, tab3, tab4 = st.tabs(["📁 Load HLGs", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
     
     # Tab 1: Load HLGs
     with tab1:
         st.markdown("### Load Researcher HLGs")
-        st.caption("Upload two HLG JSON files exported from Multi-Paper Mode (one for each researcher)")
+        st.caption("Upload HLG JSON files exported from Multi-Paper Mode (one for each researcher)")
         
-        col1, col2 = st.columns(2)
+        # Manage researchers
+        st.markdown("#### Manage Researchers")
         
-        with col1:
-            st.markdown("#### Researcher 1 (R1)")
-            r1_file = st.file_uploader(
-                "Upload R1 HLG JSON",
-                type=['json'],
-                key="r1_hlg_upload",
-                help="Upload the HLG JSON file for Researcher 1"
-            )
+        # Get current researcher IDs
+        current_researchers = list(st.session_state.researchers_hlg.keys())
+        num_researchers = len(current_researchers)
+        
+        col_add, col_remove = st.columns([1, 1])
+        
+        with col_add:
+            if st.button("➕ Add Researcher"):
+                # Find next available researcher ID
+                next_id = 1
+                while f"R{next_id}" in current_researchers:
+                    next_id += 1
+                new_id = f"R{next_id}"
+                st.session_state.researchers_hlg[new_id] = None
+                st.experimental_rerun()
+        
+        with col_remove:
+            if num_researchers > 0:
+                researcher_to_remove = st.selectbox(
+                    "Remove Researcher:",
+                    options=current_researchers,
+                    key="remove_researcher_select"
+                )
+                if st.button("➖ Remove Selected Researcher"):
+                    if researcher_to_remove in st.session_state.researchers_hlg:
+                        del st.session_state.researchers_hlg[researcher_to_remove]
+                        # Clear analysis data if it exists
+                        if st.session_state.cross_researcher_data:
+                            st.session_state.cross_researcher_data = None
+                        st.experimental_rerun()
+        
+        # Display file uploaders for each researcher
+        if num_researchers > 0:
+            st.markdown("---")
+            st.markdown("### Upload HLG Files")
             
-            if r1_file is not None:
-                try:
-                    r1_data = json.load(r1_file)
-                    # Validate it's a multi-paper HLG structure
-                    if 'papers' in r1_data and 'cross_paper_relations' in r1_data:
-                        st.session_state.researcher_1_hlg = r1_data
-                        st.success(f"✅ R1 HLG loaded: {len(r1_data.get('papers', []))} papers")
-                    else:
-                        st.error("❌ Invalid HLG format. Please upload a JSON file exported from Multi-Paper Mode.")
-                except json.JSONDecodeError:
-                    st.error("❌ Invalid JSON file. Please check the file format.")
-        
-        with col2:
-            st.markdown("#### Researcher 2 (R2)")
-            r2_file = st.file_uploader(
-                "Upload R2 HLG JSON",
-                type=['json'],
-                key="r2_hlg_upload",
-                help="Upload the HLG JSON file for Researcher 2"
-            )
-            
-            if r2_file is not None:
-                try:
-                    r2_data = json.load(r2_file)
-                    # Validate it's a multi-paper HLG structure
-                    if 'papers' in r2_data and 'cross_paper_relations' in r2_data:
-                        st.session_state.researcher_2_hlg = r2_data
-                        st.success(f"✅ R2 HLG loaded: {len(r2_data.get('papers', []))} papers")
-                    else:
-                        st.error("❌ Invalid HLG format. Please upload a JSON file exported from Multi-Paper Mode.")
-                except json.JSONDecodeError:
-                    st.error("❌ Invalid JSON file. Please check the file format.")
+            # Create columns dynamically (max 3 per row)
+            researchers_list = sorted(st.session_state.researchers_hlg.keys())
+            for i in range(0, len(researchers_list), 3):
+                cols = st.columns(3)
+                for j, researcher_id in enumerate(researchers_list[i:i+3]):
+                    with cols[j]:
+                        st.markdown(f"#### {researcher_id}")
+                        uploaded_file = st.file_uploader(
+                            f"Upload {researcher_id} HLG JSON",
+                            type=['json'],
+                            key=f"{researcher_id}_hlg_upload",
+                            help=f"Upload the HLG JSON file for {researcher_id}"
+                        )
+                        
+                        if uploaded_file is not None:
+                            try:
+                                data = json.load(uploaded_file)
+                                # Validate it's a multi-paper HLG structure
+                                if 'papers' in data and 'cross_paper_relations' in data:
+                                    st.session_state.researchers_hlg[researcher_id] = data
+                                    st.success(f"✅ {researcher_id} HLG loaded: {len(data.get('papers', []))} papers")
+                                else:
+                                    st.error("❌ Invalid HLG format. Please upload a JSON file exported from Multi-Paper Mode.")
+                            except json.JSONDecodeError:
+                                st.error("❌ Invalid JSON file. Please check the file format.")
         
         # Show loaded HLG summaries
-        if st.session_state.researcher_1_hlg and st.session_state.researcher_2_hlg:
+        loaded_researchers = {rid: hlg for rid, hlg in st.session_state.researchers_hlg.items() if hlg is not None}
+        if len(loaded_researchers) > 0:
             st.markdown("---")
             st.markdown("### HLG Summaries")
             
-            col1, col2 = st.columns(2)
+            # Display summaries in a grid
+            num_cols = min(3, len(loaded_researchers))
+            cols = st.columns(num_cols)
             
-            with col1:
-                r1_hlg = st.session_state.researcher_1_hlg
-                r1_papers = r1_hlg.get('papers', [])
-                total_r1_nodes = sum(
-                    len(p.get('hlg_data', {}).get('Level3', [])) +
-                    len(p.get('hlg_data', {}).get('Level2', [])) +
-                    len(p.get('hlg_data', {}).get('Level1', []))
-                    for p in r1_papers
-                )
-                st.markdown(f"**Researcher 1 (R1):**")
-                st.markdown(f"- Papers: {len(r1_papers)}")
-                st.markdown(f"- Total Nodes: {total_r1_nodes}")
-                st.markdown(f"- Cross-Paper Relations: {len(r1_hlg.get('cross_paper_relations', []))}")
-            
-            with col2:
-                r2_hlg = st.session_state.researcher_2_hlg
-                r2_papers = r2_hlg.get('papers', [])
-                total_r2_nodes = sum(
-                    len(p.get('hlg_data', {}).get('Level3', [])) +
-                    len(p.get('hlg_data', {}).get('Level2', [])) +
-                    len(p.get('hlg_data', {}).get('Level1', []))
-                    for p in r2_papers
-                )
-                st.markdown(f"**Researcher 2 (R2):**")
-                st.markdown(f"- Papers: {len(r2_papers)}")
-                st.markdown(f"- Total Nodes: {total_r2_nodes}")
-                st.markdown(f"- Cross-Paper Relations: {len(r2_hlg.get('cross_paper_relations', []))}")
+            for idx, (researcher_id, hlg_data) in enumerate(loaded_researchers.items()):
+                with cols[idx % num_cols]:
+                    papers = hlg_data.get('papers', [])
+                    total_nodes = sum(
+                        len(p.get('hlg_data', {}).get('Level3', [])) +
+                        len(p.get('hlg_data', {}).get('Level2', [])) +
+                        len(p.get('hlg_data', {}).get('Level1', []))
+                        for p in papers
+                    )
+                    st.markdown(f"**{researcher_id}:**")
+                    st.markdown(f"- Papers: {len(papers)}")
+                    st.markdown(f"- Total Nodes: {total_nodes}")
+                    st.markdown(f"- Cross-Paper Relations: {len(hlg_data.get('cross_paper_relations', []))}")
     
     # Tab 2: Analysis
     with tab2:
         st.markdown("### Cross-Researcher Relation Analysis")
         
-        if not st.session_state.researcher_1_hlg or not st.session_state.researcher_2_hlg:
-            st.warning("⚠️ Please load both HLG files in the 'Load HLGs' tab first.")
+        loaded_researchers = {rid: hlg for rid, hlg in st.session_state.researchers_hlg.items() if hlg is not None}
+        
+        if len(loaded_researchers) < 2:
+            st.warning("⚠️ Please load at least 2 HLG files in the 'Load HLGs' tab first.")
         else:
+            st.info(f"📊 Analyzing relations between {len(loaded_researchers)} researchers: {', '.join(sorted(loaded_researchers.keys()))}")
+            
             if st.button("🔍 Find Cross-Researcher Relations"):
                 with st.spinner("Analyzing cross-researcher relations..."):
                     try:
@@ -1267,34 +1643,86 @@ def render_cross_researcher_mode():
                             
                             return combined
                         
-                        r1_combined_hlg = combine_researcher_hlg(st.session_state.researcher_1_hlg)
-                        r2_combined_hlg = combine_researcher_hlg(st.session_state.researcher_2_hlg)
+                        # Combine HLGs for all researchers
+                        researchers_data = {}
+                        for researcher_id, hlg_data in loaded_researchers.items():
+                            researchers_data[researcher_id] = {
+                                "name": researcher_id,
+                                "hlg_data": combine_researcher_hlg(hlg_data),
+                                "original_data": hlg_data
+                            }
                         
-                        # Find cross-researcher relations
-                        cross_researcher_result = parser.find_cross_researcher_relations(
-                            r1_combined_hlg,
-                            r2_combined_hlg
-                        )
+                        # Find cross-researcher relations for all pairs
+                        all_relations = []
+                        all_token_usage = {}
+                        researcher_pairs = []
+                        
+                        researcher_ids = sorted(researchers_data.keys())
+                        progress_bar = st.progress(0)
+                        status_text = st.empty()
+                        
+                        total_pairs = len(researcher_ids) * (len(researcher_ids) - 1) // 2
+                        pair_count = 0
+                        
+                        for i, r1_id in enumerate(researcher_ids):
+                            for r2_id in researcher_ids[i+1:]:
+                                pair_count += 1
+                                status_text.text(f"Analyzing pair {pair_count}/{total_pairs}: {r1_id} ↔ {r2_id}")
+                                progress_bar.progress(pair_count / total_pairs)
+                                
+                                r1_hlg = researchers_data[r1_id]["hlg_data"]
+                                r2_hlg = researchers_data[r2_id]["hlg_data"]
+                                
+                                # Find cross-researcher relations for this pair
+                                cross_researcher_result = parser.find_cross_researcher_relations(
+                                    r1_hlg,
+                                    r2_hlg,
+                                    researcher_1_id=r1_id,
+                                    researcher_2_id=r2_id
+                                )
+                                
+                                # Add relations from this pair
+                                relations = cross_researcher_result.get("relations", [])
+                                all_relations.extend(relations)
+                                
+                                # Merge token usage
+                                token_usage = cross_researcher_result.get("_token_usage", {})
+                                for key, value in token_usage.items():
+                                    if key in all_token_usage:
+                                        if isinstance(value, dict):
+                                            for subkey, subvalue in value.items():
+                                                all_token_usage[key][subkey] = all_token_usage[key].get(subkey, 0) + subvalue
+                                        else:
+                                            all_token_usage[key] = all_token_usage[key] + value
+                                    else:
+                                        all_token_usage[key] = value
+                                
+                                researcher_pairs.append({
+                                    "researcher_1": r1_id,
+                                    "researcher_2": r2_id,
+                                    "relations_count": len(relations)
+                                })
+                        
+                        progress_bar.empty()
+                        status_text.empty()
+                        
+                        # Calculate overall confidence (average of all relations)
+                        if all_relations:
+                            overall_confidence = sum(rel.get("confidence", 5) for rel in all_relations) / len(all_relations)
+                        else:
+                            overall_confidence = 0
                         
                         # Store results
                         st.session_state.cross_researcher_data = {
-                            "researcher_1": {
-                                "name": "R1",
-                                "hlg_data": r1_combined_hlg,
-                                "original_data": st.session_state.researcher_1_hlg
-                            },
-                            "researcher_2": {
-                                "name": "R2",
-                                "hlg_data": r2_combined_hlg,
-                                "original_data": st.session_state.researcher_2_hlg
-                            },
-                            "cross_researcher_relations": cross_researcher_result.get("relations", []),
-                            "overall_confidence": cross_researcher_result.get("overall_confidence", 0),
-                            "overall_explanation": cross_researcher_result.get("overall_explanation", ""),
-                            "_token_usage": cross_researcher_result.get("_token_usage", {})
+                            "researchers": researchers_data,
+                            "cross_researcher_relations": all_relations,
+                            "researcher_pairs": researcher_pairs,
+                            "overall_confidence": overall_confidence,
+                            "overall_explanation": f"Analyzed {len(researcher_pairs)} researcher pair(s) and found {len(all_relations)} cross-researcher relations.",
+                            "_token_usage": all_token_usage
                         }
                         
-                        st.success(f"✅ Cross-Researcher Analysis Complete!")
+                        st.success(f"✅ Cross-Researcher Analysis Complete! Found {len(all_relations)} relations across {len(researcher_pairs)} pair(s).")
                         st.experimental_rerun()
                         
                     except Exception as e:
@@ -1310,16 +1738,24 @@ def render_cross_researcher_mode():
                 relations = st.session_state.cross_researcher_data.get("cross_researcher_relations", [])
                 overall_confidence = st.session_state.cross_researcher_data.get("overall_confidence", 0)
                 overall_explanation = st.session_state.cross_researcher_data.get("overall_explanation", "")
+                researcher_pairs = st.session_state.cross_researcher_data.get("researcher_pairs", [])
                 
-                col1, col2 = st.columns(2)
+                col1, col2, col3 = st.columns(3)
                 col1.metric("Cross-Researcher Relations", len(relations))
-                col2.metric("Overall Confidence", f"{overall_confidence}/10")
+                col2.metric("Researcher Pairs", len(researcher_pairs))
+                col3.metric("Avg Confidence", f"{overall_confidence:.1f}/10")
                 
                 if overall_explanation:
                     st.info(f"💡 {overall_explanation}")
                 
+                # Show pair-wise summary
+                if researcher_pairs:
+                    st.markdown("#### Relations by Pair")
+                    for pair in researcher_pairs:
+                        st.markdown(f"- **{pair['researcher_1']} ↔ {pair['researcher_2']}**: {pair['relations_count']} relations")
+                
                 if relations:
-                    st.markdown("#### Cross-Researcher Relations")
+                    st.markdown("#### All Cross-Researcher Relations")
                     for i, rel in enumerate(relations, 1):
                         source = rel.get("source", "N/A")
                         source_researcher = rel.get("source_researcher", "N/A")
@@ -1417,7 +1853,7 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
     """Generate 2D NetworkX-based visualization using PyVis with clustering."""
     import networkx as nx
     from pyvis.network import Network
-    from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
+    from sklearn.cluster import KMeans
     from sklearn.manifold import TSNE
     from sklearn.metrics import silhouette_score
     import numpy as np
@@ -1436,34 +1872,14 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
     # Get embeddings for visible nodes
     visible_embeddings = embeddings_3d[visible_indices]
     
-    # Step 1: Auto-detect clusters in original embedding space
+    # Step 1: Cluster using K-Means with optimal K (using silhouette score)
     n_nodes = len(visible_embeddings)
     
-    # Try different clustering methods and pick the best
     best_clusters = None
     best_score = -1
     best_method = None
     
-    # Method 1: DBSCAN (auto-detects clusters)
-    try:
-        dbscan = DBSCAN(eps=0.5, min_samples=3, metric='cosine' if embeddings_3d.shape[1] > 10 else 'euclidean')
-        dbscan_labels = dbscan.fit_predict(visible_embeddings)
-        n_clusters_dbscan = len(set(dbscan_labels)) - (1 if -1 in dbscan_labels else 0)
-        
-        if n_clusters_dbscan > 1:
-            # Calculate silhouette score (only for non-noise points)
-            non_noise_mask = dbscan_labels != -1
-            if np.sum(non_noise_mask) > 1:
-                score = silhouette_score(visible_embeddings[non_noise_mask], 
-                                       dbscan_labels[non_noise_mask])
-                if score > best_score:
-                    best_score = score
-                    best_clusters = dbscan_labels
-                    best_method = "DBSCAN"
-    except:
-        pass
-    
-    # Method 2: K-means with optimal K (using silhouette score)
+    # K-means with optimal K selection (using silhouette score)
     if n_nodes >= 4:  # Need at least 4 points for meaningful clustering
         max_k = min(int(np.sqrt(n_nodes)) + 2, n_nodes // 2, 10)  # Reasonable upper bound
         max_k = max(2, max_k)  # At least 2 clusters
@@ -1487,27 +1903,56 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
         best_clusters = kmeans.fit_predict(visible_embeddings)
         best_method = "KMeans (k=2, fallback)"
     
-    # Step 2: Reduce to 2D using t-SNE (better for preserving clusters than PCA)
+    # Define cluster information before t-SNE (needed for initialization)
+    unique_clusters = sorted(set(best_clusters))
+    valid_clusters = unique_clusters  # K-Means doesn't produce noise points (-1)
+    n_clusters = len(valid_clusters)
+    
+    # Step 2: Reduce to 2D using t-SNE with cluster-aware initialization
     if visible_embeddings.shape[1] > 2:
-        # Use t-SNE with cluster initialization for better results
+        # Use t-SNE with better parameters for cluster preservation
         perplexity = min(30, max(5, n_nodes - 1))
+        # Increase iterations and use cluster-based initialization for better cluster separation
+        # Initialize with cluster centers to help t-SNE preserve cluster structure
+        if n_clusters > 1 and n_nodes > n_clusters:
+            # Calculate cluster centers in original space
+            cluster_centers = []
+            for cluster_id in valid_clusters:
+                cluster_mask = best_clusters == cluster_id
+                cluster_embeddings = visible_embeddings[cluster_mask]
+                center = np.mean(cluster_embeddings, axis=0)
+                cluster_centers.append(center)
+            cluster_centers = np.array(cluster_centers)
+            
+            # Reduce cluster centers to 2D using PCA for initialization
+            from sklearn.decomposition import PCA as PCAReducer
+            pca_init = PCAReducer(n_components=2)
+            centers_2d = pca_init.fit_transform(cluster_centers)
+            
+            # Initialize each node near its cluster center
+            init_positions = np.zeros((n_nodes, 2))
+            np.random.seed(42)  # For reproducibility
+            for idx, cluster_id in enumerate(best_clusters):
+                cluster_idx = valid_clusters.index(cluster_id)
+                # Start near cluster center with small random offset
+                offset = np.random.normal(0, 0.1, 2)
+                init_positions[idx] = centers_2d[cluster_idx] + offset
+        else:
+            init_positions = 'pca'
+        
         tsne = TSNE(n_components=2, random_state=42, perplexity=perplexity, 
-                   init='pca', learning_rate='auto', n_iter=1000)
+                   init=init_positions, learning_rate='auto', n_iter=2000,
+                   early_exaggeration=12.0, min_grad_norm=1e-7)
         embeddings_2d = tsne.fit_transform(visible_embeddings)
     else:
         embeddings_2d = visible_embeddings[:, :2]
     
     # Generate distinct colors for clusters
     # Use hue range 0.55 to 1.0 (cyan to red spectrum) to avoid conflicts with researchers
-    unique_clusters = sorted(set(best_clusters))
-    # Remove -1 (noise) from cluster count for color generation
-    valid_clusters = [c for c in unique_clusters if c != -1]
-    n_clusters = len(valid_clusters)
-    
     cluster_colors = {}
     import colorsys
     
-    # Generate colors for valid clusters
+    # Generate colors for clusters
     if n_clusters > 0:
         for idx, cluster_id in enumerate(valid_clusters):
             # Map to hue range 0.55-1.0 (cyan to red) to separate from researchers (0.0-0.45)
@@ -1518,13 +1963,12 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
             rgb = colorsys.hsv_to_rgb(hue, 0.8, 0.95)  # Increased saturation and brightness for better visibility
             cluster_colors[cluster_id] = f"#{int(rgb[0]*255):02x}{int(rgb[1]*255):02x}{int(rgb[2]*255):02x}"
     else:
-        # Fallback: if no valid clusters, assign a default color
+        # Fallback: if no clusters, assign a default color
         if len(unique_clusters) > 0:
             for cluster_id in unique_clusters:
-                if cluster_id != -1:
-                    cluster_colors[cluster_id] = "#FF6B6B"  # Default red color
+                cluster_colors[cluster_id] = "#FF6B6B"  # Default red color
     
-    # Handle noise points (DBSCAN label -1)
+    # Default color for edge cases (K-Means shouldn't produce -1, but keep for safety)
     noise_color = "#cccccc"
     
     # Create NetworkX graph
@@ -1539,6 +1983,24 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
     for display_idx, cluster_id in enumerate(valid_clusters):
         cluster_id_to_index[cluster_id] = display_idx + 1
     
+    # Create mapping from researcher_id to node shape
+    # Collect all unique researcher IDs from visible nodes
+    unique_researchers = set()
+    for orig_idx in visible_indices:
+        node = nodes_data[orig_idx]
+        researcher_id = node.get('researcher_id', 'Unknown')
+        if researcher_id and researcher_id != 'Unknown':
+            unique_researchers.add(researcher_id)
+    
+    # Map researchers to shapes with external labels: R1=dot, R2=square, R3=triangle, R4=triangleDown, R5=diamond, R6=star, etc.
+    # Using shapes with external labels (dot, square, triangle, etc.) so text appears outside nodes
+    researcher_shapes = ['dot', 'square', 'triangle', 'triangleDown', 'diamond', 'star', 'hexagon']
+    researcher_to_shape = {}
+    sorted_researchers = sorted(unique_researchers)  # Sort to ensure consistent mapping (R1, R2, R3...)
+    for idx, researcher_id in enumerate(sorted_researchers):
+        shape_idx = idx % len(researcher_shapes)  # Cycle through shapes if more than 7 researchers
+        researcher_to_shape[researcher_id] = researcher_shapes[shape_idx]
+    
     for idx, orig_idx in enumerate(visible_indices):
         node = nodes_data[orig_idx]
         node_name = node['node_name']
@@ -1546,10 +2008,10 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
         
         x, y = float(embeddings_2d[idx, 0]), float(embeddings_2d[idx, 1])
         
-        # Use cluster color, or noise color if cluster_id is -1
+        # Use cluster color (K-Means doesn't produce -1, but keep check for safety)
         if cluster_id == -1:
             cluster_color = noise_color
-            cluster_label = "Noise"
+            cluster_label = "Unassigned"
         else:
             cluster_color = cluster_colors.get(cluster_id, noise_color)
             cluster_display_idx = cluster_id_to_index.get(cluster_id, cluster_id)
@@ -1571,6 +2033,62 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
     # Add edges
     visible_node_names = {node['node_name'] for node in nodes_data if node['paper_id'] in selected_paper_ids}
     
+    # First, add cluster-based edges to pull nodes in the same cluster together
+    # Group nodes by cluster
+    nodes_by_cluster = {}
+    for idx, orig_idx in enumerate(visible_indices):
+        node = nodes_data[orig_idx]
+        node_name = node['node_name']
+        cluster_id = int(best_clusters[idx])
+        if cluster_id not in nodes_by_cluster:
+            nodes_by_cluster[cluster_id] = []
+        nodes_by_cluster[cluster_id].append(node_name)
+    
+    # Add invisible edges between all nodes in the same cluster (with strong spring force)
+    # This will pull cluster members together in the force-directed layout
+    cluster_edge_count = 0
+    for cluster_id, cluster_nodes in nodes_by_cluster.items():
+        if len(cluster_nodes) > 1:
+            # Create a connected subgraph within each cluster
+            # Use a minimum spanning tree approach to avoid too many edges
+            # For small clusters, connect all nodes; for larger clusters, use a more sparse structure
+            if len(cluster_nodes) <= 10:
+                # Small cluster: connect all nodes to each other (complete graph)
+                for i, node1 in enumerate(cluster_nodes):
+                    for node2 in cluster_nodes[i+1:]:
+                        if node1 in node_positions and node2 in node_positions:
+                            G.add_edge(node1, node2, 
+                                      is_cluster_edge=True,
+                                      is_cross_paper=False,
+                                      relation='same-cluster',
+                                      confidence=10)  # High confidence for cluster edges
+                            cluster_edge_count += 1
+            else:
+                # Larger cluster: create a more connected structure
+                # Connect each node to its 3-5 nearest neighbors in the cluster
+                cluster_positions = {n: node_positions[n] for n in cluster_nodes if n in node_positions}
+                if len(cluster_positions) > 1:
+                    from scipy.spatial.distance import cdist
+                    cluster_node_list = list(cluster_positions.keys())
+                    cluster_pos_array = np.array([cluster_positions[n] for n in cluster_node_list])
+                    distances = cdist(cluster_pos_array, cluster_pos_array)
+                    np.fill_diagonal(distances, np.inf)  # Ignore self-distances
+                    
+                    # Connect each node to its k nearest neighbors (k=min(5, cluster_size-1))
+                    k = min(5, len(cluster_node_list) - 1)
+                    for i, node1 in enumerate(cluster_node_list):
+                        nearest_indices = np.argsort(distances[i])[:k]
+                        for j in nearest_indices:
+                            node2 = cluster_node_list[j]
+                            if node1 in node_positions and node2 in node_positions:
+                                G.add_edge(node1, node2,
+                                          is_cluster_edge=True,
+                                          is_cross_paper=False,
+                                          relation='same-cluster',
+                                          confidence=10)
+                                cluster_edge_count += 1
+    
+    # Now add the original semantic edges
     for edge in edges:
         source = edge.get('source')
         target = edge.get('target')
@@ -1582,14 +2100,17 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
         
         if source in visible_node_names and target in visible_node_names:
             if source in node_positions and target in node_positions:
-                source_paper = edge.get('source_paper', '')
-                target_paper = edge.get('target_paper', '')
-                is_cross_paper = source_paper != target_paper
-                
-                G.add_edge(source, target, 
-                          is_cross_paper=is_cross_paper,
-                          relation=edge.get('relation', 'related-to'),
-                          confidence=confidence)
+                # Skip if edge already exists (from cluster edges)
+                if not G.has_edge(source, target):
+                    source_paper = edge.get('source_paper', '')
+                    target_paper = edge.get('target_paper', '')
+                    is_cross_paper = source_paper != target_paper
+                    
+                    G.add_edge(source, target, 
+                              is_cluster_edge=False,
+                              is_cross_paper=is_cross_paper,
+                              relation=edge.get('relation', 'related-to'),
+                              confidence=confidence)
     
     # Create PyVis network
     net = Network(
@@ -1601,20 +2122,12 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
         font_color="black"
     )
     
-    # Configure physics for balanced force-directed layout
+    # Configure physics - disabled since we're using fixed positions from t-SNE
+    # This prevents the graph from constantly moving
     net.set_options("""
     {
       "physics": {
-        "enabled": true,
-        "stabilization": {"enabled": true, "iterations": 250},
-        "barnesHut": {
-          "gravitationalConstant": -3000,
-          "centralGravity": 0.08,
-          "springLength": 200,
-          "springConstant": 0.03,
-          "damping": 0.12,
-          "avoidOverlap": 0.8
-        }
+        "enabled": false
       },
       "nodes": {
         "font": {
@@ -1627,7 +2140,8 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
           "min": 15,
           "max": 35
         },
-        "margin": 8
+        "margin": 8,
+        "labelHighlightBold": true
       },
       "edges": {
         "width": 1.5,
@@ -1664,8 +2178,9 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
         x_range = x_max - x_min if x_max != x_min else 1
         y_range = y_max - y_min if y_max != y_min else 1
         
-        # Scale to balanced range (-600 to 600)
-        scale = 500 / max(x_range, y_range) if max(x_range, y_range) > 0 else 1
+        # Scale to larger range to spread nodes apart and prevent label overlap
+        # Increased from 500 to 800 to create more spacing between nodes
+        scale = 800 / max(x_range, y_range) if max(x_range, y_range) > 0 else 1
         
         for node_name, (x, y) in node_positions.items():
             attrs = node_attributes[node_name]
@@ -1684,57 +2199,113 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
                 else:
                     display_label = node_name
             
-            # Make nodes bigger - increased size multiplier
-            adjusted_size = max(15, min(node_size * 1.2, 35))
+            # Adjust node size (slightly larger, labels are outside nodes)
+            adjusted_size = max(6, min(node_size * 0.7, 18))
             
-            # Fill color = cluster, Border color = researcher
+            # Fill color = paper, Border color = cluster
             # Ensure cluster_color exists and is valid
             cluster_color = attrs.get('cluster_color', '#000000')
             if not cluster_color or (cluster_color == '#cccccc' and attrs.get('cluster_id') != -1):
                 # Fallback: use a default color if cluster color is missing
                 cluster_color = '#FF6B6B'
             
+            # Get paper color (prefer paper_color, fallback to researcher_color)
+            paper_color = attrs.get('paper_color', attrs.get('researcher_color', '#4A90E2'))
+            
+            # Get researcher shape (dot for R1, square for R2, triangle for R3, etc.)
+            # All shapes have external labels so text appears outside nodes
+            researcher_id = attrs.get('researcher_id', 'Unknown')
+            node_shape = researcher_to_shape.get(researcher_id, 'dot')  # Default to dot if not found
+            
+            # Adjust size based on shape to normalize visual appearance
+            # Different shapes render at different visual sizes even with same size parameter
+            shape_size_multipliers = {
+                'dot': 1.0,         # Base size (external label)
+                'square': 1.1,     # Squares appear slightly smaller
+                'triangle': 1.15,   # Triangles appear smaller
+                'triangleDown': 1.15,
+                'diamond': 1.1,     # Diamonds appear smaller
+                'star': 1.2,        # Stars appear smaller
+                'hexagon': 1.1,     # Hexagons appear smaller
+            }
+            size_multiplier = shape_size_multipliers.get(node_shape, 1.0)
+            shape_adjusted_size = adjusted_size * size_multiplier
+            
             # PyVis requires color as a dictionary with background and border keys
             node_color = {
-                "background": cluster_color,  # Fill color shows cluster
-                "border": attrs['researcher_color']  # Border color shows researcher
+                "background": paper_color,  # Fill color shows paper
+                "border": cluster_color  # Border color shows cluster
             }
             
-            net.add_node(
-                node_name,
-                label=display_label,
-                color=node_color,  # Pass as dictionary with background and border
-                title=f"{node_name}<br>Researcher: {attrs.get('researcher_id', 'Unknown')}<br>Paper: {attrs['paper']}<br>Cluster: {attrs['cluster_label']}",
-                x=scaled_x,
-                y=scaled_y,
-                size=adjusted_size,
-                physics=True,  # Enable physics for better spacing
-                borderWidth=4  # Thicker border to make cluster color more visible
+            # Build node parameters - conditionally include label
+            # Format tooltip with newline characters for proper line breaks
+            title_text = (
+                f"{node_name}\n"
+                f"Researcher: {researcher_id}\n"
+                f"Paper: {attrs['paper']}\n"
+                f"Cluster: {attrs['cluster_label']}\n"
+                # f"Shape: {node_shape}"
             )
+            
+            node_params = {
+                "color": node_color,  # Pass as dictionary with background and border
+                "shape": node_shape,  # Shape represents researcher (R1=dot, R2=square, R3=triangle, etc.)
+                "title": title_text,  # Tooltip with newline characters for line breaks
+                "x": scaled_x,
+                "y": scaled_y,
+                "size": shape_adjusted_size,  # Size adjusted for shape to normalize visual appearance
+                "physics": False,  # Disable physics on individual nodes (physics disabled globally anyway)
+                "borderWidth": 4  # Thicker border to make cluster color more visible (border = cluster)
+            }
+            
+            # Only add label parameter if we want to show it
+            # When label is not provided or is empty, PyVis may default to showing node ID
+            # So we explicitly set it only when we want to show it
+            if display_label:
+                node_params["label"] = display_label
+            # If display_label is empty, don't add label parameter - this should hide it
+            # But PyVis might still show node ID, so we'll set it to empty string with a space to hide it
+            else:
+                node_params["label"] = " "  # Single space to hide label but prevent node ID from showing
+            
+            net.add_node(node_name, **node_params)
     
-    # Add edges with reduced visibility for less crowding
+    # Add edges with cluster-aware visibility
     for source, target, data in G.edges(data=True):
+        is_cluster_edge = data.get('is_cluster_edge', False)
         is_cross_paper = data.get('is_cross_paper', False)
         confidence = data.get('confidence', 5)
         
-        # Balanced edge visibility
-        if is_cross_paper:
+        # Cluster edges: nearly invisible but functional for physics (pull nodes together)
+        if is_cluster_edge:
+            # Make cluster edges very light - they're just for physics to pull nodes together
+            edge_color = {"color": "#e0e0e0", "highlight": "#cccccc", "opacity": 0.08}
+            edge_width = 0.5
+            # Use shorter spring length for cluster edges to pull nodes closer
+            spring_length = 50
+        elif is_cross_paper:
+            # Cross-paper edges: more visible
             edge_color = {"color": "#ff6666", "highlight": "#ff0000", "opacity": 0.5}
             edge_width = 2.5
+            spring_length = 200
         else:
+            # Regular edges: moderate visibility
             edge_color = {"color": "#aaaaaa", "highlight": "#888888", "opacity": 0.35}
             edge_width = 1.5
+            spring_length = 150
         
         net.add_edge(
             source,
             target,
             color=edge_color,
             width=edge_width,
+            length=spring_length,  # Shorter length for cluster edges pulls them together
             title=f"{data.get('relation', 'related-to')} (confidence: {confidence}/10)",
-            hidden=False
+            hidden=False  # Keep visible (but very light) so they participate in physics
         )
     
     # Generate HTML
+    # Physics is disabled globally, so no need for JavaScript to disable it
     html_content = net.generate_html()
     
     # Count nodes per cluster for statistics and build node lists
@@ -2187,7 +2758,7 @@ def render_embedding_mode():
     # Tab 1: Load JSON and generate embeddings
     with tab1:
         st.markdown("### Upload Researcher JSON Files")
-        st.caption("Upload multiple JSON files, one for each researcher. First file = R1, second = R2, etc. Nodes from the same researcher will be colored the same.")
+        st.caption("Upload multiple JSON files, one for each researcher. You can customize researcher names after uploading. Default names: R1, R2, etc.")
         
         uploaded_jsons = st.file_uploader(
             "Choose JSON files (one per researcher)",
@@ -2199,12 +2770,18 @@ def render_embedding_mode():
         
         if uploaded_jsons and len(uploaded_jsons) > 0:
             try:
+                # Initialize session state for custom researcher names if not exists
+                if 'embedding_researcher_names' not in st.session_state:
+                    st.session_state.embedding_researcher_names = {}
+                
                 # Generate distinct colors for researchers
                 # Use hue range 0.0 to 0.45 (red to yellow-green spectrum) to avoid conflicts with clusters
                 import colorsys
                 researcher_colors = {}
+                default_researcher_ids = []
                 for idx, uploaded_json in enumerate(uploaded_jsons):
-                    researcher_id = f"R{idx + 1}"
+                    default_id = f"R{idx + 1}"
+                    default_researcher_ids.append(default_id)
                     # Generate distinct colors using HSV color space
                     # Map to hue range 0.0-0.45 (red to yellow-green) to separate from clusters (0.55-1.0)
                     if len(uploaded_jsons) > 1:
@@ -2213,7 +2790,56 @@ def render_embedding_mode():
                         hue = 0.225  # Middle of researcher range for single researcher
                     rgb = colorsys.hsv_to_rgb(hue, 0.8, 0.9)
                     color_hex = f"#{int(rgb[0]*255):02x}{int(rgb[1]*255):02x}{int(rgb[2]*255):02x}"
-                    researcher_colors[researcher_id] = color_hex
+                    researcher_colors[default_id] = color_hex
+                
+                # Allow customization of researcher names
+                st.markdown("#### ✏️ Customize Researcher Names (Optional)")
+                st.caption("You can customize the researcher names. Leave blank to use default names (R1, R2, etc.)")
+                
+                custom_names = {}
+                name_cols = st.columns(min(len(uploaded_jsons), 3))
+                for idx, uploaded_json in enumerate(uploaded_jsons):
+                    default_id = default_researcher_ids[idx]
+                    col_idx = idx % 3
+                    with name_cols[col_idx]:
+                        # Get existing custom name or default
+                        existing_name = st.session_state.embedding_researcher_names.get(default_id, default_id)
+                        if existing_name == default_id:
+                            existing_name = ""  # Show empty for default names
+                        
+                        custom_name = st.text_input(
+                            f"Researcher {idx + 1}",
+                            value=existing_name,
+                            key=f"researcher_name_{idx}",
+                            placeholder=default_id,
+                            help=f"Custom name for {uploaded_json.name} (default: {default_id})"
+                        )
+                        
+                        # Use custom name if provided, otherwise use default
+                        if custom_name and custom_name.strip():
+                            custom_names[default_id] = custom_name.strip()
+                            st.session_state.embedding_researcher_names[default_id] = custom_name.strip()
+                        else:
+                            custom_names[default_id] = default_id
+                            # Keep default in session state
+                            if default_id not in st.session_state.embedding_researcher_names:
+                                st.session_state.embedding_researcher_names[default_id] = default_id
+                
+                # Create mapping from default IDs to custom names
+                researcher_id_mapping = {}  # Maps default_id -> custom_name
+                for default_id in default_researcher_ids:
+                    custom_name = custom_names.get(default_id, default_id)
+                    researcher_id_mapping[default_id] = custom_name
+                    # Update colors dictionary with custom name
+                    if custom_name != default_id:
+                        researcher_colors[custom_name] = researcher_colors[default_id]
+                        # Keep default for backward compatibility
+                        if default_id in researcher_colors:
+                            del researcher_colors[default_id]
+                
+                # Store mapping in session state for use during embedding generation
+                st.session_state.embedding_researcher_id_mapping = researcher_id_mapping
+                st.session_state.embedding_researcher_colors = researcher_colors
                 
                 # Process each JSON file
                 nodes_data = []  # List of {node_name, paper_id, paper_name, paper_color, researcher_id, researcher_color}
@@ -2227,8 +2853,10 @@ def render_embedding_mode():
                     json_contents.append(json.loads(uploaded_json.read().decode('utf-8')))
                 
                 for idx, json_content in enumerate(json_contents):
-                    researcher_id = f"R{idx + 1}"
-                    researcher_color = researcher_colors[researcher_id]
+                    default_id = default_researcher_ids[idx]
+                    researcher_id = researcher_id_mapping.get(default_id, default_id)  # Use custom name if available
+                    # Get color - check both custom name and default ID
+                    researcher_color = researcher_colors.get(researcher_id, researcher_colors.get(default_id, '#4A90E2'))
                     
                     # Check if it's a multi-paper JSON or single-paper JSON
                     if "papers" in json_content and isinstance(json_content.get("papers"), list):
@@ -2304,7 +2932,8 @@ def render_embedding_mode():
                     with st.expander("📋 Node Breakdown by Researcher"):
                         for researcher_id in sorted(researcher_counts.keys()):
                             count = researcher_counts[researcher_id]
-                            color = researcher_colors[researcher_id]
+                            # Get color - check both custom name and default ID
+                            color = researcher_colors.get(researcher_id, '#4A90E2')
                             st.markdown(
                                 f'<div style="display: flex; align-items: center; margin: 5px 0;">'
                                 f'<div style="width: 20px; height: 20px; background-color: {color}; '
@@ -2324,10 +2953,10 @@ def render_embedding_mode():
                                     # Extract node names
                                     node_names = [node['node_name'] for node in nodes_data]
                                     
-                                    # Generate embeddings
+                                    # Generate embeddings using SciBERT
                                     embeddings = parser.generate_embeddings(
                                         texts=node_names,
-                                        model="openai/text-embedding-3-small"
+                                        model="scibert"
                                     )
                                     
                                     # Convert to numpy array
@@ -2350,8 +2979,11 @@ def render_embedding_mode():
                                     
                                     # Process each uploaded JSON to extract relations
                                     # Re-read JSON files for edge extraction (reset file pointers)
+                                    # Get researcher mapping from session state
+                                    edge_researcher_mapping = st.session_state.get('embedding_researcher_id_mapping', researcher_id_mapping)
                                     for idx, uploaded_json in enumerate(uploaded_jsons):
-                                        researcher_id = f"R{idx + 1}"
+                                        default_id = default_researcher_ids[idx]
+                                        researcher_id = edge_researcher_mapping.get(default_id, default_id)  # Use custom name
                                         uploaded_json.seek(0)  # Reset file pointer
                                         json_content = json.loads(uploaded_json.read().decode('utf-8'))
                                         
@@ -2571,8 +3203,8 @@ def render_embedding_mode():
             col1, col2, col3, col4, col5 = st.columns(5)
             
             with col1:
-                node_size = st.slider("Node Size", min_value=10, max_value=30, value=20, step=1,
-                                     help="Adjust the size of node markers")
+                node_size = st.slider("Node Size", min_value=6, max_value=20, value=10, step=1,
+                                     help="Adjust the size of node markers (labels appear outside nodes)")
             
             with col2:
                 show_labels = st.checkbox("Show Node Names", value=False,
@@ -2670,37 +3302,38 @@ def render_embedding_mode():
                     selected_paper_ids, show_labels, node_size, plot_height, min_confidence, show_cluster_labels
                 )
             
-            # Display researcher legend
+            # Display researcher legend with shapes
             if nodes_by_researcher:
-                st.markdown("#### 👥 Researchers")
+                st.markdown("#### 👥 Researchers (Node Shapes)")
+                # Create shape mapping for legend (same as in visualization - using external label shapes)
+                researcher_shapes = ['dot', 'square', 'triangle', 'triangleDown', 'diamond', 'star', 'hexagon']
                 researcher_cols = st.columns(min(len(nodes_by_researcher), 4))
                 for idx, (researcher_id, data) in enumerate(sorted(nodes_by_researcher.items())):
                     col_idx = idx % 4
                     with researcher_cols[col_idx]:
                         color = data['researcher_color']
                         count = len(data['indices'])
+                        shape = researcher_shapes[idx % len(researcher_shapes)]
+                        
+                        # Create shape icon based on shape type
+                        shape_icon = "●"  # Default dot
+                        if shape == 'square':
+                            shape_icon = "■"
+                        elif shape == 'triangle':
+                            shape_icon = "▲"
+                        elif shape == 'triangleDown':
+                            shape_icon = "▼"
+                        elif shape == 'diamond':
+                            shape_icon = "◆"
+                        elif shape == 'star':
+                            shape_icon = "★"
+                        elif shape == 'hexagon':
+                            shape_icon = "⬡"
+                        
                         st.markdown(
                             f'<div style="display: flex; align-items: center; margin: 5px 0;">'
-                            f'<div style="width: 20px; height: 20px; background-color: {color}; '
-                            f'border-radius: 50%; border: 1px solid #ccc; margin-right: 8px;"></div>'
-                            f'<span><strong>{researcher_id}</strong>: {count} nodes</span>'
-                            f'</div>',
-                            unsafe_allow_html=True
-                        )
-            
-            # Display researcher legend
-            if nodes_by_researcher:
-                st.markdown("#### 👥 Researchers")
-                researcher_cols = st.columns(min(len(nodes_by_researcher), 4))
-                for idx, (researcher_id, data) in enumerate(sorted(nodes_by_researcher.items())):
-                    col_idx = idx % 4
-                    with researcher_cols[col_idx]:
-                        color = data['researcher_color']
-                        count = len(data['indices'])
-                        st.markdown(
-                            f'<div style="display: flex; align-items: center; margin: 5px 0;">'
-                            f'<div style="width: 20px; height: 20px; background-color: {color}; '
-                            f'border-radius: 50%; border: 1px solid #ccc; margin-right: 8px;"></div>'
+                            f'<div style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; '
+                            f'font-size: 18px; color: {color}; margin-right: 8px;" title="Shape: {shape}">{shape_icon}</div>'
                             f'<span><strong>{researcher_id}</strong>: {count} nodes</span>'
                             f'</div>',
                             unsafe_allow_html=True
@@ -2809,59 +3442,58 @@ def render_embedding_mode():
                             )
                 
                 # Cluster node lists - detailed breakdown
-                st.markdown("##### 📋 Nodes by Cluster")
-                if cluster_info.get('cluster_nodes'):
-                    # Sort clusters for display
-                    sorted_clusters = sorted(cluster_info['cluster_nodes'].items(),
-                                           key=lambda x: int(x[0].split()[-1]) if x[0].split()[-1].isdigit() else 999)
-                    
-                    # Create tabs for each cluster
-                    cluster_tabs = st.tabs([f"{label} ({len(nodes)} nodes)" for label, nodes in sorted_clusters])
-                    
-                    for tab_idx, (cluster_label, nodes) in enumerate(sorted_clusters):
-                        with cluster_tabs[tab_idx]:
-                            cluster_color = cluster_info['cluster_color_map'].get(cluster_label, '#cccccc')
-                            
-                            # Group nodes by paper for better organization
-                            nodes_by_paper_in_cluster = {}
-                            for node_info in nodes:
-                                paper = node_info['paper']
-                                if paper not in nodes_by_paper_in_cluster:
-                                    nodes_by_paper_in_cluster[paper] = []
-                                nodes_by_paper_in_cluster[paper].append(node_info['name'])
-                            
-                            st.markdown(f"**Cluster Color:** <span style='color: {cluster_color}; font-weight: bold; font-size: 1.2em;'>●</span> `{cluster_color}`")
-                            st.markdown(f"**Total Nodes:** {len(nodes)}")
-                            st.markdown("---")
-                            
-                            # Display nodes grouped by paper
-                            st.markdown("**Nodes grouped by paper:**")
-                            for paper, node_names in sorted(nodes_by_paper_in_cluster.items()):
-                                with st.expander(f"📄 {paper} ({len(node_names)} nodes)", expanded=True):
+                # Make "Nodes by Cluster" section collapsible
+                with st.expander("📋 Nodes by Cluster", expanded=False):
+                    if cluster_info.get('cluster_nodes'):
+                        # Sort clusters for display
+                        sorted_clusters = sorted(cluster_info['cluster_nodes'].items(),
+                                               key=lambda x: int(x[0].split()[-1]) if x[0].split()[-1].isdigit() else 999)
+                        
+                        # Create tabs for each cluster
+                        cluster_tabs = st.tabs([f"{label} ({len(nodes)} nodes)" for label, nodes in sorted_clusters])
+                        
+                        for tab_idx, (cluster_label, nodes) in enumerate(sorted_clusters):
+                            with cluster_tabs[tab_idx]:
+                                # Group nodes by paper for better organization
+                                nodes_by_paper_in_cluster = {}
+                                for node_info in nodes:
+                                    paper = node_info['paper']
+                                    if paper not in nodes_by_paper_in_cluster:
+                                        nodes_by_paper_in_cluster[paper] = []
+                                    nodes_by_paper_in_cluster[paper].append(node_info['name'])
+                                
+                                st.markdown(f"**Total Nodes:** {len(nodes)}")
+                                st.markdown("---")
+                                
+                                # Display nodes grouped by paper
+                                st.markdown("**Nodes grouped by paper:**")
+                                for paper, node_names in sorted(nodes_by_paper_in_cluster.items()):
+                                    st.markdown(f"**📄 {paper}** ({len(node_names)} nodes):")
                                     for node_name in sorted(node_names):
                                         st.markdown(f"• {node_name}")
-                            
-                            # Also show flat list option
-                            st.markdown("---")
-                            st.markdown("**All nodes in this cluster (alphabetical):**")
-                            all_node_names = sorted([node['name'] for node in nodes])
-                            # Display in columns for better readability
-                            n_cols_display = 2
-                            name_cols = st.columns(n_cols_display)
-                            items_per_col = (len(all_node_names) + n_cols_display - 1) // n_cols_display
-                            
-                            for col_idx in range(n_cols_display):
-                                with name_cols[col_idx]:
-                                    start_idx = col_idx * items_per_col
-                                    end_idx = min((col_idx + 1) * items_per_col, len(all_node_names))
-                                    for node_name in all_node_names[start_idx:end_idx]:
-                                        st.markdown(f"• {node_name}")
+                                    st.markdown("")  # Add spacing between papers
+                                
+                                # Also show flat list option
+                                st.markdown("---")
+                                st.markdown("**All nodes in this cluster (alphabetical):**")
+                                all_node_names = sorted([node['name'] for node in nodes])
+                                # Display in columns for better readability
+                                n_cols_display = 2
+                                name_cols = st.columns(n_cols_display)
+                                items_per_col = (len(all_node_names) + n_cols_display - 1) // n_cols_display
+                                
+                                for col_idx in range(n_cols_display):
+                                    with name_cols[col_idx]:
+                                        start_idx = col_idx * items_per_col
+                                        end_idx = min((col_idx + 1) * items_per_col, len(all_node_names))
+                                        for node_name in all_node_names[start_idx:end_idx]:
+                                            st.markdown(f"• {node_name}")
             
             # Export HTML button
             col1, col2 = st.columns([3, 1])
             with col1:
                 st.markdown("#### 🎨 2D Network Visualization with Clustering")
-                st.caption("Nodes are colored by automatically detected semantic clusters. Node borders show paper colors. Positioned using t-SNE for better cluster separation.")
+                st.caption("Node fill colors = papers. Node borders = semantic clusters. Node shapes = researchers (R1=dot, R2=square, R3=triangle, etc.). Labels appear outside nodes. Positioned using t-SNE for better cluster separation.")
             with col2:
                 st.download_button(
                     label="💾 Export HTML",

@@ -663,13 +663,16 @@ Level 1 (Techniques & Implementations):
         except Exception as e:
             raise Exception(f"Error finding cross-paper relations with LLM: {str(e)}")
     
-    def find_cross_researcher_relations(self, researcher_1_hlg: Dict, researcher_2_hlg: Dict) -> Dict:
+    def find_cross_researcher_relations(self, researcher_1_hlg: Dict, researcher_2_hlg: Dict, 
+                                        researcher_1_id: str = "R1", researcher_2_id: str = "R2") -> Dict:
         """
         Find relations between concepts from two researchers' HLGs.
         
         Args:
-            researcher_1_hlg: HLG data from researcher 1 (R1)
-            researcher_2_hlg: HLG data from researcher 2 (R2)
+            researcher_1_hlg: HLG data from researcher 1
+            researcher_2_hlg: HLG data from researcher 2
+            researcher_1_id: ID/label for researcher 1 (default: "R1")
+            researcher_2_id: ID/label for researcher 2 (default: "R2")
             
         Returns:
             Dictionary with cross-researcher relations array (with confidence scores) and token usage
@@ -700,8 +703,8 @@ Level 1 (Techniques & Implementations):
 """
             return formatted
         
-        researcher_1_text = format_hlg_data(researcher_1_hlg, "RESEARCHER 1 (R1)")
-        researcher_2_text = format_hlg_data(researcher_2_hlg, "RESEARCHER 2 (R2)")
+        researcher_1_text = format_hlg_data(researcher_1_hlg, f"RESEARCHER 1 ({researcher_1_id})")
+        researcher_2_text = format_hlg_data(researcher_2_hlg, f"RESEARCHER 2 ({researcher_2_id})")
         
         # Construct the prompt
         full_prompt = self.cross_researcher_prompt_template.replace("{researcher_1_data}", researcher_1_text.strip())
@@ -775,11 +778,12 @@ Level 1 (Techniques & Implementations):
                 # Check and correct source node
                 source = relation.get("source")
                 source_researcher = relation.get("source_researcher")
-                source_nodes = r1_nodes if source_researcher == "R1" else r2_nodes if source_researcher == "R2" else None
+                # Map researcher IDs to node sets
+                source_nodes = r1_nodes if source_researcher == researcher_1_id else r2_nodes if source_researcher == researcher_2_id else None
                 
                 if source_nodes is None:
                     skipped_count += 1
-                    print(f"[WARNING] Cross-researcher relation {i}: invalid source researcher '{source_researcher}', skipping")
+                    print(f"[WARNING] Cross-researcher relation {i}: invalid source researcher '{source_researcher}' (expected {researcher_1_id} or {researcher_2_id}), skipping")
                     continue
                 
                 if source not in source_nodes:
@@ -797,11 +801,12 @@ Level 1 (Techniques & Implementations):
                 # Check and correct target node
                 target = relation.get("target")
                 target_researcher = relation.get("target_researcher")
-                target_nodes = r1_nodes if target_researcher == "R1" else r2_nodes if target_researcher == "R2" else None
+                # Map researcher IDs to node sets
+                target_nodes = r1_nodes if target_researcher == researcher_1_id else r2_nodes if target_researcher == researcher_2_id else None
                 
                 if target_nodes is None:
                     skipped_count += 1
-                    print(f"[WARNING] Cross-researcher relation {i}: invalid target researcher '{target_researcher}', skipping")
+                    print(f"[WARNING] Cross-researcher relation {i}: invalid target researcher '{target_researcher}' (expected {researcher_1_id} or {researcher_2_id}), skipping")
                     continue
                 
                 if target not in target_nodes:
@@ -1219,40 +1224,70 @@ OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
             traceback.print_exc()
             return False
     
-    def generate_embeddings(self, texts: list, model: str = "openai/text-embedding-3-small") -> list:
+    def generate_embeddings(self, texts: list, model: str = "scibert") -> list:
         """
-        Generate embeddings for a list of texts using OpenAI embedding model via OpenRouter.
+        Generate embeddings for a list of texts using SciBERT model.
         
         Args:
             texts: List of text strings to embed
-            model: Embedding model to use (default: openai/text-embedding-3-small)
+            model: Embedding model to use (default: scibert, uses allenai/scibert_scivocab_uncased)
             
         Returns:
             List of embedding vectors (each is a list of floats)
         """
         try:
-            print(f"[EMBEDDING] Generating embeddings for {len(texts)} texts using model: {model}")
+            from transformers import AutoTokenizer, AutoModel
+            import torch
+            import numpy as np
             
-            # Use OpenAI embeddings endpoint via OpenRouter
-            # OpenRouter supports OpenAI embeddings at: https://openrouter.ai/api/v1/embeddings
+            print(f"[EMBEDDING] Generating embeddings for {len(texts)} texts using SciBERT")
+            
+            # Load SciBERT model and tokenizer (cache in class if not already loaded)
+            if not hasattr(self, '_scibert_tokenizer') or not hasattr(self, '_scibert_model'):
+                print("[EMBEDDING] Loading SciBERT model (this may take a moment on first run)...")
+                model_name = "allenai/scibert_scivocab_uncased"
+                self._scibert_tokenizer = AutoTokenizer.from_pretrained(model_name)
+                self._scibert_model = AutoModel.from_pretrained(model_name)
+                self._scibert_model.eval()  # Set to evaluation mode
+                print("[EMBEDDING] SciBERT model loaded successfully")
+            
             embeddings = []
             
-            # Process in batches to avoid rate limits (OpenAI embeddings API supports batching)
-            batch_size = 100  # OpenAI allows up to 2048 texts per request, but we'll use smaller batches
+            # Process in batches to manage memory
+            batch_size = 32  # Smaller batches for local model processing
             
-            for i in range(0, len(texts), batch_size):
-                batch = texts[i:i + batch_size]
-                print(f"[EMBEDDING] Processing batch {i//batch_size + 1}/{(len(texts) + batch_size - 1)//batch_size} ({len(batch)} texts)")
-                
-                # Call OpenAI embeddings API via OpenRouter
-                response = self.client.embeddings.create(
-                    model=model,
-                    input=batch
-                )
-                
-                # Extract embeddings from response
-                batch_embeddings = [item.embedding for item in response.data]
-                embeddings.extend(batch_embeddings)
+            with torch.no_grad():  # Disable gradient computation for inference
+                for i in range(0, len(texts), batch_size):
+                    batch = texts[i:i + batch_size]
+                    print(f"[EMBEDDING] Processing batch {i//batch_size + 1}/{(len(texts) + batch_size - 1)//batch_size} ({len(batch)} texts)")
+                    
+                    # Tokenize batch
+                    encoded = self._scibert_tokenizer(
+                        batch,
+                        padding=True,
+                        truncation=True,
+                        max_length=512,
+                        return_tensors='pt'
+                    )
+                    
+                    # Generate embeddings
+                    outputs = self._scibert_model(**encoded)
+                    
+                    # Use mean pooling: average the token embeddings (excluding padding)
+                    # Shape: (batch_size, seq_len, hidden_size)
+                    attention_mask = encoded['attention_mask']
+                    token_embeddings = outputs.last_hidden_state
+                    
+                    # Expand attention mask to match embedding dimensions
+                    input_mask_expanded = attention_mask.unsqueeze(-1).expand(token_embeddings.size()).float()
+                    
+                    # Sum embeddings and divide by sum of attention mask (mean pooling)
+                    sum_embeddings = torch.sum(token_embeddings * input_mask_expanded, dim=1)
+                    sum_mask = torch.clamp(input_mask_expanded.sum(dim=1), min=1e-9)
+                    batch_embeddings = (sum_embeddings / sum_mask).cpu().numpy()
+                    
+                    # Convert to list of lists
+                    embeddings.extend([emb.tolist() for emb in batch_embeddings])
             
             print(f"[EMBEDDING] Successfully generated {len(embeddings)} embeddings")
             return embeddings
