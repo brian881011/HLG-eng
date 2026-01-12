@@ -5,11 +5,12 @@ Render Multi Paper Mode
 import streamlit as st
 import json
 import tempfile
+import os
 import streamlit.components.v1 as components
 from pdf_extractor import extract_text_from_pdf_bytes, get_pdf_metadata
 from llm_parser import LLMParser
 from graph_builder import GraphBuilder
-from utils import generate_paper_color
+from utils import generate_paper_color, get_node_level_badge, render_confidence_badge
 
 def render_multi_paper_mode():
     """Render the multi-paper analysis mode."""
