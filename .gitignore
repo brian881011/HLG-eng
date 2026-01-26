@@ -54,6 +54,9 @@ Thumbs.db
 # PDF files
 *.pdf
 
+# Word documents
+*.docx
+
 # HTML files
 *.html
 
