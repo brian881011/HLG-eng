@@ -10,7 +10,7 @@ import streamlit.components.v1 as components
 from pdf_extractor import extract_text_from_pdf_bytes, get_pdf_metadata
 from llm_parser import LLMParser
 from graph_builder import GraphBuilder
-from utils import generate_paper_color, get_node_level_badge, render_confidence_badge
+from utils import generate_paper_color, get_node_level_badge, render_confidence_badge, render_prompt_customization_ui
 
 def render_multi_paper_mode():
     """Render the multi-paper analysis mode."""
@@ -26,7 +26,7 @@ def render_multi_paper_mode():
     st.header("📚 Multi-Paper Comparison Mode")
     st.markdown("Upload and compare multiple research papers to find cross-paper relations and insights.")
     
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(["📁 Load JSON", "📄 Upload Papers", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["📁 Load JSON", "📄 Upload Papers", "🔍 Analysis", "🎨 Visualization", "💾 Export", "✏️ Customize Prompts"])
     
     # Tab 1: Load JSON
     with tab1:
@@ -640,6 +640,39 @@ def render_multi_paper_mode():
                 except Exception as e:
                     st.error(f"❌ Error generating HTML: {str(e)}")
                     st.info("📊 Make sure analysis data is available")
+    
+    # Tab 6: Customize Prompts
+    with tab6:
+        st.header("✏️ Customize Prompts")
+        
+        prompts_config = [
+            {
+                'name': 'Pass 1: Node Extraction',
+                'key': 'custom_prompt_paper_to_logicgraph',
+                'file_path': 'prompts/paper_to_logicgraph.txt',
+                'description': 'Controls how the LLM extracts nodes (Level 3, Level 2, Level 1) from each paper. Use {paper_text} as placeholder.'
+            },
+            {
+                'name': 'Pass 2: Relation Finding',
+                'key': 'custom_prompt_find_relations',
+                'file_path': 'prompts/find_relations.txt',
+                'description': 'Controls how the LLM finds relations between nodes within each paper. Use {nodes} and {paper_text} as placeholders.'
+            },
+            {
+                'name': 'Pass 3: Contextual Inference',
+                'key': 'custom_prompt_infer_context',
+                'file_path': 'prompts/infer_context.txt',
+                'description': 'Controls how the LLM infers additional contextual nodes and relations. Use {graph_summary} as placeholder. Only used when Pass 3 is enabled.'
+            },
+            {
+                'name': 'Cross-Paper Relations',
+                'key': 'custom_prompt_cross_paper_relations',
+                'file_path': 'prompts/cross_paper_relations.txt',
+                'description': 'Controls how the LLM finds relations between nodes from different papers. Use {papers_data} as placeholder.'
+            }
+        ]
+        
+        render_prompt_customization_ui(prompts_config)
 
 
 if __name__ == "__main__":

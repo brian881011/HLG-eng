@@ -8,7 +8,7 @@ import tempfile
 import streamlit.components.v1 as components
 import networkx as nx
 from graph_builder import GraphBuilder
-from utils import semantic_search_nodes, extract_subgraph_with_connected_components
+from utils import semantic_search_nodes, extract_subgraph_with_connected_components, get_node_level_badge, generate_paper_color
 
 def render_hlg_search_mode():
     """Render the HLG semantic search mode."""

@@ -9,12 +9,12 @@ import streamlit.components.v1 as components
 from pdf_extractor import extract_text_from_pdf_bytes, get_pdf_metadata
 from llm_parser import LLMParser
 from graph_builder import GraphBuilder
-from utils import render_confidence_badge, get_node_level_badge
+from utils import render_confidence_badge, get_node_level_badge, render_prompt_customization_ui
 
 def render_single_paper_mode():
     """Render the single paper analysis mode."""
     # Main content
-    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["📁 Load JSON", "📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "🔍 Self-Evaluation", "💾 Export"])
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(["📁 Load JSON", "📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "🔍 Self-Evaluation", "💾 Export", "✏️ Customize Prompts"])
     
     # Tab 1: Load JSON
     with tab1:
@@ -756,6 +756,39 @@ def render_single_paper_mode():
                 )
             except Exception as e:
                 st.error(f"❌ Error generating graph structure: {str(e)}")
+    
+    # Tab 7: Customize Prompts
+    with tab7:
+        st.header("✏️ Customize Prompts")
+        
+        prompts_config = [
+            {
+                'name': 'Pass 1: Node Extraction',
+                'key': 'custom_prompt_paper_to_logicgraph',
+                'file_path': 'prompts/paper_to_logicgraph.txt',
+                'description': 'Controls how the LLM extracts nodes (Level 3, Level 2, Level 1) from the paper. Use {paper_text} as placeholder.'
+            },
+            {
+                'name': 'Pass 2: Relation Finding',
+                'key': 'custom_prompt_find_relations',
+                'file_path': 'prompts/find_relations.txt',
+                'description': 'Controls how the LLM finds relations between nodes. Use {nodes} and {paper_text} as placeholders.'
+            },
+            {
+                'name': 'Pass 3: Contextual Inference',
+                'key': 'custom_prompt_infer_context',
+                'file_path': 'prompts/infer_context.txt',
+                'description': 'Controls how the LLM infers additional contextual nodes and relations. Use {graph_summary} as placeholder. Only used when Pass 3 is enabled.'
+            },
+            {
+                'name': 'HLG Evaluation',
+                'key': 'custom_prompt_evaluate_hlg',
+                'file_path': 'prompts/evaluate_hlg.txt',
+                'description': 'Controls how the LLM evaluates the quality of the extracted HLG. Use {hlg_summary} and {paper_text} as placeholders.'
+            }
+        ]
+        
+        render_prompt_customization_ui(prompts_config)
 
 
 

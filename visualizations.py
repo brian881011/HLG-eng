@@ -10,11 +10,65 @@ from pyvis.network import Network
 from sklearn.cluster import KMeans
 from sklearn.manifold import TSNE
 from sklearn.metrics import silhouette_score
+from sklearn.metrics.pairwise import cosine_similarity
 from scipy.spatial.distance import cdist
 
+def find_similar_nodes_in_embedding_space(search_term, nodes_data, embeddings_original, parser, similarity_threshold=0.5, top_k=20):
+    """
+    Find nodes similar to a search term in embedding space.
+    
+    Args:
+        search_term: Text to search for
+        nodes_data: List of node dictionaries
+        embeddings_original: Original high-dimensional embeddings for similarity calculation
+        parser: LLMParser instance for generating embeddings
+        similarity_threshold: Minimum cosine similarity (0-1)
+        top_k: Maximum number of results to return
+        
+    Returns:
+        List of tuples: (node_index, node_name, similarity_score)
+    """
+    if not search_term or not search_term.strip():
+        return []
+    
+    try:
+        # Generate embedding for search term
+        search_embedding = parser.generate_embeddings([search_term], model="scibert")
+        if not search_embedding or len(search_embedding) == 0:
+            return []
+        
+        search_vector = np.array(search_embedding[0])
+        
+        # Calculate cosine similarity with all node embeddings
+        similarities = []
+        for i, node_embedding in enumerate(embeddings_original):
+            if i >= len(embeddings_original):
+                break
+            node_vector = np.array(node_embedding)
+            # Calculate cosine similarity
+            dot_product = np.dot(search_vector, node_vector)
+            norm_product = np.linalg.norm(search_vector) * np.linalg.norm(node_vector)
+            if norm_product > 0:
+                similarity = dot_product / norm_product
+                if similarity >= similarity_threshold:
+                    similarities.append((i, nodes_data[i]['node_name'], float(similarity)))
+        
+        # Sort by similarity (descending) and return top_k
+        similarities.sort(key=lambda x: x[2], reverse=True)
+        return similarities[:top_k]
+    except Exception as e:
+        print(f"Error in find_similar_nodes_in_embedding_space: {str(e)}")
+        return []
+
+
 def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_by_paper, selected_paper_ids, 
-                                        show_labels, node_size, plot_height, min_confidence=5, show_cluster_labels=False):
-    """Generate 2D NetworkX-based visualization using PyVis with clustering."""
+                                        show_labels, node_size, plot_height, min_confidence=5, show_cluster_labels=False,
+                                        similar_node_indices=None):
+    """Generate 2D NetworkX-based visualization using PyVis with clustering.
+    
+    Args:
+        similar_node_indices: Set of node indices to highlight (from embedding search)
+    """
     
     # Filter to visible nodes only
     visible_indices = []
@@ -158,12 +212,22 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
         shape_idx = idx % len(researcher_shapes)  # Cycle through shapes if more than 7 researchers
         researcher_to_shape[researcher_id] = researcher_shapes[shape_idx]
     
+    # Create a set of node names for similar nodes for quick lookup
+    similar_node_names = set()
+    if similar_node_indices:
+        for idx in similar_node_indices:
+            if idx < len(nodes_data):
+                similar_node_names.add(nodes_data[idx]['node_name'])
+    
     for idx, orig_idx in enumerate(visible_indices):
         node = nodes_data[orig_idx]
         node_name = node['node_name']
         cluster_id = int(best_clusters[idx])
         
         x, y = float(embeddings_2d[idx, 0]), float(embeddings_2d[idx, 1])
+        
+        # Check if this node is in similar nodes (from search)
+        is_similar = node_name in similar_node_names
         
         # Use cluster color (K-Means doesn't produce -1, but keep check for safety)
         if cluster_id == -1:
@@ -173,6 +237,10 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
             cluster_color = cluster_colors.get(cluster_id, noise_color)
             cluster_display_idx = cluster_id_to_index.get(cluster_id, cluster_id)
             cluster_label = f"Cluster {cluster_display_idx}"
+        
+        # Override cluster color for similar nodes (highlight in gold)
+        if is_similar:
+            cluster_color = "#FFD700"  # Gold for highlighted nodes
         
         G.add_node(node_name)
         node_positions[node_name] = (x, y)
@@ -344,6 +412,9 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
             scaled_x = (x - (x_min + x_max) / 2) * scale
             scaled_y = (y - (y_min + y_max) / 2) * scale
             
+            # Check if this node is similar (from search)
+            is_similar_node = node_name in similar_node_names
+            
             # Truncate long labels for readability
             display_label = ""
             if show_cluster_labels:
@@ -356,7 +427,9 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
                     display_label = node_name
             
             # Adjust node size (slightly larger, labels are outside nodes)
-            adjusted_size = max(6, min(node_size * 0.7, 18))
+            # Make similar nodes larger for visibility
+            size_multiplier = 1.5 if is_similar_node else 1.0
+            adjusted_size = max(6, min(node_size * 0.7 * size_multiplier, 25))
             
             # Fill color = paper, Border color = cluster
             # Ensure cluster_color exists and is valid
@@ -388,9 +461,12 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
             shape_adjusted_size = adjusted_size * size_multiplier
             
             # PyVis requires color as a dictionary with background and border keys
+            # For similar nodes, make border thicker and more prominent
+            border_width = 6 if is_similar_node else 4
+            
             node_color = {
                 "background": paper_color,  # Fill color shows paper
-                "border": cluster_color  # Border color shows cluster
+                "border": cluster_color  # Border color shows cluster (or gold for similar nodes)
             }
             
             # Build node parameters - conditionally include label
@@ -411,7 +487,7 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
                 "y": scaled_y,
                 "size": shape_adjusted_size,  # Size adjusted for shape to normalize visual appearance
                 "physics": False,  # Disable physics on individual nodes (physics disabled globally anyway)
-                "borderWidth": 4  # Thicker border to make cluster color more visible (border = cluster)
+                "borderWidth": border_width  # Thicker border for similar nodes, normal for others
             }
             
             # Only add label parameter if we want to show it
@@ -490,10 +566,731 @@ def generate_2d_networkx_visualization(nodes_data, embeddings_3d, edges, nodes_b
         'cluster_counts': cluster_counts,
         'cluster_color_map': {attrs['cluster_label']: attrs['cluster_color'] 
                              for attrs in node_attributes.values()},
-        'cluster_nodes': cluster_nodes  # Add node lists per cluster
+        'cluster_nodes': cluster_nodes,  # Add node lists per cluster
+        'embeddings_2d': embeddings_2d.tolist()  # Return 2D embeddings for 3D visualization
     }
     
     return html_content, cluster_info
+
+def generate_3d_multilevel_visualization(level_1_data, level_2_data, level_3_data, 
+                                         cross_level_edges, researcher_colors, all_papers,
+                                         show_labels=True, node_size=10, plot_height=900, min_confidence=5):
+    """
+    Generate 3D visualization with three 2D planes (one per level) and cross-level edges.
+    
+    Args:
+        level_1_data: Dict with 'nodes_data', 'embeddings_3d', 'edges', 'embeddings_2d' (optional)
+        level_2_data: Dict with 'nodes_data', 'embeddings_3d', 'edges', 'embeddings_2d' (optional)
+        level_3_data: Dict with 'nodes_data', 'embeddings_3d', 'edges', 'embeddings_2d' (optional)
+        cross_level_edges: List of cross-level edge dicts
+        researcher_colors: Dict mapping researcher_id to color
+        all_papers: Dict of paper information
+        show_labels: Whether to show node labels
+        node_size: Size of nodes
+        plot_height: Height of visualization
+        min_confidence: Minimum confidence for edges
+        
+    Returns:
+        HTML content string
+    """
+    import json
+    
+    # Z coordinates for each level plane
+    Z_LEVEL_1 = -1.0
+    Z_LEVEL_2 = 0.0
+    Z_LEVEL_3 = 1.0
+    
+    # Collect embeddings from all levels to create a unified projection
+    # CRITICAL: All levels must use the SAME projection to ensure parallel planes
+    all_embeddings = []
+    level_node_counts = []  # Track node count per level for splitting
+    using_original_embeddings = True  # Track if we're using original or falling back to 3D
+    
+    for level_data, level_name in [(level_1_data, 'Level 1'), (level_2_data, 'Level 2'), (level_3_data, 'Level 3')]:
+        if level_data and len(level_data.get('nodes_data', [])) > 0:
+            # Try to get original embeddings first (high-dimensional) - preferred
+            embeddings_original = level_data.get('embeddings_original', [])
+            
+            # Check if embeddings_original is actually available and not empty
+            if not embeddings_original or (isinstance(embeddings_original, list) and len(embeddings_original) == 0):
+                # Fallback to 3D embeddings if original not available
+                # NOTE: Even with 3D embeddings, we'll re-project them together to ensure parallel planes
+                embeddings_original = level_data.get('embeddings_3d', [])
+                using_original_embeddings = False
+            
+            embeddings_array = np.array(embeddings_original)
+            if len(embeddings_array) > 0:
+                # Verify embeddings match node count
+                node_count = len(level_data.get('nodes_data', []))
+                if len(embeddings_array) != node_count:
+                    print(f"[3D VIS] Warning: {level_name} has {node_count} nodes but {len(embeddings_array)} embeddings")
+                
+                all_embeddings.append(embeddings_array)
+                level_node_counts.append(len(embeddings_array))
+            else:
+                level_node_counts.append(0)
+        else:
+            level_node_counts.append(0)
+    
+    # Create unified 2D projection if we have embeddings
+    unified_2d_embeddings = None
+    global_scale = 1.0
+    global_x_center = 0.0
+    global_y_center = 0.0
+    
+    if len(all_embeddings) > 0:
+        # Concatenate all embeddings (original if available, otherwise 3D)
+        # CRITICAL: Project ALL levels together to ensure same coordinate system
+        combined_embeddings = np.vstack(all_embeddings)
+        
+        if len(combined_embeddings) > 0:
+            # Use PCA for consistent orientation across all levels
+            # CRITICAL: Project ALL levels together with ONE PCA transformation
+            # This ensures all planes are parallel (same coordinate system)
+            from sklearn.decomposition import PCA
+            
+            print(f"[3D VIS] Creating unified 2D projection from {combined_embeddings.shape[0]} embeddings (dim={combined_embeddings.shape[1]})")
+            if not using_original_embeddings:
+                print(f"[3D VIS] Warning: Using 3D embeddings (original not available). Planes will be parallel but may lose some information.")
+            
+            if combined_embeddings.shape[1] >= 2:
+                # Use PCA to reduce directly to 2D with consistent orientation
+                # CRITICAL: All levels must use the SAME PCA transformation to be parallel
+                # Even if we're using 3D embeddings, re-projecting them together ensures parallel planes
+                pca = PCA(n_components=2, random_state=42)
+                unified_2d_embeddings = pca.fit_transform(combined_embeddings)
+                print(f"[3D VIS] PCA explained variance: {sum(pca.explained_variance_ratio_):.2%}")
+            else:
+                unified_2d_embeddings = combined_embeddings[:, :2] if combined_embeddings.shape[1] >= 2 else np.zeros((len(combined_embeddings), 2))
+            
+            # Calculate global scaling and centering for all levels
+            # CRITICAL: All levels must use the SAME scaling and centering
+            if len(unified_2d_embeddings) > 0:
+                x_coords = unified_2d_embeddings[:, 0]
+                y_coords = unified_2d_embeddings[:, 1]
+                x_range = float(np.max(x_coords) - np.min(x_coords) if len(x_coords) > 1 else 1)
+                y_range = float(np.max(y_coords) - np.min(y_coords) if len(y_coords) > 1 else 1)
+                
+                # Scale to fit in [-2, 2] range
+                global_scale = float(2.0 / max(x_range, y_range, 0.1))
+                global_x_center = float((np.max(x_coords) + np.min(x_coords)) / 2 if len(x_coords) > 0 else 0)
+                global_y_center = float((np.max(y_coords) + np.min(y_coords)) / 2 if len(y_coords) > 0 else 0)
+                
+                print(f"[3D VIS] Global scale: {global_scale:.3f}, center: ({global_x_center:.3f}, {global_y_center:.3f})")
+    
+    # Split unified embeddings back by level
+    def get_level_2d_embeddings(level_idx):
+        """Get 2D embeddings for a specific level from the unified projection."""
+        if unified_2d_embeddings is None or level_node_counts[level_idx] == 0:
+            return np.array([])
+        
+        # Calculate start and end indices
+        start_idx = sum(level_node_counts[:level_idx])
+        end_idx = start_idx + level_node_counts[level_idx]
+        
+        return unified_2d_embeddings[start_idx:end_idx]
+    
+    # Prepare nodes for each level
+    def prepare_level_nodes(level_data, z_coord, level_name, level_idx):
+        """Prepare node data for a level using unified coordinate system."""
+        if not level_data or len(level_data['nodes_data']) == 0:
+            return [], {}
+        
+        # Get 2D embeddings from unified projection
+        embeddings_2d = get_level_2d_embeddings(level_idx)
+        
+        # Verify embeddings count matches node count
+        node_count = len(level_data['nodes_data'])
+        if len(embeddings_2d) != node_count:
+            print(f"[3D VIS] Warning: {level_name} - {node_count} nodes but {len(embeddings_2d)} embeddings")
+        
+        nodes_js = []
+        node_name_to_3d = {}  # Map node_name -> (x, y, z, index)
+        
+        for i, node in enumerate(level_data['nodes_data']):
+            if i < len(embeddings_2d):
+                x_2d = float(embeddings_2d[i, 0])
+                y_2d = float(embeddings_2d[i, 1])
+                
+                # Apply global scaling and centering - convert to native Python float
+                # CRITICAL: All levels use the SAME global_scale, global_x_center, global_y_center
+                # This ensures all planes are parallel (same coordinate system)
+                x = float((x_2d - global_x_center) * global_scale)
+                y = float((y_2d - global_y_center) * global_scale)
+                z = float(z_coord)  # Only Z coordinate differs between levels
+            else:
+                # Fallback if embedding missing
+                x = y = 0.0
+                z = float(z_coord)
+            
+            node_name = node['node_name']
+            researcher_id = node.get('researcher_id', 'Unknown')
+            researcher_color = researcher_colors.get(researcher_id, '#4A90E2')
+            paper_color = node.get('paper_color', researcher_color)
+            
+            nodes_js.append({
+                'name': node_name,
+                'x': x,
+                'y': y,
+                'z': z,
+                'color': paper_color,
+                'researcher_color': researcher_color,
+                'researcher_id': researcher_id,
+                'paper': node.get('paper_name', 'Unknown'),
+                'level': level_name
+            })
+            
+            node_name_to_3d[node_name] = (x, y, z, len(nodes_js) - 1)
+        
+        return nodes_js, node_name_to_3d
+    
+    # Prepare nodes for all levels (using unified coordinate system)
+    l1_nodes, l1_node_map = prepare_level_nodes(level_1_data, Z_LEVEL_1, 'Level 1', 0)
+    l2_nodes, l2_node_map = prepare_level_nodes(level_2_data, Z_LEVEL_2, 'Level 2', 1)
+    l3_nodes, l3_node_map = prepare_level_nodes(level_3_data, Z_LEVEL_3, 'Level 3', 2)
+    
+    all_nodes = l1_nodes + l2_nodes + l3_nodes
+    all_node_map = {**l1_node_map, **l2_node_map, **l3_node_map}
+    
+    # Prepare edges
+    same_level_edges = []
+    for level_data, level_name in [(level_1_data, 'Level 1'), (level_2_data, 'Level 2'), (level_3_data, 'Level 3')]:
+        if level_data and level_data.get('edges'):
+            for edge in level_data['edges']:
+                if edge.get('confidence', 5) >= min_confidence:
+                    source = edge.get('source')
+                    target = edge.get('target')
+                    if source in all_node_map and target in all_node_map:
+                        same_level_edges.append({
+                            'source': source,
+                            'target': target,
+                            'isCrossLevel': False,
+                            'level': level_name,
+                            'confidence': int(edge.get('confidence', 5))
+                        })
+    
+    # Prepare cross-level edges
+    cross_level_edges_js = []
+    for edge in cross_level_edges:
+        if edge.get('confidence', 5) >= min_confidence:
+            source = edge.get('source')
+            target = edge.get('target')
+            if source in all_node_map and target in all_node_map:
+                cross_level_edges_js.append({
+                    'source': source,
+                    'target': target,
+                    'isCrossLevel': True,
+                    'sourceLevel': f"Level {edge.get('source_level')}",
+                    'targetLevel': f"Level {edge.get('target_level')}",
+                    'confidence': int(edge.get('confidence', 5)),
+                    'relation': edge.get('relation', 'related-to')
+                })
+    
+    # Calculate camera position - convert to native Python floats
+    if all_nodes:
+        all_x = [n['x'] for n in all_nodes]
+        all_y = [n['y'] for n in all_nodes]
+        all_z = [n['z'] for n in all_nodes]
+        center_x = float((max(all_x) + min(all_x)) / 2 if all_x else 0)
+        center_y = float((max(all_y) + min(all_y)) / 2 if all_y else 0)
+        center_z = float((max(all_z) + min(all_z)) / 2 if all_z else 0)
+        scale_3d = float(max(max(all_x) - min(all_x) if all_x else 1,
+                      max(all_y) - min(all_y) if all_y else 1,
+                      max(all_z) - min(all_z) if all_z else 1) * 1.5)
+    else:
+        center_x = center_y = center_z = 0.0
+        scale_3d = 10.0
+    
+    # Generate HTML with Three.js
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <title>3D Multi-Level Embedding Visualization</title>
+        <style>
+            body {{
+                margin: 0;
+                padding: 0;
+                overflow: hidden;
+                font-family: Arial, sans-serif;
+            }}
+            #container {{
+                width: 100%;
+                height: {plot_height}px;
+            }}
+            #info {{
+                position: absolute;
+                top: 10px;
+                left: 10px;
+                background: rgba(255, 255, 255, 0.95);
+                padding: 15px;
+                border-radius: 8px;
+                font-size: 12px;
+                z-index: 100;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            }}
+            #legend {{
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                background: rgba(255, 255, 255, 0.95);
+                padding: 15px;
+                border-radius: 8px;
+                font-size: 12px;
+                z-index: 100;
+                max-width: 250px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            }}
+            .legend-item {{
+                margin: 8px 0;
+                display: flex;
+                align-items: center;
+            }}
+            .legend-color {{
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                margin-right: 10px;
+                border: 2px solid #ccc;
+            }}
+            .level-plane {{
+                width: 20px;
+                height: 20px;
+                margin-right: 10px;
+                border: 2px solid #333;
+                background: rgba(200, 200, 200, 0.3);
+            }}
+        </style>
+    </head>
+    <body>
+        <div id="container"></div>
+        <div id="info">
+            <div><strong>🎮 Controls:</strong></div>
+            <div>🖱️ Left Click + Drag: Rotate</div>
+            <div>🖱️ Right Click + Drag: Pan</div>
+            <div>🖱️ Scroll: Zoom</div>
+            <div>🖱️ Hover: See node info</div>
+            <div style="margin-top: 10px;"><strong>📊 Levels:</strong></div>
+            <div>• Level 3 (Top): Problems & Challenges</div>
+            <div>• Level 2 (Middle): Frameworks</div>
+            <div>• Level 1 (Bottom): Techniques</div>
+        </div>
+        <div id="legend">
+            <div><strong>📚 Levels:</strong></div>
+            <div class="legend-item">
+                <div class="level-plane" style="background: rgba(74, 144, 226, 0.3); border-color: #4A90E2;"></div>
+                <span>Level 3 (z={Z_LEVEL_3})</span>
+            </div>
+            <div class="legend-item">
+                <div class="level-plane" style="background: rgba(155, 89, 182, 0.3); border-color: #9B59B6;"></div>
+                <span>Level 2 (z={Z_LEVEL_2})</span>
+            </div>
+            <div class="legend-item">
+                <div class="level-plane" style="background: rgba(155, 155, 155, 0.3); border-color: #9B9B9B;"></div>
+                <span>Level 1 (z={Z_LEVEL_1})</span>
+            </div>
+            <div style="margin-top: 15px;"><strong>🔗 Edges:</strong></div>
+            <div class="legend-item">
+                <div style="width: 30px; height: 2px; background: #999; margin-right: 10px;"></div>
+                <span>Same-level</span>
+            </div>
+            <div class="legend-item">
+                <div style="width: 30px; height: 3px; background: #ff6666; margin-right: 10px;"></div>
+                <span>Cross-level</span>
+            </div>
+        </div>
+        
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+        <script>
+            // Simple OrbitControls implementation
+            function SimpleOrbitControls(camera, domElement) {{
+                this.object = camera;
+                this.domElement = domElement;
+                this.enableDamping = true;
+                this.dampingFactor = 0.05;
+                this.minDistance = 0;
+                this.maxDistance = Infinity;
+                
+                let isMouseDown = false;
+                let isRightMouseDown = false;
+                let mouseX = 0, mouseY = 0;
+                let spherical = new THREE.Spherical();
+                let panOffset = new THREE.Vector3();
+                
+                spherical.setFromVector3(camera.position.sub(panOffset));
+                
+                const onMouseDown = (e) => {{
+                    if (e.button === 0) {{
+                        isMouseDown = true;
+                    }} else if (e.button === 2) {{
+                        isRightMouseDown = true;
+                    }}
+                    mouseX = e.clientX;
+                    mouseY = e.clientY;
+                }};
+                
+                const onMouseUp = () => {{ 
+                    isMouseDown = false;
+                    isRightMouseDown = false;
+                }};
+                
+                const onMouseMove = (e) => {{
+                    if (isMouseDown) {{
+                        const deltaX = e.clientX - mouseX;
+                        const deltaY = e.clientY - mouseY;
+                        spherical.theta -= deltaX * 0.01;
+                        spherical.phi += deltaY * 0.01;
+                        spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi));
+                        camera.position.setFromSpherical(spherical).add(panOffset);
+                        camera.lookAt(panOffset);
+                    }} else if (isRightMouseDown) {{
+                        const deltaX = e.clientX - mouseX;
+                        const deltaY = e.clientY - mouseY;
+                        const panSpeed = 0.01;
+                        const right = new THREE.Vector3();
+                        const up = new THREE.Vector3();
+                        camera.getWorldDirection(right);
+                        right.cross(camera.up).normalize();
+                        up.copy(camera.up).normalize();
+                        panOffset.add(right.multiplyScalar(-deltaX * panSpeed));
+                        panOffset.add(up.multiplyScalar(deltaY * panSpeed));
+                        camera.position.setFromSpherical(spherical).add(panOffset);
+                        camera.lookAt(panOffset);
+                    }}
+                    mouseX = e.clientX;
+                    mouseY = e.clientY;
+                }};
+                
+                const onWheel = (e) => {{
+                    e.preventDefault();
+                    spherical.radius += e.deltaY * 0.01;
+                    spherical.radius = Math.max(this.minDistance, Math.min(this.maxDistance, spherical.radius));
+                    camera.position.setFromSpherical(spherical).add(panOffset);
+                    camera.lookAt(panOffset);
+                }};
+                
+                domElement.addEventListener('mousedown', onMouseDown);
+                domElement.addEventListener('mouseup', onMouseUp);
+                domElement.addEventListener('mousemove', onMouseMove);
+                domElement.addEventListener('wheel', onWheel);
+                domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+                
+                this.update = function() {{
+                    if (this.enableDamping) {{
+                        // Damping would go here
+                    }}
+                }};
+            }}
+            
+            // Data
+            const nodes = {json.dumps(all_nodes)};
+            const sameLevelEdges = {json.dumps(same_level_edges)};
+            const crossLevelEdges = {json.dumps(cross_level_edges_js)};
+            const nodeSize = {node_size};
+            const showLabels = {str(show_labels).lower()};
+            const centerX = {center_x};
+            const centerY = {center_y};
+            const centerZ = {center_z};
+            const scale3d = {scale_3d};
+            
+            // Scene setup
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf5f5f5);
+            
+            // Camera
+            const container = document.getElementById('container');
+            const aspect = container.clientWidth / {plot_height};
+            const camera = new THREE.PerspectiveCamera(75, aspect || 1, 0.1, 10000);
+            const cameraDistance = Math.max(scale3d * 2, 10);
+            camera.position.set(
+                centerX + cameraDistance * 0.7,
+                centerY + cameraDistance * 0.7,
+                centerZ + cameraDistance * 0.7
+            );
+            camera.lookAt(centerX, centerY, centerZ);
+            
+            // Renderer
+            const renderer = new THREE.WebGLRenderer({{ antialias: true }});
+            renderer.setSize(container.clientWidth, {plot_height});
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+            
+            // Controls
+            const controls = new SimpleOrbitControls(camera, renderer.domElement);
+            controls.minDistance = scale3d * 0.5;
+            controls.maxDistance = scale3d * 5;
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+            const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight1.position.set(1, 1, 1);
+            scene.add(directionalLight1);
+            const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.5);
+            directionalLight2.position.set(-1, -1, -1);
+            scene.add(directionalLight2);
+            
+            // Create level planes (semi-transparent surfaces)
+            // Calculate plane size based on node distribution
+            let planeSize = Math.max(scale3d * 1.5, 5);
+            
+            // Create horizontal planes by directly defining vertices in XY plane
+            // Z coordinate is set to 0 in vertices, then positioned using mesh.position
+            function createHorizontalPlane(size, color, emissiveColor) {{
+                const geometry = new THREE.BufferGeometry();
+                const halfSize = size / 2;
+                const vertices = new Float32Array([
+                    -halfSize, -halfSize, 0,
+                    halfSize, -halfSize, 0,
+                    halfSize, halfSize, 0,
+                    -halfSize, halfSize, 0
+                ]);
+                const indices = new Uint16Array([
+                    0, 1, 2,
+                    0, 2, 3
+                ]);
+                geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+                geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+                geometry.computeVertexNormals();
+                
+                const material = new THREE.MeshPhongMaterial({{
+                    color: color,
+                    transparent: true,
+                    opacity: 0.15,
+                    side: THREE.DoubleSide,
+                    emissive: emissiveColor,
+                    emissiveIntensity: 0.1
+                }});
+                
+                return new THREE.Mesh(geometry, material);
+            }}
+            
+            // Level 3 plane (Top, Blue) - Problems & Challenges at z=1.0
+            const planeL3 = createHorizontalPlane(planeSize, 0x4A90E2, 0x1a3a70);
+            planeL3.position.set(centerX, centerY, {Z_LEVEL_3});
+            scene.add(planeL3);
+            
+            // Level 2 plane (Middle, Purple) - Mathematical/Conceptual Frameworks at z=0.0
+            const planeL2 = createHorizontalPlane(planeSize, 0x9B59B6, 0x3d1f4a);
+            planeL2.position.set(centerX, centerY, {Z_LEVEL_2});
+            scene.add(planeL2);
+            
+            // Level 1 plane (Bottom, Gray) - Techniques & Implementations at z=-1.0
+            const planeL1 = createHorizontalPlane(planeSize, 0x9B9B9B, 0x3d3d3d);
+            planeL1.position.set(centerX, centerY, {Z_LEVEL_1});
+            scene.add(planeL1);
+            
+            // Add plane borders for better visibility
+            const borderMaterial = new THREE.LineBasicMaterial({{
+                color: 0x666666,
+                transparent: true,
+                opacity: 0.4
+            }});
+            
+            function createPlaneBorder(z, color) {{
+                const borderSize = planeSize * 0.95;
+                const borderGeometry = new THREE.BufferGeometry();
+                const borderVertices = new Float32Array([
+                    -borderSize/2, -borderSize/2, z,
+                    borderSize/2, -borderSize/2, z,
+                    borderSize/2, borderSize/2, z,
+                    -borderSize/2, borderSize/2, z,
+                    -borderSize/2, -borderSize/2, z // Close the loop
+                ]);
+                borderGeometry.setAttribute('position', new THREE.BufferAttribute(borderVertices, 3));
+                const borderLine = new THREE.Line(borderGeometry, borderMaterial);
+                scene.add(borderLine);
+            }}
+            
+            createPlaneBorder({Z_LEVEL_3}, 0x4A90E2);
+            createPlaneBorder({Z_LEVEL_2}, 0x9B59B6);
+            createPlaneBorder({Z_LEVEL_1}, 0x9B9B9B);
+            
+            // Create nodes
+            const nodeMap = {{}};
+            const nodeMeshes = [];
+            
+            nodes.forEach((node) => {{
+                const sphereRadius = Math.max(nodeSize * 0.005, 0.03);
+                const geometry = new THREE.SphereGeometry(sphereRadius, 16, 16);
+                const color = new THREE.Color(node.color);
+                const material = new THREE.MeshPhongMaterial({{
+                    color: color,
+                    shininess: 50
+                }});
+                const sphere = new THREE.Mesh(geometry, material);
+                sphere.position.set(node.x, node.y, node.z);
+                sphere.userData = {{
+                    name: node.name,
+                    paper: node.paper,
+                    researcher: node.researcher_id,
+                    level: node.level
+                }};
+                scene.add(sphere);
+                nodeMeshes.push(sphere);
+                nodeMap[node.name] = sphere;
+                
+                // Add label if enabled
+                if (showLabels) {{
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = 256;
+                    canvas.height = 64;
+                    context.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.fillStyle = 'white';
+                    context.font = '24px Arial';
+                    context.textAlign = 'center';
+                    context.textBaseline = 'middle';
+                    const label = node.name.length > 20 ? node.name.substring(0, 20) + '...' : node.name;
+                    context.fillText(label, canvas.width / 2, canvas.height / 2);
+                    
+                    const texture = new THREE.CanvasTexture(canvas);
+                    const spriteMaterial = new THREE.SpriteMaterial({{ map: texture }});
+                    const sprite = new THREE.Sprite(spriteMaterial);
+                    sprite.position.set(node.x, node.y + nodeSize * 0.15, node.z);
+                    sprite.scale.set(2, 0.5, 1);
+                    scene.add(sprite);
+                }}
+            }});
+            
+            // Create edges
+            const edgeGeometry = new THREE.BufferGeometry();
+            const edgePositions = [];
+            const edgeColors = [];
+            
+            // Same-level edges (gray, thinner)
+            sameLevelEdges.forEach(edge => {{
+                const sourceNode = nodeMap[edge.source];
+                const targetNode = nodeMap[edge.target];
+                if (sourceNode && targetNode) {{
+                    edgePositions.push(
+                        sourceNode.position.x, sourceNode.position.y, sourceNode.position.z,
+                        targetNode.position.x, targetNode.position.y, targetNode.position.z
+                    );
+                    const color = new THREE.Color(0x999999);
+                    edgeColors.push(color.r, color.g, color.b);
+                    edgeColors.push(color.r, color.g, color.b);
+                }}
+            }});
+            
+            // Cross-level edges (red, thicker)
+            crossLevelEdges.forEach(edge => {{
+                const sourceNode = nodeMap[edge.source];
+                const targetNode = nodeMap[edge.target];
+                if (sourceNode && targetNode) {{
+                    edgePositions.push(
+                        sourceNode.position.x, sourceNode.position.y, sourceNode.position.z,
+                        targetNode.position.x, targetNode.position.y, targetNode.position.z
+                    );
+                    const color = new THREE.Color(0xff6666);
+                    edgeColors.push(color.r, color.g, color.b);
+                    edgeColors.push(color.r, color.g, color.b);
+                }}
+            }});
+            
+            if (edgePositions.length > 0) {{
+                edgeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
+                edgeGeometry.setAttribute('color', new THREE.Float32BufferAttribute(edgeColors, 3));
+                const edgeMaterial = new THREE.LineBasicMaterial({{
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.6,
+                    linewidth: 2
+                }});
+                const edgeLines = new THREE.LineSegments(edgeGeometry, edgeMaterial);
+                scene.add(edgeLines);
+            }}
+            
+            // Create tooltip element
+            const tooltip = document.createElement('div');
+            tooltip.style.position = 'absolute';
+            tooltip.style.background = 'rgba(0, 0, 0, 0.85)';
+            tooltip.style.color = 'white';
+            tooltip.style.padding = '8px 12px';
+            tooltip.style.borderRadius = '4px';
+            tooltip.style.fontSize = '12px';
+            tooltip.style.pointerEvents = 'none';
+            tooltip.style.display = 'none';
+            tooltip.style.zIndex = '1000';
+            tooltip.style.maxWidth = '300px';
+            tooltip.style.lineHeight = '1.4';
+            tooltip.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
+            document.body.appendChild(tooltip);
+            
+            // Raycaster for hover
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+            let hoveredObject = null;
+            
+            function onMouseMove(event) {{
+                const rect = renderer.domElement.getBoundingClientRect();
+                mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+                
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(nodeMeshes);
+                
+                if (intersects.length > 0) {{
+                    if (hoveredObject !== intersects[0].object) {{
+                        if (hoveredObject) {{
+                            hoveredObject.material.emissive.setHex(0x000000);
+                        }}
+                        hoveredObject = intersects[0].object;
+                        hoveredObject.material.emissive.setHex(0x444444);
+                        document.body.style.cursor = 'pointer';
+                        
+                        // Show tooltip
+                        const nodeData = hoveredObject.userData;
+                        tooltip.innerHTML = `
+                            <div style="font-weight: bold; margin-bottom: 4px; color: #4A90E2;">${{nodeData.name}}</div>
+                            <div style="margin: 2px 0;">Level: ${{nodeData.level}}</div>
+                            <div style="margin: 2px 0;">Researcher: ${{nodeData.researcher}}</div>
+                            <div style="margin: 2px 0;">Paper: ${{nodeData.paper}}</div>
+                        `;
+                        tooltip.style.display = 'block';
+                        tooltip.style.left = (event.clientX + 10) + 'px';
+                        tooltip.style.top = (event.clientY - 10) + 'px';
+                    }} else {{
+                        // Update tooltip position as mouse moves
+                        tooltip.style.left = (event.clientX + 10) + 'px';
+                        tooltip.style.top = (event.clientY - 10) + 'px';
+                    }}
+                }} else {{
+                    if (hoveredObject) {{
+                        hoveredObject.material.emissive.setHex(0x000000);
+                        hoveredObject = null;
+                    }}
+                    tooltip.style.display = 'none';
+                    document.body.style.cursor = 'default';
+                }}
+            }}
+            
+            container.addEventListener('mousemove', onMouseMove);
+            
+            // Handle window resize
+            function handleResize() {{
+                const width = container.clientWidth;
+                const height = {plot_height};
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }}
+            window.addEventListener('resize', handleResize);
+            
+            // Animation loop
+            function animate() {{
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }}
+            animate();
+        </script>
+    </body>
+    </html>
+    """
+    return html_content
 
 def generate_threejs_visualization(nodes_data, embeddings_3d, edges, nodes_by_paper, selected_paper_ids, 
                                     show_labels, node_size, plot_height):

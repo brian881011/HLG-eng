@@ -5,9 +5,20 @@ Render Cross Researcher Mode
 import streamlit as st
 import json
 import tempfile
+import os
+import zipfile
+import io
 import streamlit.components.v1 as components
 from graph_builder import GraphBuilder
 from llm_parser import LLMParser
+from utils import render_prompt_customization_ui
+from .collaboration import (
+    extract_profile,
+    generate_proposals,
+    generate_personalized_intro,
+    create_proposal_visualization,
+    convert_cross_researcher_data
+)
 
 def render_cross_researcher_mode():
     """Render the cross-researcher analysis mode."""
@@ -22,7 +33,7 @@ def render_cross_researcher_mode():
     if 'cross_researcher_names' not in st.session_state:
         st.session_state.cross_researcher_names = {}  # Dictionary: {default_id: custom_name}
     
-    tab1, tab2, tab3, tab4 = st.tabs(["📁 Load HLGs", "🔍 Analysis", "🎨 Visualization", "💾 Export"])
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["📁 Load HLGs", "🔍 Analysis", "🎨 Visualization", "💾 Export", "🤝 Collaboration Proposals", "✏️ Customize Prompts"])
     
     # Tab 1: Load HLGs
     with tab1:
@@ -410,6 +421,310 @@ def render_cross_researcher_mode():
                         file_name="cross_researcher_graph.html",
                         mime="text/html"
                     )
+    
+    # Tab 5: Collaboration Proposals
+    with tab5:
+        st.markdown("### 🤝 Collaboration Proposal Generation")
+        st.caption("Generate research collaboration proposals based on cross-researcher analysis")
+        
+        if not st.session_state.cross_researcher_data:
+            st.warning("⚠️ Please complete cross-researcher analysis in the 'Analysis' tab first.")
+        else:
+            # Check if we have exactly 2 researchers (current limitation)
+            researchers = st.session_state.cross_researcher_data.get('researchers', {})
+            researcher_ids = sorted(list(researchers.keys()))
+            
+            if len(researcher_ids) < 2:
+                st.warning("⚠️ Collaboration proposals require at least 2 researchers. Please load and analyze 2 researchers first.")
+            else:
+                # Get researcher names
+                r1_id = researcher_ids[0]
+                r2_id = researcher_ids[1]
+                r1_data = researchers[r1_id]
+                r2_data = researchers[r2_id]
+                r1_name = r1_data.get('name', r1_id)
+                r2_name = r2_data.get('name', r2_id)
+                
+                st.info(f"📊 Generating proposals for: **{r1_name}** ↔ **{r2_name}**")
+                
+                # Model selection
+                st.markdown("#### Model Selection")
+                collaboration_model = st.selectbox(
+                    "Select LLM Model for Proposal Generation:",
+                    [
+                        "anthropic/claude-3.5-sonnet",
+                        "google/gemini-2.5-pro",
+                        "openai/gpt-4-turbo",
+                        "openai/gpt-4o",
+                        "meta-llama/llama-3.1-70b-instruct"
+                    ],
+                    index=0,
+                    key="collaboration_model_select"
+                )
+                
+                # Generate button
+                if st.button("🚀 Generate Collaboration Proposals"):
+                    with st.spinner("Generating collaboration proposals... This may take a few minutes."):
+                        try:
+                            # Convert data format
+                            converted_data = convert_cross_researcher_data(st.session_state.cross_researcher_data)
+                            if not converted_data:
+                                st.error("❌ Failed to convert cross-researcher data format.")
+                            else:
+                                # Extract profiles
+                                r1_profile = extract_profile(converted_data['researcher_1'])
+                                r2_profile = extract_profile(converted_data['researcher_2'])
+                                cross_relations = converted_data['cross_researcher_relations']
+                                
+                                # Store profiles in session state for later use
+                                st.session_state.collaboration_r1_profile = r1_profile
+                                st.session_state.collaboration_r2_profile = r2_profile
+                                st.session_state.collaboration_r1_name = r1_name
+                                st.session_state.collaboration_r2_name = r2_name
+                                
+                                # Get API key
+                                api_key = os.getenv("OPENROUTER_API_KEY")
+                                if not api_key:
+                                    st.error("❌ OPENROUTER_API_KEY not found in environment variables.")
+                                else:
+                                    # Generate proposals
+                                    proposals = generate_proposals(
+                                        r1_profile,
+                                        r2_profile,
+                                        cross_relations,
+                                        collaboration_model,
+                                        api_key,
+                                        r1_name,
+                                        r2_name
+                                    )
+                                    
+                                    if proposals:
+                                        # Store proposals in session state
+                                        st.session_state.collaboration_proposals = proposals
+                                        st.session_state.collaboration_model = collaboration_model
+                                        st.success(f"✅ Generated {len(proposals)} collaboration proposal(s)!")
+                                        st.experimental_rerun()
+                                    else:
+                                        st.error("❌ Failed to generate proposals. Please try again or check the console for errors.")
+                                        
+                        except Exception as e:
+                            st.error(f"❌ Error generating proposals: {str(e)}")
+                            import traceback
+                            st.code(traceback.format_exc())
+                
+                # Display proposals if available
+                if st.session_state.get('collaboration_proposals'):
+                    proposals = st.session_state.collaboration_proposals
+                    # Get profiles and names from session state
+                    r1_profile = st.session_state.get('collaboration_r1_profile')
+                    r2_profile = st.session_state.get('collaboration_r2_profile')
+                    r1_name = st.session_state.get('collaboration_r1_name', 'R1')
+                    r2_name = st.session_state.get('collaboration_r2_name', 'R2')
+                    collaboration_model = st.session_state.get('collaboration_model', 'anthropic/claude-3.5-sonnet')
+                    
+                    st.markdown("---")
+                    st.markdown(f"### Generated Proposals ({len(proposals)})")
+                    
+                    for i, proposal in enumerate(proposals, 1):
+                        with st.expander(f"📋 Proposal {i}: {proposal.get('title', 'Untitled')}", expanded=(i == 1)):
+                            st.markdown(f"#### {proposal.get('title', 'Untitled')}")
+                            st.markdown(f"**Description:** {proposal.get('description', 'N/A')}")
+                            
+                            # Sub-concepts
+                            sub_concepts = proposal.get('sub_concepts', [])
+                            if sub_concepts:
+                                st.markdown(f"**Sub-concepts:** {', '.join(sub_concepts)}")
+                            
+                            # Related nodes
+                            col_r1, col_r2 = st.columns(2)
+                            with col_r1:
+                                r1_nodes = proposal.get('r1_nodes', [])
+                                if r1_nodes:
+                                    st.markdown(f"**{r1_name} Nodes:**")
+                                    for node in r1_nodes[:10]:  # Show first 10
+                                        st.markdown(f"- {node.get('name', 'N/A')} ({node.get('level', 'N/A')})")
+                                    if len(r1_nodes) > 10:
+                                        st.caption(f"... and {len(r1_nodes) - 10} more")
+                            
+                            with col_r2:
+                                r2_nodes = proposal.get('r2_nodes', [])
+                                if r2_nodes:
+                                    st.markdown(f"**{r2_name} Nodes:**")
+                                    for node in r2_nodes[:10]:  # Show first 10
+                                        st.markdown(f"- {node.get('name', 'N/A')} ({node.get('level', 'N/A')})")
+                                    if len(r2_nodes) > 10:
+                                        st.caption(f"... and {len(r2_nodes) - 10} more")
+                            
+                            # Generate visualization
+                            st.markdown("#### Visualization")
+                            try:
+                                with tempfile.NamedTemporaryFile(delete=False, suffix='.png', mode='wb') as tmp_file:
+                                    img_path = tmp_file.name
+                                
+                                if create_proposal_visualization(proposal, img_path):
+                                    st.image(img_path, caption=f"Structure Graph for {proposal.get('title', 'Proposal')}")
+                                    
+                                    # Download visualization
+                                    with open(img_path, 'rb') as f:
+                                        img_data = f.read()
+                                    st.download_button(
+                                        label=f"📥 Download Visualization",
+                                        data=img_data,
+                                        file_name=f"proposal_{i}_visualization.png",
+                                        mime="image/png",
+                                        key=f"download_viz_{i}"
+                                    )
+                            except Exception as e:
+                                st.error(f"Error creating visualization: {e}")
+                            
+                            # Generate personalized introductions
+                            st.markdown("#### Personalized Introductions")
+                            
+                            intro_col1, intro_col2 = st.columns(2)
+                            
+                            with intro_col1:
+                                if st.button(f"📝 Generate Intro for {r1_name}", key=f"gen_intro_r1_{i}"):
+                                    if r1_profile and r2_profile:
+                                        with st.spinner(f"Generating introduction for {r1_name}..."):
+                                            api_key = os.getenv("OPENROUTER_API_KEY")
+                                            if api_key:
+                                                intro_text = generate_personalized_intro(
+                                                    proposal,
+                                                    r1_profile,
+                                                    r2_profile,
+                                                    r1_name,
+                                                    r2_name,
+                                                    collaboration_model,
+                                                    api_key
+                                                )
+                                                if intro_text:
+                                                    st.session_state[f'intro_r1_{i}'] = intro_text
+                                                    st.success("✅ Introduction generated!")
+                                                    st.experimental_rerun()
+                                            else:
+                                                st.error("❌ OPENROUTER_API_KEY not found.")
+                                    else:
+                                        st.error("❌ Researcher profiles not available. Please regenerate proposals.")
+                                
+                                if st.session_state.get(f'intro_r1_{i}'):
+                                    st.markdown(f"**Introduction for {r1_name}:**")
+                                    st.markdown(st.session_state[f'intro_r1_{i}'])
+                                    
+                                    # Download intro
+                                    intro_md = f"# Personalized Introduction for {r1_name}\n\n## Proposal: {proposal.get('title', 'N/A')}\n\n{st.session_state[f'intro_r1_{i}']}"
+                                    st.download_button(
+                                        label=f"📥 Download Intro",
+                                        data=intro_md,
+                                        file_name=f"proposal_{i}_intro_{r1_name.replace(' ', '_')}.md",
+                                        mime="text/markdown",
+                                        key=f"download_intro_r1_{i}"
+                                    )
+                            
+                            with intro_col2:
+                                if st.button(f"📝 Generate Intro for {r2_name}", key=f"gen_intro_r2_{i}"):
+                                    if r1_profile and r2_profile:
+                                        with st.spinner(f"Generating introduction for {r2_name}..."):
+                                            api_key = os.getenv("OPENROUTER_API_KEY")
+                                            if api_key:
+                                                intro_text = generate_personalized_intro(
+                                                    proposal,
+                                                    r2_profile,
+                                                    r1_profile,
+                                                    r2_name,
+                                                    r1_name,
+                                                    collaboration_model,
+                                                    api_key
+                                                )
+                                                if intro_text:
+                                                    st.session_state[f'intro_r2_{i}'] = intro_text
+                                                    st.success("✅ Introduction generated!")
+                                                    st.experimental_rerun()
+                                            else:
+                                                st.error("❌ OPENROUTER_API_KEY not found.")
+                                    else:
+                                        st.error("❌ Researcher profiles not available. Please regenerate proposals.")
+                                
+                                if st.session_state.get(f'intro_r2_{i}'):
+                                    st.markdown(f"**Introduction for {r2_name}:**")
+                                    st.markdown(st.session_state[f'intro_r2_{i}'])
+                                    
+                                    # Download intro
+                                    intro_md = f"# Personalized Introduction for {r2_name}\n\n## Proposal: {proposal.get('title', 'N/A')}\n\n{st.session_state[f'intro_r2_{i}']}"
+                                    st.download_button(
+                                        label=f"📥 Download Intro",
+                                        data=intro_md,
+                                        file_name=f"proposal_{i}_intro_{r2_name.replace(' ', '_')}.md",
+                                        mime="text/markdown",
+                                        key=f"download_intro_r2_{i}"
+                                    )
+                            
+                            # Download proposal JSON
+                            st.markdown("---")
+                            proposal_json = json.dumps(proposal, indent=2, ensure_ascii=False)
+                            st.download_button(
+                                label=f"📥 Download Proposal {i} (JSON)",
+                                data=proposal_json,
+                                file_name=f"proposal_{i}_{proposal.get('title', 'proposal').replace(' ', '_')}.json",
+                                mime="application/json",
+                                key=f"download_proposal_{i}"
+                            )
+                    
+                    # Export all proposals as ZIP
+                    st.markdown("---")
+                    st.markdown("### Export All Proposals")
+                    if st.button("📦 Download All Proposals as ZIP"):
+                        try:
+                            zip_buffer = io.BytesIO()
+                            with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+                                # Add proposal JSONs
+                                for i, proposal in enumerate(proposals, 1):
+                                    proposal_json = json.dumps(proposal, indent=2, ensure_ascii=False)
+                                    zip_file.writestr(f"proposal_{i}_{proposal.get('title', 'proposal').replace(' ', '_')}.json", proposal_json)
+                                    
+                                    # Add visualizations if they exist
+                                    try:
+                                        with tempfile.NamedTemporaryFile(delete=False, suffix='.png') as tmp_file:
+                                            img_path = tmp_file.name
+                                        if create_proposal_visualization(proposal, img_path):
+                                            zip_file.write(img_path, f"proposal_{i}_visualization.png")
+                                            os.unlink(img_path)
+                                    except:
+                                        pass
+                                    
+                                    # Add introductions if they exist
+                                    if st.session_state.get(f'intro_r1_{i}'):
+                                        intro_md = f"# Personalized Introduction for {r1_name}\n\n## Proposal: {proposal.get('title', 'N/A')}\n\n{st.session_state[f'intro_r1_{i}']}"
+                                        zip_file.writestr(f"proposal_{i}_intro_{r1_name.replace(' ', '_')}.md", intro_md)
+                                    
+                                    if st.session_state.get(f'intro_r2_{i}'):
+                                        intro_md = f"# Personalized Introduction for {r2_name}\n\n## Proposal: {proposal.get('title', 'N/A')}\n\n{st.session_state[f'intro_r2_{i}']}"
+                                        zip_file.writestr(f"proposal_{i}_intro_{r2_name.replace(' ', '_')}.md", intro_md)
+                                
+                                zip_buffer.seek(0)
+                                st.download_button(
+                                    label="📥 Download ZIP File",
+                                    data=zip_buffer.getvalue(),
+                                    file_name="collaboration_proposals.zip",
+                                    mime="application/zip",
+                                    key="download_all_zip"
+                                )
+                        except Exception as e:
+                            st.error(f"Error creating ZIP: {e}")
+    
+    # Tab 6: Customize Prompts
+    with tab6:
+        st.header("✏️ Customize Prompts")
+        
+        prompts_config = [
+            {
+                'name': 'Cross-Researcher Relations',
+                'key': 'custom_prompt_cross_researcher_relations',
+                'file_path': 'prompts/cross_researcher_relations.txt',
+                'description': 'Controls how the LLM finds relations between nodes from different researchers. Use {researcher_1_data} and {researcher_2_data} as placeholders.'
+            }
+        ]
+        
+        render_prompt_customization_ui(prompts_config)
 
 
 

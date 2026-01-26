@@ -7,6 +7,7 @@ Supports OpenRouter API
 import os
 import json
 import re
+import httpx
 from typing import Dict, Optional
 from difflib import SequenceMatcher
 from openai import OpenAI
@@ -14,6 +15,14 @@ from dotenv import load_dotenv
 
 # Load environment variables
 load_dotenv()
+
+# Try to import streamlit for session state access (optional)
+try:
+    import streamlit as st
+    STREAMLIT_AVAILABLE = True
+except ImportError:
+    STREAMLIT_AVAILABLE = False
+    st = None
 
 
 class LLMParser:
@@ -37,10 +46,30 @@ class LLMParser:
             raise ValueError("OPENROUTER_API_KEY not found in environment or provided")
         
         self.model = model
-        self.client = OpenAI(
-            base_url="https://openrouter.ai/api/v1",
-            api_key=self.api_key,
-        )
+        
+        # Create custom httpx client with better SSL/timeout handling
+        # This helps with SSL connection issues
+        try:
+            http_client = httpx.Client(
+                timeout=60.0,  # Increased timeout for slow connections
+                verify=True,   # Verify SSL certificates
+                follow_redirects=True,
+                # Use default SSL context but with longer timeout
+            )
+            
+            self.client = OpenAI(
+                base_url="https://openrouter.ai/api/v1",
+                api_key=self.api_key,
+                http_client=http_client,
+            )
+        except Exception as e:
+            # Fallback to default client if custom client fails
+            print(f"[WARNING] Could not create custom HTTP client: {e}")
+            print("[INFO] Using default client configuration")
+            self.client = OpenAI(
+                base_url="https://openrouter.ai/api/v1",
+                api_key=self.api_key,
+            )
         
         # Load prompt templates
         self.prompt_template = self._load_prompt_template()
@@ -92,7 +121,9 @@ class LLMParser:
     
     def _load_prompt_template(self, prompt_path: str = "prompts/paper_to_logicgraph.txt") -> str:
         """
-        Load a prompt template from file.
+        Load a prompt template from file or session state.
+        
+        Checks session state for custom prompts first, then falls back to file.
         
         Args:
             prompt_path: Path to the prompt template file
@@ -103,6 +134,26 @@ class LLMParser:
         Raises:
             FileNotFoundError: If prompt file is not found
         """
+        # Check for custom prompt in session state if streamlit is available
+        if STREAMLIT_AVAILABLE and st is not None:
+            # Map prompt paths to session state keys
+            prompt_key_map = {
+                "prompts/paper_to_logicgraph.txt": "custom_prompt_paper_to_logicgraph",
+                "prompts/find_relations.txt": "custom_prompt_find_relations",
+                "prompts/infer_context.txt": "custom_prompt_infer_context",
+                "prompts/cross_paper_relations.txt": "custom_prompt_cross_paper_relations",
+                "prompts/cross_researcher_relations.txt": "custom_prompt_cross_researcher_relations",
+                "prompts/evaluate_hlg.txt": "custom_prompt_evaluate_hlg",
+            }
+            
+            # Get the session state key for this prompt
+            session_key = prompt_key_map.get(prompt_path)
+            if session_key and session_key in st.session_state:
+                custom_prompt = st.session_state[session_key]
+                if custom_prompt and custom_prompt.strip():
+                    return custom_prompt
+        
+        # Fall back to loading from file
         try:
             with open(prompt_path, "r", encoding="utf-8") as f:
                 template = f.read()
@@ -184,7 +235,7 @@ class LLMParser:
         return hlg_data
     
     def _call_api_with_retry(self, messages: list, max_tokens: int = 2000, 
-                            temperature: float = 0.0, max_retries: int = 3) -> str:
+                            temperature: float = 0.0, max_retries: int = 5) -> str:
         """
         Call the API with retry logic for handling transient failures.
         
@@ -239,14 +290,32 @@ class LLMParser:
                 return response
                 
             except Exception as e:
+                error_str = str(e).lower()
                 print(f"[WARNING] API call attempt {attempt + 1} failed: {str(e)}")
                 
                 if attempt < max_retries - 1:
-                    wait_time = (attempt + 1) * 2  # Exponential backoff: 2s, 4s, 6s
-                    print(f"[DEBUG] Retrying in {wait_time} seconds...")
+                    # Longer wait for SSL/connection errors
+                    if 'ssl' in error_str or 'protocol' in error_str or 'eof' in error_str or 'connection' in error_str:
+                        wait_time = (attempt + 1) * 3  # Longer backoff for SSL: 3s, 6s, 9s, 12s, 15s
+                        print(f"[DEBUG] SSL/connection error detected. Retrying in {wait_time} seconds...")
+                    else:
+                        wait_time = (attempt + 1) * 2  # Normal backoff: 2s, 4s, 6s, 8s, 10s
+                        print(f"[DEBUG] Retrying in {wait_time} seconds...")
                     time.sleep(wait_time)
                 else:
-                    raise Exception(f"API call failed after {max_retries} attempts: {str(e)}")
+                    # Provide more helpful error message for SSL issues
+                    if 'ssl' in error_str or 'protocol' in error_str or 'eof' in error_str:
+                        raise Exception(
+                            f"API call failed after {max_retries} attempts due to SSL/connection error: {str(e)}\n\n"
+                            f"Possible solutions:\n"
+                            f"1. Check your network connection\n"
+                            f"2. If behind a proxy, configure HTTP_PROXY and HTTPS_PROXY environment variables\n"
+                            f"3. Try: python -m pip install --upgrade certifi\n"
+                            f"4. Check firewall/antivirus settings\n"
+                            f"5. Try from a different network"
+                        )
+                    else:
+                        raise Exception(f"API call failed after {max_retries} attempts: {str(e)}")
     
     def _extract_nodes(self, paper_text: str) -> Dict:
         """
@@ -258,8 +327,11 @@ class LLMParser:
         Returns:
             Dictionary with Level1, Level2, Level3 nodes and token usage
         """
+        # Load prompt template (check for custom prompt in session state)
+        prompt_template = self._load_prompt_template()
+        
         # Construct the full prompt
-        full_prompt = f"{self.prompt_template}\n\n---\n\nPaper Text:\n\n{paper_text}"
+        full_prompt = f"{prompt_template}\n\n---\n\nPaper Text:\n\n{paper_text}"
         
         try:
             # Call the LLM API with retry logic
@@ -321,8 +393,11 @@ Level 1 (Concrete Techniques):
 {chr(10).join(f"  - {node}" for node in nodes_data.get("Level1", []))}
 """
         
+        # Load prompt template (check for custom prompt in session state)
+        relations_prompt_template = self._load_prompt_template("prompts/find_relations.txt")
+        
         # Construct the prompt with both nodes and paper text
-        full_prompt = self.relations_prompt_template.replace("{nodes}", nodes_text)
+        full_prompt = relations_prompt_template.replace("{nodes}", nodes_text)
         full_prompt = full_prompt.replace("{paper_text}", paper_text)
         
         try:
@@ -402,8 +477,11 @@ RELATIONS FROM PAPER:
 {chr(10).join(f"  - {rel.get('source')} --[{rel.get('relation')}]--> {rel.get('target')}" for rel in hlg_data.get("Relations", []))}
 """
         
+        # Load prompt template (check for custom prompt in session state)
+        inference_prompt_template = self._load_prompt_template("prompts/infer_context.txt")
+        
         # Construct the prompt
-        full_prompt = self.inference_prompt_template.replace("{graph_summary}", graph_summary)
+        full_prompt = inference_prompt_template.replace("{graph_summary}", graph_summary)
         
         try:
             # Call the LLM API with retry logic
@@ -511,8 +589,11 @@ Level 1 (Techniques & Implementations):
 
 """
         
+        # Load prompt template (check for custom prompt in session state)
+        cross_paper_prompt_template = self._load_prompt_template("prompts/cross_paper_relations.txt")
+        
         # Construct the prompt
-        full_prompt = self.cross_paper_prompt_template.replace("{papers_data}", papers_text.strip())
+        full_prompt = cross_paper_prompt_template.replace("{papers_data}", papers_text.strip())
         
         try:
             # Call the LLM API with retry logic
@@ -706,8 +787,11 @@ Level 1 (Techniques & Implementations):
         researcher_1_text = format_hlg_data(researcher_1_hlg, f"RESEARCHER 1 ({researcher_1_id})")
         researcher_2_text = format_hlg_data(researcher_2_hlg, f"RESEARCHER 2 ({researcher_2_id})")
         
+        # Load prompt template (check for custom prompt in session state)
+        cross_researcher_prompt_template = self._load_prompt_template("prompts/cross_researcher_relations.txt")
+        
         # Construct the prompt
-        full_prompt = self.cross_researcher_prompt_template.replace("{researcher_1_data}", researcher_1_text.strip())
+        full_prompt = cross_researcher_prompt_template.replace("{researcher_1_data}", researcher_1_text.strip())
         full_prompt = full_prompt.replace("{researcher_2_data}", researcher_2_text.strip())
         
         try:
@@ -1138,8 +1222,11 @@ RELATIONS ({len(hlg_data.get("Relations", []))} total):
 OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
 """
         
+        # Load prompt template (check for custom prompt in session state)
+        evaluation_prompt_template = self._load_prompt_template("prompts/evaluate_hlg.txt")
+        
         # Construct the prompt
-        full_prompt = self.evaluation_prompt_template.replace("{hlg_summary}", hlg_summary)
+        full_prompt = evaluation_prompt_template.replace("{hlg_summary}", hlg_summary)
         full_prompt = full_prompt.replace("{paper_text}", paper_text[:10000])  # Limit paper text to first 10k chars
         
         try:
@@ -1239,6 +1326,8 @@ OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
             from transformers import AutoTokenizer, AutoModel
             import torch
             import numpy as np
+            import os
+            import time
             
             print(f"[EMBEDDING] Generating embeddings for {len(texts)} texts using SciBERT")
             
@@ -1246,10 +1335,85 @@ OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
             if not hasattr(self, '_scibert_tokenizer') or not hasattr(self, '_scibert_model'):
                 print("[EMBEDDING] Loading SciBERT model (this may take a moment on first run)...")
                 model_name = "allenai/scibert_scivocab_uncased"
-                self._scibert_tokenizer = AutoTokenizer.from_pretrained(model_name)
-                self._scibert_model = AutoModel.from_pretrained(model_name)
+                
+                # Configure proxy settings if available
+                proxy_config = {}
+                if os.environ.get('HTTP_PROXY'):
+                    proxy_config['proxies'] = {'http': os.environ['HTTP_PROXY'], 'https': os.environ['HTTP_PROXY']}
+                if os.environ.get('HTTPS_PROXY'):
+                    proxy_config['proxies'] = {'http': os.environ['HTTPS_PROXY'], 'https': os.environ['HTTPS_PROXY']}
+                
+                # Try loading with retry logic for network issues
+                max_retries = 3
+                retry_delay = 2
+                
+                for attempt in range(1, max_retries + 1):
+                    try:
+                        # Try to load from cache first (local_files_only=True)
+                        # If that fails, try downloading
+                        try:
+                            print(f"[EMBEDDING] Attempt {attempt}: Trying to load from cache...")
+                            self._scibert_tokenizer = AutoTokenizer.from_pretrained(
+                                model_name, 
+                                local_files_only=True
+                            )
+                            self._scibert_model = AutoModel.from_pretrained(
+                                model_name,
+                                local_files_only=True
+                            )
+                            print("[EMBEDDING] Model loaded from cache successfully")
+                            break
+                        except (OSError, ValueError) as cache_error:
+                            # Model not in cache, try downloading
+                            if attempt < max_retries:
+                                print(f"[EMBEDDING] Model not in cache. Attempting to download (attempt {attempt}/{max_retries})...")
+                            else:
+                                print(f"[EMBEDDING] Model not in cache. Attempting final download...")
+                            
+                            # Set environment variables for proxy if needed
+                            if proxy_config.get('proxies'):
+                                import requests
+                                # Configure requests to use proxy
+                                os.environ.setdefault('HTTP_PROXY', proxy_config['proxies']['http'])
+                                os.environ.setdefault('HTTPS_PROXY', proxy_config['proxies']['https'])
+                            
+                            self._scibert_tokenizer = AutoTokenizer.from_pretrained(model_name)
+                            self._scibert_model = AutoModel.from_pretrained(model_name)
+                            print("[EMBEDDING] Model downloaded and loaded successfully")
+                            break
+                            
+                    except Exception as download_error:
+                        error_str = str(download_error)
+                        
+                        # Check for proxy/SSL errors
+                        if 'proxy' in error_str.lower() or 'ssl' in error_str.lower() or 'SSLEOFError' in error_str:
+                            if attempt < max_retries:
+                                print(f"[EMBEDDING] Network/proxy error (attempt {attempt}/{max_retries}): {error_str[:200]}")
+                                print(f"[EMBEDDING] Retrying in {retry_delay} seconds...")
+                                time.sleep(retry_delay)
+                                retry_delay *= 2  # Exponential backoff
+                            else:
+                                # Final attempt failed
+                                error_msg = (
+                                    f"Failed to download SciBERT model after {max_retries} attempts.\n\n"
+                                    f"Error: {error_str}\n\n"
+                                    f"Possible solutions:\n"
+                                    f"1. Check your internet connection\n"
+                                    f"2. Configure proxy settings:\n"
+                                    f"   - Set HTTP_PROXY and HTTPS_PROXY environment variables\n"
+                                    f"   - Or configure proxy in your system settings\n"
+                                    f"3. If behind a firewall, ensure huggingface.co is accessible\n"
+                                    f"4. Try downloading the model manually and placing it in the cache:\n"
+                                    f"   - Cache location: ~/.cache/huggingface/hub/models--allenai--scibert_scivocab_uncased\n"
+                                    f"5. Use a VPN if your network blocks Hugging Face\n"
+                                )
+                                raise Exception(error_msg)
+                        else:
+                            # Other errors, raise immediately
+                            raise
+                
                 self._scibert_model.eval()  # Set to evaluation mode
-                print("[EMBEDDING] SciBERT model loaded successfully")
+                print("[EMBEDDING] SciBERT model ready for inference")
             
             embeddings = []
             
@@ -1293,7 +1457,19 @@ OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
             return embeddings
             
         except Exception as e:
-            raise Exception(f"Error generating embeddings: {str(e)}")
+            error_msg = str(e)
+            # Provide more helpful error message
+            if 'proxy' in error_msg.lower() or 'ssl' in error_msg.lower():
+                raise Exception(
+                    f"Error generating embeddings (Network/Proxy Issue): {error_msg}\n\n"
+                    f"To fix this:\n"
+                    f"1. Set proxy environment variables: HTTP_PROXY and HTTPS_PROXY\n"
+                    f"2. Check your network connection and firewall settings\n"
+                    f"3. Ensure huggingface.co is accessible from your network\n"
+                    f"4. Try using a VPN if your network blocks Hugging Face"
+                )
+            else:
+                raise Exception(f"Error generating embeddings: {error_msg}")
 
 
 if __name__ == "__main__":
