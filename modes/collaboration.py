@@ -315,6 +315,128 @@ def create_proposal_visualization(proposal: Dict, output_path: str) -> bool:
         return False
 
 
+def generate_detailed_collaboration_proposal(
+    proposal: Dict,
+    r1_profile: Dict,
+    r2_profile: Dict,
+    r1_name: str = "R1",
+    r2_name: str = "R2",
+    model: str = "anthropic/claude-3.5-sonnet",
+    api_key: str = None
+) -> Optional[str]:
+    """
+    Generate a detailed collaboration proposal elaborating on how the two researchers work together.
+    
+    Args:
+        proposal: Proposal dictionary from generate_proposals()
+        r1_profile: Profile dict with goals, frameworks, techniques
+        r2_profile: Profile dict with goals, frameworks, techniques
+        r1_name: Display name for researcher 1
+        r2_name: Display name for researcher 2
+        model: LLM model to use
+        api_key: OpenRouter API key
+    
+    Returns:
+        Detailed proposal text or None if generation fails
+    """
+    
+    # Extract relevant information from proposal
+    r1_nodes = [node['name'] for node in proposal.get('r1_nodes', [])]
+    r2_nodes = [node['name'] for node in proposal.get('r2_nodes', [])]
+    sub_concepts = proposal.get('sub_concepts', [])
+    
+    prompt = f"""
+作为一位资深的跨学科研究合作规划专家，请基于以下合作研究提案，撰写一份研究合作提案，重点阐述两位学者如何通过各自的研究专长形成互补，共同创造研究价值。
+
+【合作研究提案】
+**标题**: {proposal['title']}
+**描述**: {proposal['description']}
+
+【学者 {r1_name} 的研究专长】
+- 核心关注问题 (Level 3): {', '.join(r1_profile['goals'])}
+- 主要技术框架 (Level 2): {', '.join(r1_profile['frameworks'])}
+- 具体技术手段 (Level 1): {', '.join(r1_profile['techniques'])}
+
+在本提案中，{r1_name} 相关的关键节点包括：
+{chr(10).join(f"- {node}" for node in r1_nodes[:15])}
+
+【学者 {r2_name} 的研究专长】
+- 核心关注问题 (Level 3): {', '.join(r2_profile['goals'])}
+- 主要技术框架 (Level 2): {', '.join(r2_profile['frameworks'])}
+- 具体技术手段 (Level 1): {', '.join(r2_profile['techniques'])}
+
+在本提案中，{r2_name} 相关的关键节点包括：
+{chr(10).join(f"- {node}" for node in r2_nodes[:15])}
+
+【核心连接概念】
+{', '.join(sub_concepts)}
+
+请撰写一份研究合作提案，包含以下部分：
+
+**标题**: {proposal['title']}
+**描述**: {proposal['description']}
+
+## 1. 合作价值与互补性
+阐述为什么 {r1_name} 和 {r2_name} 的合作是必要且有效的：
+- 双方的核心优势如何相互补充，形成协同效应
+- 通过哪些连接概念（{', '.join(sub_concepts[:3]) if len(sub_concepts) >= 3 else ', '.join(sub_concepts)}）实现知识融合
+- 这种跨学科合作能解决哪些单一学科无法解决的研究问题
+- 合作的独特价值和创新潜力
+
+## 2. {r1_name} 的研究优势与贡献
+基于 {r1_name} 的研究专长，详细说明：
+- {r1_name} 在 {', '.join(r1_profile['frameworks'][:2]) if len(r1_profile['frameworks']) >= 2 else ', '.join(r1_profile['frameworks'])} 等方面的核心优势
+- 基于其专长节点（如：{', '.join(r1_nodes[:3]) if len(r1_nodes) >= 3 else ', '.join(r1_nodes)}），{r1_name} 能为合作项目带来哪些独特的理论、方法或技术
+- 这些优势如何为合作研究提供基础支撑
+
+## 3. {r2_name} 的研究优势与贡献
+基于 {r2_name} 的研究专长，详细说明：
+- {r2_name} 在 {', '.join(r2_profile['frameworks'][:2]) if len(r2_profile['frameworks']) >= 2 else ', '.join(r2_profile['frameworks'])} 等方面的核心优势
+- 基于其专长节点（如：{', '.join(r2_nodes[:3]) if len(r2_nodes) >= 3 else ', '.join(r2_nodes)}），{r2_name} 能为合作项目带来哪些独特的理论、方法或技术
+- 这些优势如何为合作研究提供创新动力
+
+## 4. 技术融合与协同创新
+详细说明双方技术专长如何融合产生协同效应：
+- 对于核心连接概念（{', '.join(sub_concepts)}），说明双方如何通过各自的技术节点实现对接和融合
+- 举例说明 2-3 个具体的技术融合场景，展示如何产生 1+1>2 的协同效应
+- 这种融合预期能产生哪些新的研究视角、方法或理论突破
+
+## 5. 预期研究价值与影响
+阐述合作研究的预期价值和影响：
+- 学术价值：可能产生的理论创新、方法创新或概念突破
+- 应用价值：对相关研究领域或实际应用的潜在贡献
+- 学科发展：对推动跨学科研究发展的意义
+
+请确保提案：
+1. 重点突出双方专长的互补性和协同价值
+2. 具体说明如何通过技术融合创造研究价值
+3. 语言专业且具有说服力
+4. 避免空泛描述，要有具体的例子和说明
+"""
+    
+    try:
+        client = OpenAI(
+            api_key=api_key,
+            base_url="https://openrouter.ai/api/v1",
+        )
+        
+        response = client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": "你是一位专业的跨学科研究合作规划专家，擅长撰写研究合作提案。请输出结构化的 Markdown 格式文档。"},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.7,
+            timeout=180.0,  # Longer timeout for detailed generation
+        )
+        
+        return response.choices[0].message.content
+        
+    except Exception as e:
+        st.error(f"Error generating detailed proposal: {type(e).__name__}: {e}")
+        return None
+
+
 def convert_cross_researcher_data(cross_researcher_data: Dict) -> Optional[Dict]:
     """
     Convert cross_researcher_data format to collaboration workflow format.

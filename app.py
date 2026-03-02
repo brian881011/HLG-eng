@@ -21,7 +21,8 @@ from modes import (
     render_multi_paper_mode,
     render_cross_researcher_mode,
     render_embedding_mode,
-    render_hlg_search_mode
+    render_hlg_search_mode,
+    render_collaboration_proposals_mode
 )
 
 
@@ -152,9 +153,9 @@ def main():
     # Mode Selection
     mode = st.radio(
         "Select Mode:",
-        ["📄 Single Paper Mode", "📚 Multi-Paper Mode", "👥 Cross-Researcher Mode", "🌐 Embedding Mode", "🔍 HLG Search Mode"],
+        ["📄 Single Paper Mode", "📚 Multi-Paper Mode", "👥 Cross-Researcher Mode", "🌐 Embedding Mode", "🔍 HLG Search Mode", "🤝 Collaboration Proposals"],
         horizontal=True,
-        help="Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers | Cross-Researcher: Compare two researchers' HLGs | Embedding: 3D visualization of multi-paper nodes | HLG: Semantic search and subgraph extraction"
+        help="Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers | Cross-Researcher: Compare two researchers' HLGs | Embedding: 3D visualization of multi-paper nodes | HLG: Semantic search and subgraph extraction | Collaboration Proposals: Generate collaboration proposals from cross-researcher analysis"
     )
     
     st.markdown("---")
@@ -261,6 +262,13 @@ def main():
                 st.caption("3D embedding plot is available")
             else:
                 st.info("📝 Upload a multi-paper JSON file to generate 3D embeddings")
+        elif mode == "🤝 Collaboration Proposals":
+            if st.session_state.get('collaboration_proposals'):
+                st.success(f"✅ {len(st.session_state.collaboration_proposals)} Proposal(s) Generated")
+            elif st.session_state.get('collaboration_uploaded_data'):
+                st.info("📝 Data loaded - Ready to generate proposals")
+            else:
+                st.info("📝 Upload cross-researcher analysis JSON to generate proposals")
         else:  # Cross-Researcher mode
             if st.session_state.cross_researcher_data:
                 st.success("✅ Cross-Researcher Analysis Complete")
@@ -283,6 +291,10 @@ def main():
     # ==================== HLG SEARCH MODE ====================
     elif mode == "🔍 HLG Search Mode":
         render_hlg_search_mode()
+    
+    # ==================== COLLABORATION PROPOSALS MODE ====================
+    elif mode == "🤝 Collaboration Proposals":
+        render_collaboration_proposals_mode()
     
     # ==================== CROSS-RESEARCHER MODE ====================
     else:  # Cross-Researcher mode

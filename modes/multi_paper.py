@@ -643,7 +643,6 @@ def render_multi_paper_mode():
     
     # Tab 6: Customize Prompts
     with tab6:
-        st.header("✏️ Customize Prompts")
         
         prompts_config = [
             {

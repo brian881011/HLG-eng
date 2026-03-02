@@ -759,7 +759,6 @@ def render_single_paper_mode():
     
     # Tab 7: Customize Prompts
     with tab7:
-        st.header("✏️ Customize Prompts")
         
         prompts_config = [
             {

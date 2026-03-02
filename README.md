@@ -11,10 +11,18 @@ This tool automatically analyzes research papers (PDF) and generates a **three-l
 
 The structure follows: **Problem → Formulation → Solution**
 
-### 🆕 **Multi-Paper Comparison Mode**
-Compare multiple research papers (2-5) and automatically identify cross-paper relations! Perfect for literature reviews, approach comparison, and understanding how papers relate to each other. See [MULTI_PAPER_MODE.md](MULTI_PAPER_MODE.md) for details.
+## 🚀 Modes
 
-### 🔍 Multi-Pass Analysis System
+The application provides **6 analysis modes**:
+
+1. **📄 Single Paper Mode**: Analyze one research paper and extract its logic graph
+2. **📚 Multi-Paper Mode**: Compare 2-5 papers and identify cross-paper relations
+3. **👥 Cross-Researcher Mode**: Compare two researchers' HLGs to find collaboration opportunities
+4. **🌐 Embedding Mode**: 3D visualization of multi-paper nodes using embeddings
+5. **🔍 HLG Search Mode**: Semantic search and subgraph extraction from HLG databases
+6. **🤝 Collaboration Proposals**: Generate collaboration proposals from cross-researcher analysis
+
+## 🔍 Multi-Pass Analysis System
 
 The application uses an intelligent **two-pass (or three-pass) approach**:
 
@@ -76,20 +84,30 @@ research-logic-graph/
 ├── pdf_extractor.py                # Section-aware PDF text extraction
 ├── llm_parser.py                   # Multi-pass LLM API integration
 ├── graph_builder.py                # Graph construction and visualization
+├── utils.py                        # Utility functions
 ├── requirements.txt                # Python dependencies
 ├── .env                            # API keys (create this file)
 ├── README.md                       # This file
 ├── QUICKSTART.md                   # Quick start guide
 ├── MULTI_PAPER_MODE.md             # Multi-paper comparison guide
-├── IMPROVEMENTS.md                 # Development notes
+├── METHODOLOGY.md                  # Methodology documentation
+├── TOKEN_USAGE_ASSESSMENT.md       # Token usage analysis
 ├── prompts/
 │   ├── paper_to_logicgraph.txt    # Pass 1: Node extraction prompt
 │   ├── find_relations.txt          # Pass 2: Relation finding prompt
 │   ├── infer_context.txt           # Pass 3: Contextual inference prompt
-│   ├── cross_paper_relations.txt   # Pass 4: Cross-paper relation finding (multi-paper mode)
-│   └── README.md                   # Prompt documentation
+│   ├── cross_paper_relations.txt   # Cross-paper relation finding
+│   ├── cross_researcher_relations.txt  # Cross-researcher analysis
+│   └── evaluate_hlg.txt            # HLG evaluation prompt
+├── modes/
+│   ├── single_paper.py             # Single paper mode
+│   ├── multi_paper.py              # Multi-paper mode
+│   ├── cross_researcher.py         # Cross-researcher mode
+│   ├── embedding.py                # Embedding visualization mode
+│   ├── hlg_search.py               # HLG search mode
+│   └── collaboration_proposals.py  # Collaboration proposals mode
 ├── examples/
-│   └── BETag_output.json          # Example output
+│   └── BETag_output.json           # Example output
 └── papers/                         # Sample research papers (optional)
 ```
 
@@ -108,7 +126,7 @@ research-logic-graph/
 - **Pass 2**: Find ALL relations with confidence scores and explanations
 - **Pass 3** (Optional): Infer contextual nodes and relations
 - Multiple LLM model support (Claude 3.5 Sonnet, GPT-4, Llama)
-- Advanced structured prompt engineering (3 specialized prompts)
+- Advanced structured prompt engineering
 - Automatic JSON parsing and validation
 - **Confidence scoring system** (1-10 scale) for all relations
 - **Detailed explanations** grounding each relation in paper text
@@ -123,6 +141,8 @@ research-logic-graph/
 - Edge labels showing relation types
 - Hierarchical layout (Level 3 → Level 2 → Level 1)
 - Hover tooltips with confidence scores and explanations
+- Multi-paper visualization with paper filtering
+- 3D embedding visualization
 
 ### 💾 Export Options
 - Download HLG as JSON (with all metadata)
@@ -147,55 +167,19 @@ The output includes comprehensive metadata and confidence scoring:
         "relation": "formulated-as",
         "confidence": 9,
         "explanation": "Paper frames the imbalance problem as a weighted loss optimization"
-      },
-      {
-        "source": "Weighted Optimization",
-        "target": "Focal Loss",
-        "relation": "implemented-via",
-        "confidence": 8,
-        "explanation": "Focal loss implements the weighted optimization approach"
       }
     ]
   },
   "Level1": ["LoRA", "Focal Loss", "Class Weights"],
   "overall_confidence": 8,
   "overall_explanation": "High confidence in extraction. Paper clearly describes methodology.",
-  
-  "InferredNodes": [
-    {
-      "node": "Cross-Entropy Loss",
-      "level": "Level1",
-      "confidence": 7,
-      "explanation": "Standard baseline for classification, contextually relevant"
-    }
-  ],
-  "InferredRelations": [
-    {
-      "source": "Focal Loss",
-      "target": "Cross-Entropy Loss",
-      "relation": "extends",
-      "confidence": 9,
-      "explanation": "Focal Loss is a direct extension of Cross-Entropy with focus parameter"
-    }
-  ],
-  "inference_confidence": 7,
-  "inference_explanation": "Inferred elements add valuable research context",
-  
   "_token_usage": {
     "pass1_prompt_tokens": 3245,
     "pass1_completion_tokens": 423,
-    "pass2_prompt_tokens": 2876,
-    "pass2_completion_tokens": 856,
-    "pass3_prompt_tokens": 1654,
-    "pass3_completion_tokens": 542,
-    "prompt_tokens": 7775,
-    "completion_tokens": 1821,
     "total_tokens": 9596
   }
 }
 ```
-
-**Note**: `InferredNodes`, `InferredRelations`, `inference_confidence`, and Pass 3 token usage only appear when Pass 3 (Contextual Inference) is enabled.
 
 ## 📊 Understanding Confidence Scores
 
@@ -208,18 +192,6 @@ Every relation and inferred element includes a confidence score (1-10 scale) and
 - **3-4**: Low confidence - weak connection or speculative inference
 - **1-2**: Very low confidence - highly uncertain or tangential
 
-### Color Coding in UI:
-- 🟢 **Green** (8-10): High confidence
-- 🟡 **Yellow** (6-7): Moderate confidence
-- 🟠 **Orange** (4-5): Low confidence
-- 🔴 **Red** (1-3): Very low confidence
-
-### Pass-Specific Scoring:
-- **Pass 2 Relations**: Confidence based on how explicitly the relation is stated in the paper
-- **Pass 3 Inferred Elements**: Confidence based on logical soundness and contextual relevance
-- **Overall Confidence**: Aggregate score for the entire analysis quality
-
-Use these scores to filter or prioritize connections when working with the extracted logic graph.
 
 ## 🎨 Graph Visualization
 
@@ -240,11 +212,7 @@ Use these scores to filter or prioritize connections when working with the extra
 ## 🔗 Supported Relations
 
 ### Problem-to-Problem (L3→L3)
-- `causes` - One research problem leads to or creates another
-- `contributes-to` - One problem contributes to a broader problem
-- `related-to` - Problems are connected or complementary
-- `extends` - One problem builds upon another
-- `conflicts` - Mutually exclusive problem framings
+- `causes`, `contributes-to`, `related-to`, `extends`, `conflicts`
 
 ### Cross-Level (Problem-Solving Flow)
 - `formulated-as`, `reduced-to`, `modeled-as` - Problem → Formulation (L3→L2)
@@ -252,10 +220,7 @@ Use these scores to filter or prioritize connections when working with the extra
 - `implements`, `approximates` - Solution → Formulation (L1→L2)
 
 ### Within-Level (L2→L2, L1→L1)
-- `related-to` - Concepts are connected
-- `improves`, `extends` - Incremental improvements
-- `conflicts` - Contradictory approaches
-- `is-part-of` - Component relationship
+- `related-to`, `improves`, `extends`, `conflicts`, `is-part-of`
 
 ### Dependencies & Validation
 - `requires`, `enables` - Prerequisites
@@ -267,80 +232,58 @@ Edit settings in the sidebar:
 - **LLM Model**: Choose from supported models (Claude 3.5 Sonnet, GPT-4o, GPT-4 Turbo, Llama 3.1 70B)
 - **Max Characters**: Adjust text processing limit (5,000 - 30,000 characters)
 - **Enable Pass 3: Contextual Inference**: Toggle to enable/disable inference of additional context
-  - When enabled: Adds inferred nodes and relations (uses extra tokens)
-  - When disabled: Only uses content explicitly stated in the paper
 
 ### Customizing Prompts
 
-The system uses three specialized prompts that can be customized:
-
-1. **`prompts/paper_to_logicgraph.txt`**: Controls Pass 1 (node extraction)
-2. **`prompts/find_relations.txt`**: Controls Pass 2 (relation finding)
-3. **`prompts/infer_context.txt`**: Controls Pass 3 (contextual inference)
-
-Modify these files to adjust how the LLM analyzes papers and extracts logic graphs.
+The system uses specialized prompts that can be customized in the `prompts/` directory:
+- `paper_to_logicgraph.txt`: Controls Pass 1 (node extraction)
+- `find_relations.txt`: Controls Pass 2 (relation finding)
+- `infer_context.txt`: Controls Pass 3 (contextual inference)
+- `cross_paper_relations.txt`: Cross-paper relation finding
+- `cross_researcher_relations.txt`: Cross-researcher analysis
 
 ## 📊 Example Usage
 
 ### Single Paper Mode
-
-1. **Upload**: Upload a research paper PDF
-2. **Extract**: Click "Extract Text from PDF" (uses smart section-aware extraction)
-3. **Configure** (Optional): In sidebar, adjust settings:
-   - Select LLM model
-   - Adjust max characters
-   - Enable/disable Pass 3 (Contextual Inference)
-4. **Analyze**: Navigate to "Analysis" tab and click "Analyze Paper with LLM"
-   - Pass 1: Extracts all nodes
-   - Pass 2: Finds all relations with confidence scores
-   - Pass 3 (if enabled): Infers additional context
-5. **Review**: View extracted nodes, relations, confidence scores, and token usage
-6. **Visualize**: View interactive graph in "Visualization" tab
-   - Hierarchical layout shows problem → formulation → solution flow
-   - Hover over nodes/edges to see confidence scores and explanations
-7. **Export**: Download JSON, HTML, or graph structure from "Export" tab
+1. Upload a research paper PDF
+2. Extract text from PDF
+3. Configure settings (model, max chars, Pass 3)
+4. Analyze paper with LLM
+5. Review extracted nodes, relations, and confidence scores
+6. Visualize interactive graph
+7. Export JSON or HTML
 
 ### Multi-Paper Mode
+1. Select "Multi-Paper Mode"
+2. Upload 2-5 research papers (PDFs)
+3. Extract text from all papers
+4. Analyze all papers & find cross-paper relations
+5. Review per-paper results and cross-paper relations
+6. Visualize combined graph with color-coded papers
+7. Export multi-paper analysis JSON or HTML
 
-1. **Select Mode**: Click "📚 Multi-Paper Mode" at the top
-2. **Upload**: Upload 2-5 research papers (PDFs)
-3. **Extract**: Click "Extract Text from All Papers"
-4. **Configure**: Adjust settings in sidebar (same as single paper mode)
-5. **Analyze**: Click "Analyze All Papers & Find Cross-Paper Relations"
-   - Phase 1: Analyzes each paper individually
-   - Phase 2: Finds cross-paper relations
-6. **Review**: View per-paper results and cross-paper relations
-7. **Visualize**: View combined graph with color-coded papers and magenta cross-paper edges
-8. **Export**: Download multi-paper analysis JSON or HTML
-
-For detailed multi-paper mode instructions, see [MULTI_PAPER_MODE.md](MULTI_PAPER_MODE.md)
+For detailed instructions, see [MULTI_PAPER_MODE.md](MULTI_PAPER_MODE.md)
 
 ## 🔐 API Keys
 
 This project uses OpenRouter for LLM access. Get your API key at:
 https://openrouter.ai/
 
-## 📈 Features & Roadmap
+## ✅ Implemented Features
 
-### ✅ Implemented Features:
 - ✅ Multi-pass analysis system (2-pass or 3-pass)
 - ✅ Multi-paper comparison mode (2-5 papers)
 - ✅ Cross-paper relation detection
+- ✅ Cross-researcher analysis mode
+- ✅ Embedding visualization (3D)
+- ✅ HLG semantic search and subgraph extraction
+- ✅ Collaboration proposal generation
 - ✅ Confidence scoring for all relations
 - ✅ Contextual inference (Pass 3)
 - ✅ Section-aware PDF extraction
 - ✅ Token usage tracking
 - ✅ Visual distinction for inferred elements
 - ✅ Level 3→Level 3 problem relations
-
-### 🔮 Future Extensions:
-- **Graph Diffusion Mode**: Generate variations of logic graphs
-- **Cross-paper Comparison**: Compare multiple papers
-- **Ontology Layer**: Standardized concept vocabulary
-- **Embedding Layer**: Convert graphs to vectors for clustering
-- **Batch Processing**: Analyze multiple papers at once
-- **Citation Analysis**: Extract and visualize paper citations
-- **Custom Relation Types**: User-defined relation categories
 
 ## 🐛 Troubleshooting
 
@@ -374,9 +317,8 @@ pip install --upgrade -r requirements.txt
 - **Inferred elements not showing**: Ensure Pass 3 is enabled in settings
 - **Tooltips not appearing**: Hover directly over nodes or edges
 
-## 💡 Best Practices & Tips
+## 💡 Best Practices
 
-### For Best Results:
 1. **Use well-structured papers**: Papers with clear sections (Abstract, Methods, Results) work best
 2. **Start without Pass 3**: First analyze with 2-pass mode to see paper-grounded results, then enable Pass 3 for context
 3. **Adjust max characters**: For very long papers, increase the limit; for focused analysis, decrease it
@@ -384,10 +326,6 @@ pip install --upgrade -r requirements.txt
 5. **Customize prompts**: Modify prompts in `prompts/` directory to focus on specific aspects of papers
 6. **Export early**: Save JSON outputs for each analysis to compare different models or settings
 
-### Recommended Workflow:
-1. **Quick analysis** (2-pass, 10k chars, Claude 3.5 Sonnet) - Fast, paper-focused
-2. **Deep analysis** (3-pass, 20k chars, Claude 3.5 Sonnet) - Comprehensive with context
-3. **Compare results** - Look at differences between 2-pass and 3-pass outputs
 
 ### Model Selection:
 - **Claude 3.5 Sonnet**: Best overall performance, excellent reasoning (recommended)
@@ -419,5 +357,3 @@ For issues and questions, please open an issue on GitHub.
 - Paper characteristics (length, field, structure)
 - Settings used (model, max chars, Pass 3 enabled/disabled)
 - Token usage statistics if available
-
-
