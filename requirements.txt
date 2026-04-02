@@ -13,4 +13,5 @@ transformers>=4.30.0
 torch>=2.0.0
 scipy>=1.9.0
 matplotlib>=3.5.0
+python-docx>=1.0.0
 

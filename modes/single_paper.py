@@ -5,7 +5,10 @@ Render Single Paper Mode
 import streamlit as st
 import json
 import tempfile
+import os
+import io
 import streamlit.components.v1 as components
+from docx import Document
 from pdf_extractor import extract_text_from_pdf_bytes, get_pdf_metadata
 from llm_parser import LLMParser
 from graph_builder import GraphBuilder
@@ -13,74 +16,194 @@ from utils import render_confidence_badge, get_node_level_badge, render_prompt_c
 
 def render_single_paper_mode():
     """Render the single paper analysis mode."""
+    def _extract_guideline_text(uploaded_guideline_file):
+        """Extract plain text from uploaded guideline file."""
+        if uploaded_guideline_file is None:
+            return None
+
+        file_name = uploaded_guideline_file.name or ""
+        ext = file_name.lower().rsplit(".", 1)[-1] if "." in file_name else ""
+        file_bytes = uploaded_guideline_file.read()
+
+        if not file_bytes:
+            raise ValueError("Uploaded guideline file is empty.")
+
+        if ext in ["txt", "md"]:
+            for encoding in ["utf-8", "utf-8-sig", "gb18030", "latin-1"]:
+                try:
+                    text = file_bytes.decode(encoding)
+                    return text.strip()
+                except UnicodeDecodeError:
+                    continue
+            raise ValueError("Could not decode text guideline file.")
+
+        if ext == "pdf":
+            text, _ = extract_text_from_pdf_bytes(
+                file_bytes,
+                section_aware=False,
+                max_chars=50000
+            )
+            return (text or "").strip()
+
+        if ext == "docx":
+            doc = Document(io.BytesIO(file_bytes))
+            paragraphs = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
+            return "\n".join(paragraphs).strip()
+
+        raise ValueError("Unsupported guideline format.")
+
+    # Initialize session state for hierarchy schema
+    if 'hierarchy_schema' not in st.session_state:
+        st.session_state.hierarchy_schema = None
+    
     # Main content
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(["📁 Load JSON", "📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "🔍 Self-Evaluation", "💾 Export", "✏️ Customize Prompts"])
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(["📁 Load JSON", "📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "💾 Export", "📝 Proposal", "✏️ Customize Prompts"])
     
     # Tab 1: Load JSON
     with tab1:
         st.header("📁 Load Analysis from JSON")
         
         st.markdown("""
-        **Quick Start: Upload Previously Exported Analysis**
+        **Quick Start: Upload Previously Exported Analysis or Hierarchy Schema**
         
-        Skip the PDF extraction and LLM analysis steps by uploading a JSON file that was exported from a previous analysis.
+        You can upload two types of JSON files:
+        1. **HLG Analysis JSON**: Previously exported analysis results (instant visualization)
+        2. **Hierarchy Schema JSON**: Schema from Hierarchy Discovery Mode (use for new analysis)
         
         **Benefits:**
         - ✅ Instant visualization without LLM API costs
         - 📊 Share analysis results with collaborators
         - 💾 Review past analyses offline
         - ⚡ No waiting for API calls
-        
-        **Compatible Files:**
-        - Files exported from 'Export' tab → 'Download HLG JSON'
-        - Any valid hierarchical logic graph JSON with Level1, Level2, Level3 structure
+        - 🔍 Use custom hierarchy schemas for domain-specific analysis
         """)
         
         st.markdown("---")
         
-        uploaded_json = st.file_uploader(
-            "Choose a JSON file",
-            type=['json'],
-            key="json_upload_tab",
-            help="Upload a hierarchical logic graph JSON file exported from a previous analysis"
-        )
+        # Two file uploaders: one for HLG, one for hierarchy schema
+        col1, col2 = st.columns(2)
         
+        with col1:
+            st.subheader("📊 Load HLG Analysis")
+            uploaded_json = st.file_uploader(
+                "Choose an HLG JSON file",
+                type=['json'],
+                key="json_upload_tab",
+                help="Upload a hierarchical logic graph JSON file exported from a previous analysis"
+            )
+        
+        with col2:
+            st.subheader("🔍 Load Hierarchy Schema")
+            uploaded_schema = st.file_uploader(
+                "Choose a Hierarchy Schema JSON",
+                type=['json'],
+                key="schema_upload_tab",
+                help="Upload a hierarchy schema JSON exported from Hierarchy Discovery Mode"
+            )
+        
+        # Handle HLG JSON upload
         if uploaded_json is not None:
             try:
                 json_content = json.loads(uploaded_json.read().decode('utf-8'))
                 
-                # Validate basic structure
-                required_keys = ["Level3", "Level2", "Level1"]
-                if all(key in json_content for key in required_keys):
+                # Check if it's an HLG analysis (has Level keys) or hierarchy discovery export
+                has_levels = any(key.startswith("Level") and key[5:].isdigit() for key in json_content.keys())
+                has_schema = "hierarchy_schema" in json_content
+                
+                if has_levels:
+                    # It's an HLG analysis JSON
                     st.session_state.hlg_data = json_content
                     st.session_state.processing_complete = True
                     
-                    st.success(f"✅ Successfully loaded: {uploaded_json.name}")
+                    st.success(f"✅ Successfully loaded HLG analysis: {uploaded_json.name}")
                     
-                    # Show preview of loaded data
-                    col1, col2, col3 = st.columns(3)
-                    with col1:
-                        st.metric("Level 3 Nodes", len(json_content.get("Level3", [])))
-                    with col2:
-                        st.metric("Level 2 Nodes", len(json_content.get("Level2", [])))
-                    with col3:
-                        st.metric("Level 1 Nodes", len(json_content.get("Level1", [])))
+                    # Count nodes by level dynamically
+                    level_counts = {}
+                    for key in json_content.keys():
+                        if key.startswith("Level") and key[5:].isdigit():
+                            level_counts[key] = len(json_content.get(key, []))
+                    
+                    # Display metrics
+                    cols = st.columns(min(len(level_counts), 4))
+                    for idx, (level, count) in enumerate(sorted(level_counts.items(), reverse=True)):
+                        if idx < len(cols):
+                            with cols[idx]:
+                                st.metric(f"{level} Nodes", count)
                     
                     st.info("💡 Go to the 'Visualization' tab to see the interactive graph!")
                     
                     # Show quick preview
                     with st.expander("👁️ Preview Loaded Data"):
                         st.json(json_content)
+                elif has_schema:
+                    # It's a hierarchy discovery export - extract just the schema
+                    st.session_state.hierarchy_schema = json_content["hierarchy_schema"]
+                    st.success(f"✅ Successfully loaded hierarchy schema from: {uploaded_json.name}")
+                    
+                    # Show schema info
+                    levels = json_content["hierarchy_schema"].get("hierarchy_levels", [])
+                    st.info(f"💡 Loaded schema with {len(levels)} levels. Go to 'Upload PDF' and 'Analysis' tabs to use it!")
+                    
+                    with st.expander("👁️ Preview Hierarchy Schema"):
+                        st.json(json_content["hierarchy_schema"])
                 else:
-                    st.error("❌ Invalid JSON format. Missing required keys: Level3, Level2, or Level1")
-                    st.info("💡 Make sure you're uploading a file exported from this application's 'Export' tab.")
+                    st.error("❌ Invalid JSON format. Expected HLG analysis or hierarchy schema.")
+                    st.info("💡 Make sure you're uploading a file exported from this application.")
                     
             except json.JSONDecodeError as e:
                 st.error(f"❌ Invalid JSON file: {str(e)}")
             except Exception as e:
                 st.error(f"❌ Error loading JSON: {str(e)}")
-        else:
-            st.info("👆 Upload a JSON file to get started, or go to 'Upload PDF' tab to analyze a new paper")
+        
+        # Handle hierarchy schema upload (separate uploader)
+        if uploaded_schema is not None:
+            try:
+                schema_content = json.loads(uploaded_schema.read().decode('utf-8'))
+                
+                # Check if it's a hierarchy discovery export or just schema
+                if "hierarchy_schema" in schema_content:
+                    st.session_state.hierarchy_schema = schema_content["hierarchy_schema"]
+                    st.success(f"✅ Successfully loaded hierarchy schema: {uploaded_schema.name}")
+                elif "hierarchy_levels" in schema_content:
+                    # It's just the schema itself
+                    st.session_state.hierarchy_schema = schema_content
+                    st.success(f"✅ Successfully loaded hierarchy schema: {uploaded_schema.name}")
+                else:
+                    st.error("❌ Invalid hierarchy schema format. Missing 'hierarchy_schema' or 'hierarchy_levels' key.")
+                    return
+                
+                # Show schema info
+                levels = st.session_state.hierarchy_schema.get("hierarchy_levels", [])
+                levels.sort(key=lambda x: x.get("level", 0))
+                
+                st.info(f"💡 Loaded schema with {len(levels)} levels. Go to 'Upload PDF' and 'Analysis' tabs to use it!")
+                
+                # Display level information
+                st.markdown("### 📊 Schema Levels:")
+                for level_info in levels:
+                    level_num = level_info.get("level", 0)
+                    level_name = level_info.get("name", f"Level {level_num}")
+                    with st.expander(f"**Level {level_num}: {level_name}**"):
+                        st.markdown(level_info.get("description", ""))
+                
+                with st.expander("👁️ Full Schema JSON"):
+                    st.json(st.session_state.hierarchy_schema)
+                    
+            except json.JSONDecodeError as e:
+                st.error(f"❌ Invalid JSON file: {str(e)}")
+            except Exception as e:
+                st.error(f"❌ Error loading schema: {str(e)}")
+        
+        # Show current status
+        if not uploaded_json and not uploaded_schema:
+            st.info("👆 Upload an HLG JSON file to visualize, or a hierarchy schema to use for new analysis")
+        
+        # Display current schema status
+        if st.session_state.hierarchy_schema:
+            st.markdown("---")
+            st.success("✅ **Hierarchy Schema Loaded** - Will be used for next analysis")
+            levels = st.session_state.hierarchy_schema.get("hierarchy_levels", [])
+            st.caption(f"Schema has {len(levels)} levels. Upload a PDF and run analysis to use this schema.")
     
     # Tab 2: Upload PDF
     with tab2:
@@ -155,12 +278,23 @@ def render_single_paper_mode():
         if not st.session_state.extracted_text:
             st.warning("⚠️ Please upload and extract text from a PDF first (Tab: Upload)")
         else:
+            # Show schema status if loaded
+            schema_status = ""
+            if st.session_state.hierarchy_schema:
+                levels = st.session_state.hierarchy_schema.get("hierarchy_levels", [])
+                levels.sort(key=lambda x: x.get("level", 0))
+                level_names = [f"Level {l.get('level')} ({l.get('name')})" for l in levels]
+                schema_status = f"<br>🔍 Using Custom Schema: {', '.join(level_names)}"
+            else:
+                schema_status = "<br>📋 Using Default Schema: Level 3 (Problems) → Level 2 (Frameworks) → Level 1 (Solutions)"
+            
             st.markdown(f"""
             <div class="info-box">
             <strong>Ready for Analysis</strong><br>
             Text length: {len(st.session_state.extracted_text)} characters<br>
             Model: {st.session_state.model}<br>
             Pass 3 (Inference): {"✅ Enabled" if st.session_state.get('enable_inference', False) else "❌ Disabled"}
+            {schema_status}
             </div>
             """, unsafe_allow_html=True)
             
@@ -170,12 +304,21 @@ def render_single_paper_mode():
                         # Initialize parser
                         parser = LLMParser(model=st.session_state.model)
                         
-                        # Parse the paper (with optional Pass 3)
-                        hlg_data = parser.parse_paper(
-                            st.session_state.extracted_text,
-                            max_chars=st.session_state.max_chars,
-                            enable_inference=st.session_state.get('enable_inference', False)
-                        )
+                        # Use schema-based parsing if schema is loaded, otherwise use default
+                        if st.session_state.hierarchy_schema:
+                            hlg_data = parser.parse_document_with_schema(
+                                st.session_state.extracted_text,
+                                st.session_state.hierarchy_schema,
+                                max_chars=st.session_state.max_chars,
+                                enable_inference=st.session_state.get('enable_inference', False)
+                            )
+                        else:
+                            # Parse the paper with default 3-level hierarchy (with optional Pass 3)
+                            hlg_data = parser.parse_paper(
+                                st.session_state.extracted_text,
+                                max_chars=st.session_state.max_chars,
+                                enable_inference=st.session_state.get('enable_inference', False)
+                            )
                         
                         st.session_state.hlg_data = hlg_data
                         st.session_state.processing_complete = True
@@ -264,28 +407,63 @@ def render_single_paper_mode():
                         
                         st.markdown("---")
                         
-                        # Display results
+                        # Display results - handle dynamic levels
                         st.subheader("📊 Extracted Logic Graph")
                         
-                        col1, col2, col3 = st.columns(3)
+                        # Get all level keys dynamically
+                        level_keys = [key for key in hlg_data.keys() if key.startswith("Level") and key[5:].isdigit()]
+                        level_keys.sort(key=lambda x: int(x[5:]), reverse=True)  # Sort by level number, highest first
                         
-                        with col1:
-                            st.markdown("### 🔵 Level 3: Problems")
-                            st.caption("Research field problems & challenges")
-                            for item in hlg_data.get("Level3", []):
-                                st.markdown(f"- {item}")
+                        # Get level names from schema if available
+                        level_names = {}
+                        if st.session_state.hierarchy_schema:
+                            for level_info in st.session_state.hierarchy_schema.get("hierarchy_levels", []):
+                                level_num = level_info.get("level", 0)
+                                level_key = f"Level{level_num}"
+                                level_names[level_key] = {
+                                    "name": level_info.get("name", f"Level {level_num}"),
+                                    "description": level_info.get("description", "")
+                                }
                         
-                        with col2:
-                            st.markdown("### 🟣 Level 2: Frameworks")
-                            st.caption("Mathematical/conceptual frameworks")
-                            for item in hlg_data.get("Level2", []):
-                                st.markdown(f"- {item}")
+                        # Default level names if no schema
+                        default_names = {
+                            "Level3": {"name": "Problems", "description": "Research field problems & challenges"},
+                            "Level2": {"name": "Frameworks", "description": "Mathematical/conceptual frameworks"},
+                            "Level1": {"name": "Solutions", "description": "Technical implementations & algorithms"}
+                        }
                         
-                        with col3:
-                            st.markdown("### ⚫ Level 1: Solutions")
-                            st.caption("Technical implementations & algorithms")
-                            for item in hlg_data.get("Level1", []):
-                                st.markdown(f"- {item}")
+                        # Display levels in columns (up to 3 columns)
+                        num_levels = len(level_keys)
+                        if num_levels > 0:
+                            cols = st.columns(min(num_levels, 3))
+                            
+                            for idx, level_key in enumerate(level_keys):
+                                col_idx = idx % 3
+                                with cols[col_idx]:
+                                    # Get level info
+                                    if level_key in level_names:
+                                        level_info = level_names[level_key]
+                                        level_title = f"Level {level_key[5:]}: {level_info['name']}"
+                                        level_desc = level_info['description']
+                                    else:
+                                        level_info = default_names.get(level_key, {"name": level_key, "description": ""})
+                                        level_title = f"{level_key}: {level_info['name']}"
+                                        level_desc = level_info['description']
+                                    
+                                    st.markdown(f"### {level_title}")
+                                    if level_desc:
+                                        st.caption(level_desc)
+                                    
+                                    items = hlg_data.get(level_key, [])
+                                    if items:
+                                        for item in items:
+                                            st.markdown(f"- {item}")
+                                    else:
+                                        st.caption("(No nodes extracted)")
+                                    
+                                    # If we have more than 3 levels, continue in new rows
+                                    if idx > 0 and (idx + 1) % 3 == 0 and idx + 1 < num_levels:
+                                        cols = st.columns(min(num_levels - idx - 1, 3))
                         
                         # Relations with confidence scores (PAPER-BASED)
                         st.subheader("🔗 Relations from Paper")
@@ -458,11 +636,26 @@ def render_single_paper_mode():
                 # Display statistics
                 stats = builder.get_statistics()
                 
-                col1, col2, col3, col4 = st.columns(4)
-                col1.metric("Total Nodes", stats['total_nodes'])
-                col2.metric("Total Edges", stats['total_edges'])
-                col3.metric("Level 3", stats['level3_nodes'])
-                col4.metric("Level 2", stats['level2_nodes'])
+                # Get level counts dynamically
+                level_counts = {}
+                for key in st.session_state.hlg_data.keys():
+                    if key.startswith("Level") and key[5:].isdigit():
+                        level_counts[key] = len(st.session_state.hlg_data.get(key, []))
+                
+                # Display metrics
+                num_cols = min(len(level_counts) + 2, 6)  # Total nodes, edges, and level counts
+                cols = st.columns(num_cols)
+                
+                with cols[0]:
+                    st.metric("Total Nodes", stats['total_nodes'])
+                with cols[1]:
+                    st.metric("Total Edges", stats['total_edges'])
+                
+                # Display level counts
+                for idx, (level_key, count) in enumerate(sorted(level_counts.items(), key=lambda x: int(x[0][5:]), reverse=True)):
+                    if idx + 2 < num_cols:
+                        with cols[idx + 2]:
+                            st.metric(level_key, count)
                 
                 st.markdown("---")
                 
@@ -480,7 +673,25 @@ def render_single_paper_mode():
                             html_content = html_file.read()
                             components.html(html_content, height=750, scrolling=True)
                 
-                st.info("💡 **Tip**: Clear hierarchical layout! Level 3 (theory) at top, Level 2 (problems/methods) in middle, Level 1 (techniques) at bottom. Inferred nodes have dashed borders, inferred relations have dashed lines. You can drag nodes and zoom in/out!")
+                # Get level info for tip message
+                level_keys = [key for key in st.session_state.hlg_data.keys() if key.startswith("Level") and key[5:].isdigit()]
+                level_keys.sort(key=lambda x: int(x[5:]), reverse=True)
+                
+                if st.session_state.hierarchy_schema:
+                    levels_info = []
+                    for level_key in level_keys:
+                        level_num = int(level_key[5:])
+                        for level_info in st.session_state.hierarchy_schema.get("hierarchy_levels", []):
+                            if level_info.get("level") == level_num:
+                                levels_info.append(f"{level_key} ({level_info.get('name')})")
+                                break
+                        else:
+                            levels_info.append(level_key)
+                    levels_text = " → ".join(levels_info) if levels_info else " → ".join(level_keys)
+                else:
+                    levels_text = " → ".join(level_keys) if level_keys else "Level 3 → Level 2 → Level 1"
+                
+                st.info(f"💡 **Tip**: Clear hierarchical layout! {levels_text}. Inferred nodes have dashed borders, inferred relations have dashed lines. You can drag nodes and zoom in/out!")
                 
             except Exception as e:
                 st.error(f"❌ Error creating visualization: {str(e)}")
@@ -488,178 +699,8 @@ def render_single_paper_mode():
                 with st.expander("🐛 Error Details"):
                     st.code(traceback.format_exc())
     
-    # Tab 5: Self-Evaluation
+    # Tab 5: Export
     with tab5:
-        st.header("🔍 Self-Evaluation")
-        st.caption("Assess how well the HLG represents your paper")
-        
-        if not st.session_state.hlg_data or not st.session_state.extracted_text:
-            st.warning("⚠️ No analysis data available to evaluate")
-            
-            # Show helpful status
-            if st.session_state.extracted_text and not st.session_state.hlg_data:
-                st.info("💡 Text extracted but not analyzed yet. Go to 'Analysis' tab and click 'Analyze Paper with LLM'")
-            else:
-                st.info("💡 No data yet. Go to 'Load JSON' tab to upload a previous analysis, or 'Upload PDF' tab to start a new analysis")
-        else:
-            st.markdown("""
-            Evaluate your Hierarchical Logic Graph across three dimensions:
-            - **✓ Correctness**: Factual accuracy and proper grounding
-            - **⚡ Conciseness**: Signal-to-noise ratio and clarity
-            - **💡 Insightfulness**: Understanding value and narrative quality
-            """)
-            
-            st.markdown("---")
-            
-            # Two evaluation options
-            col1, col2 = st.columns(2)
-            
-            with col1:
-                st.subheader("⚡ Quick Evaluation")
-                st.caption("Instant • Free • Rule-based heuristics")
-                st.markdown("""
-                **What it checks:**
-                - Node connectivity and isolation
-                - Level balance (L3/L2/L1 distribution)
-                - Density (nodes per 1000 words)
-                - Cross-level connections
-                - Label length and clarity
-                
-                **Best for:** Fast quality check
-                """)
-                
-                if st.button("Run Quick Evaluation", key="quick_eval_btn"):
-                    with st.spinner("🔍 Running quick heuristic evaluation..."):
-                        try:
-                            parser = LLMParser(model=st.session_state.model)
-                            eval_result = parser.quick_evaluate_hlg(
-                                st.session_state.hlg_data,
-                                st.session_state.extracted_text
-                            )
-                            st.session_state.eval_result = eval_result
-                            st.success("✅ Quick evaluation complete!")
-                        except Exception as e:
-                            st.error(f"❌ Error during evaluation: {str(e)}")
-            
-            with col2:
-                st.subheader("🧠 Deep Evaluation")
-                st.caption("~30s • Uses tokens • LLM semantic analysis")
-                st.markdown("""
-                **What it checks:**
-                - Semantic accuracy vs paper
-                - Missing critical concepts
-                - Hallucinations or errors
-                - Insightfulness and narrative
-                - Specific improvement suggestions
-                
-                **Best for:** Comprehensive quality assessment
-                """)
-                
-                if st.button("Run Deep Evaluation", key="deep_eval_btn"):
-                    with st.spinner("🧠 Running deep LLM evaluation... This may take ~30 seconds..."):
-                        try:
-                            parser = LLMParser(model=st.session_state.model)
-                            eval_result = parser.deep_evaluate_hlg(
-                                st.session_state.hlg_data,
-                                st.session_state.extracted_text
-                            )
-                            st.session_state.eval_result = eval_result
-                            st.success("✅ Deep evaluation complete!")
-                            
-                            # Show token usage
-                            if "_token_usage" in eval_result:
-                                usage = eval_result["_token_usage"]
-                                with st.expander("🔢 Token Usage"):
-                                    st.write(f"**Prompt tokens:** {usage['prompt_tokens']:,}")
-                                    st.write(f"**Completion tokens:** {usage['completion_tokens']:,}")
-                                    st.write(f"**Total tokens:** {usage['total_tokens']:,}")
-                        except Exception as e:
-                            st.error(f"❌ Error during evaluation: {str(e)}")
-                            import traceback
-                            with st.expander("🐛 Error Details"):
-                                st.code(traceback.format_exc())
-            
-            # Display evaluation results
-            if 'eval_result' in st.session_state and st.session_state.eval_result:
-                st.markdown("---")
-                eval_result = st.session_state.eval_result
-                eval_type = eval_result.get("evaluation_type", "unknown")
-                
-                # Overall score banner
-                overall_score = eval_result.get("overall_score", 0)
-                score_color = "#50C878" if overall_score >= 8 else "#FFD700" if overall_score >= 6 else "#FFA500" if overall_score >= 4 else "#E85D75"
-                
-                st.markdown(f"""
-                <div style="background: linear-gradient(135deg, {score_color}30 0%, {score_color}10 100%); 
-                            padding: 20px; border-radius: 10px; border-left: 5px solid {score_color}; margin: 20px 0;">
-                    <h2 style="margin: 0; color: {score_color};">📊 Overall Quality: {overall_score}/10</h2>
-                    <p style="margin: 10px 0 0 0; font-size: 1.1em;">{eval_result.get('overall_assessment', '')}</p>
-                    <p style="margin: 5px 0 0 0; font-size: 0.9em; opacity: 0.8;">
-                        {'⚡ Quick Heuristic Evaluation' if eval_type == 'quick_heuristic' else '🧠 Deep LLM Evaluation'}
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-                
-                # Three dimensions
-                col1, col2, col3 = st.columns(3)
-                
-                with col1:
-                    correctness = eval_result.get("correctness", {})
-                    score = correctness.get("score", 0)
-                    st.markdown(f"### ✓ Correctness: {score}/10")
-                    st.caption(correctness.get("explanation", ""))
-                    
-                    if correctness.get("strengths"):
-                        with st.expander("✓ Strengths"):
-                            for strength in correctness["strengths"]:
-                                st.markdown(f"- {strength}")
-                    
-                    if correctness.get("issues"):
-                        with st.expander("⚠ Issues Found", expanded=True):
-                            for issue in correctness["issues"]:
-                                st.markdown(f"**{issue.get('type', 'Issue')}**: {issue.get('description', '')}")
-                
-                with col2:
-                    conciseness = eval_result.get("conciseness", {})
-                    score = conciseness.get("score", 0)
-                    st.markdown(f"### ⚡ Conciseness: {score}/10")
-                    st.caption(conciseness.get("explanation", ""))
-                    
-                    if conciseness.get("suggestions"):
-                        with st.expander("💡 Suggestions", expanded=True):
-                            for suggestion in conciseness["suggestions"]:
-                                st.markdown(f"- {suggestion}")
-                    
-                    if conciseness.get("issues"):
-                        with st.expander("⚠ Issues Found"):
-                            for issue in conciseness["issues"]:
-                                st.markdown(f"**{issue.get('type', 'Issue')}**: {issue.get('description', '')}")
-                
-                with col3:
-                    insightfulness = eval_result.get("insightfulness", {})
-                    score = insightfulness.get("score", 0)
-                    st.markdown(f"### 💡 Insightfulness: {score}/10")
-                    st.caption(insightfulness.get("explanation", ""))
-                    
-                    if insightfulness.get("strengths"):
-                        with st.expander("✓ Strengths"):
-                            for strength in insightfulness["strengths"]:
-                                st.markdown(f"- {strength}")
-                    
-                    if insightfulness.get("missing_insights"):
-                        with st.expander("💭 Could Add", expanded=True):
-                            for insight in insightfulness["missing_insights"]:
-                                st.markdown(f"- {insight}")
-                
-                # Improvement suggestions
-                if eval_result.get("improvement_suggestions"):
-                    st.markdown("---")
-                    st.markdown("### 🎯 Prioritized Improvement Suggestions")
-                    for i, suggestion in enumerate(eval_result["improvement_suggestions"], 1):
-                        st.markdown(f"{i}. {suggestion}")
-    
-    # Tab 6: Export
-    with tab6:
         st.header("💾 Export Results")
         
         # Show status at top of tab
@@ -756,6 +797,154 @@ def render_single_paper_mode():
                 )
             except Exception as e:
                 st.error(f"❌ Error generating graph structure: {str(e)}")
+    
+    # Tab 6: Proposal
+    with tab6:
+        st.header("📝 Research Proposal Generation")
+        st.markdown("""
+        Generate a research proposal based on your HLG analysis.
+        
+        **How it works:**
+        1. The system uses your extracted HLG (hierarchical logic graph) to generate a comprehensive research proposal
+        2. The proposal follows a typical research proposal structure (Introduction & Problem Statement, Research Objectives, Significance, Methodology, Expected Outcomes, etc.)
+        3. All research ideas from the HLG are incorporated into the proposal
+        4. You can choose the output language (English or Mandarin)
+        
+        **Note:** The proposal will be written at a high level, using future-oriented language to describe proposed concepts and approaches without detailed mathematical equations or specific numerical data.
+        """)
+        
+        # Initialize session state
+        if 'generated_summary' not in st.session_state:
+            st.session_state.generated_summary = None
+        if 'summary_language' not in st.session_state:
+            st.session_state.summary_language = "English"
+        
+        # Check if HLG data is available
+        if not st.session_state.hlg_data:
+            st.warning("⚠️ No HLG analysis data available. Please complete analysis first (Tab: Analysis)")
+            st.info("💡 Go to 'Analysis' tab to analyze a paper and extract its hierarchical logic graph")
+        else:
+            st.success("✅ HLG data available - Ready to generate proposal")
+            
+            st.markdown("---")
+            st.subheader("⚙️ Proposal Settings")
+            
+            # Language selection
+            summary_language = st.selectbox(
+                "Output Language:",
+                ["English", "Mandarin"],
+                index=0 if st.session_state.summary_language == "English" else 1,
+                key="summary_lang_select",
+                help="Choose the language for the generated proposal"
+            )
+            st.session_state.summary_language = summary_language
+
+            st.markdown("### 📎 Optional Writing Guideline")
+            guideline_file = st.file_uploader(
+                "Upload writing guideline (optional)",
+                type=["md", "txt", "pdf", "docx"],
+                key="proposal_guideline_upload",
+                help="Accepted formats: .md, .txt, .pdf, .docx"
+            )
+
+            guideline_text = None
+            if guideline_file is not None:
+                try:
+                    guideline_text = _extract_guideline_text(guideline_file)
+                    if guideline_text:
+                        st.success(f"✅ Guideline loaded: {guideline_file.name}")
+                        st.caption(f"Guideline length: {len(guideline_text):,} characters")
+                        with st.expander("👁️ Preview Guideline (first 1500 chars)"):
+                            st.text(guideline_text[:1500] + ("..." if len(guideline_text) > 1500 else ""))
+                    else:
+                        st.warning("⚠️ Guideline file loaded, but no readable text was found. It will be ignored.")
+                except Exception as e:
+                    st.error(f"❌ Failed to read guideline file: {str(e)}")
+                    guideline_text = None
+            
+            # Generate proposal section
+            st.markdown("---")
+            st.subheader("🚀 Generate Research Proposal")
+            
+            # Count nodes
+            node_count = sum(len(st.session_state.hlg_data.get(key, [])) for key in st.session_state.hlg_data.keys() if key.startswith('Level'))
+            
+            # Default model for proposal generation (Gemini)
+            proposal_model = "google/gemini-2.5-pro"
+            
+            st.markdown(f"""
+            <div class="info-box">
+            <strong>Ready to Generate Proposal</strong><br>
+            HLG Nodes: {node_count}<br>
+            Output Language: {summary_language}<br>
+            Model: {proposal_model} (Gemini - optimized for proposal generation)
+            </div>
+            """, unsafe_allow_html=True)
+            
+            if st.button("🚀 Generate Research Proposal"):
+                with st.spinner("🧠 Generating research proposal... This may take 2-3 minutes..."):
+                    try:
+                        parser = LLMParser(model=proposal_model)
+                        
+                        # Generate proposal
+                        summary = parser.generate_research_proposal_from_hlg(
+                            st.session_state.hlg_data,
+                            output_language=summary_language,
+                            max_chars=st.session_state.max_chars,
+                            writing_guideline=guideline_text
+                        )
+                        
+                        st.session_state.generated_summary = summary
+                        st.success("✅ Research proposal generated successfully!")
+                        
+                    except Exception as e:
+                        st.error(f"❌ Error generating proposal: {str(e)}")
+                        import traceback
+                        with st.expander("🐛 Error Details"):
+                            st.code(traceback.format_exc())
+            
+            # Display generated proposal
+            if st.session_state.generated_summary:
+                st.markdown("---")
+                st.subheader("📝 Generated Research Proposal")
+                
+                summary_text = st.session_state.generated_summary.get("summary_text", "")
+                token_usage = st.session_state.generated_summary.get("_token_usage", {})
+                
+                # Display proposal
+                st.markdown("### Proposal Content:")
+                st.markdown(summary_text)
+                
+                # Token usage
+                if token_usage:
+                    with st.expander("🔢 Token Usage"):
+                        st.write(f"**Prompt tokens:** {token_usage.get('prompt_tokens', 0):,}")
+                        st.write(f"**Completion tokens:** {token_usage.get('completion_tokens', 0):,}")
+                        st.write(f"**Total tokens:** {token_usage.get('total_tokens', 0):,}")
+                
+                # Download options
+                st.markdown("---")
+                st.subheader("💾 Download Proposal")
+                
+                col1, col2 = st.columns(2)
+                
+                with col1:
+                    # Download as Markdown
+                    st.download_button(
+                        label="📥 Download as Markdown",
+                        data=summary_text,
+                        file_name="research_proposal.md",
+                        mime="text/markdown"
+                    )
+                
+                with col2:
+                    # Download as Text
+                    st.download_button(
+                        label="📥 Download as Text",
+                        data=summary_text,
+                        file_name="research_proposal.txt",
+                        mime="text/plain"
+                    )
     
     # Tab 7: Customize Prompts
     with tab7:

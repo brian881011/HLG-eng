@@ -2,6 +2,28 @@
 
 An AI-powered application that extracts and visualizes hierarchical logic graphs from research papers using LLMs with a sophisticated multi-pass analysis system.
 
+## 🧭 High-Level Overview
+
+### Purpose
+- Transform research documents into structured knowledge represented as a three-level Hierarchical Logic Graph (HLG).
+- Enable comparison, discovery, and insight across documents, authors, and domains.
+
+### Core Concept: Hierarchical Logic Graph (HLG)
+- **Level 3 (Problem)** → field problems and challenges
+- **Level 2 (Formulation)** → conceptual/mathematical framings of problems
+- **Level 1 (Solution)** → techniques and methods addressing the formulations
+- Narrative flow: **Problem → Formulation → Solution**
+
+### Logic Flows (Modes)
+- **Single Document Analysis**: Extract key ideas, map them to the three levels, connect relationships, and present a coherent narrative.
+- **Multi-Document Comparison**: Juxtapose multiple HLGs to reveal overlaps, differences, and thematic clusters.
+- **Cross-Researcher Analysis**: Compare two researchers’ HLGs to surface complementary strengths and collaboration paths.
+- **Hierarchy Discovery**: From several similar documents, discover a shared schema, then apply it to extract per-document graphs; visualize aggregate structure.
+- **HLG Search**: Query existing HLGs to retrieve relevant subgraphs and concepts.
+- **Collaboration Proposals**: Generate collaboration ideas grounded in shared or complementary structures.
+- **Assessment**: Evaluate a document against criteria; summarize strengths, gaps, and alignment.
+- **Baseline Proposal**: Produce a research proposal from a source document’s structure and content.
+
 ## 🎯 Overview
 
 This tool automatically analyzes research papers (PDF) and generates a **three-level Hierarchical Logic Graph (HLG)** following a problem-solving narrative:
@@ -13,7 +35,7 @@ The structure follows: **Problem → Formulation → Solution**
 
 ## 🚀 Modes
 
-The application provides **6 analysis modes**:
+The application provides **7 analysis modes**:
 
 1. **📄 Single Paper Mode**: Analyze one research paper and extract its logic graph
 2. **📚 Multi-Paper Mode**: Compare 2-5 papers and identify cross-paper relations
@@ -21,6 +43,7 @@ The application provides **6 analysis modes**:
 4. **🌐 Embedding Mode**: 3D visualization of multi-paper nodes using embeddings
 5. **🔍 HLG Search Mode**: Semantic search and subgraph extraction from HLG databases
 6. **🤝 Collaboration Proposals**: Generate collaboration proposals from cross-researcher analysis
+7. **🔍 Hierarchy Discovery Mode**: Discover shared hierarchical structure from multiple documents and extract graphs using the discovered schema
 
 ## 🔍 Multi-Pass Analysis System
 
@@ -98,14 +121,16 @@ research-logic-graph/
 │   ├── infer_context.txt           # Pass 3: Contextual inference prompt
 │   ├── cross_paper_relations.txt   # Cross-paper relation finding
 │   ├── cross_researcher_relations.txt  # Cross-researcher analysis
-│   └── evaluate_hlg.txt            # HLG evaluation prompt
+│   ├── evaluate_hlg.txt            # HLG evaluation prompt
+│   └── discover_hierarchy.txt     # Hierarchy discovery prompt
 ├── modes/
 │   ├── single_paper.py             # Single paper mode
 │   ├── multi_paper.py              # Multi-paper mode
 │   ├── cross_researcher.py         # Cross-researcher mode
 │   ├── embedding.py                # Embedding visualization mode
 │   ├── hlg_search.py               # HLG search mode
-│   └── collaboration_proposals.py  # Collaboration proposals mode
+│   ├── collaboration_proposals.py  # Collaboration proposals mode
+│   └── hierarchy_discovery.py      # Hierarchy discovery mode
 ├── examples/
 │   └── BETag_output.json           # Example output
 └── papers/                         # Sample research papers (optional)
@@ -278,6 +303,8 @@ https://openrouter.ai/
 - ✅ Embedding visualization (3D)
 - ✅ HLG semantic search and subgraph extraction
 - ✅ Collaboration proposal generation
+- ✅ **Hierarchy discovery mode** - Discover shared structure from multiple documents
+- ✅ **Dynamic schema extraction** - Extract graphs using discovered hierarchical schemas
 - ✅ Confidence scoring for all relations
 - ✅ Contextual inference (Pass 3)
 - ✅ Section-aware PDF extraction

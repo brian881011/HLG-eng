@@ -22,7 +22,10 @@ from modes import (
     render_cross_researcher_mode,
     render_embedding_mode,
     render_hlg_search_mode,
-    render_collaboration_proposals_mode
+    render_collaboration_proposals_mode,
+    render_hierarchy_discovery_mode,
+    render_assessment_mode,
+    render_baseline_mode,
 )
 
 
@@ -33,112 +36,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
-
-def load_custom_css():
-    """Load custom CSS for better styling."""
-    st.markdown("""
-    <style>
-    .main-header {
-        font-size: 3rem;
-        font-weight: bold;
-        color: #4A90E2;
-        text-align: center;
-        margin-bottom: 1rem;
-    }
-    .sub-header {
-        font-size: 1.2rem;
-        color: #666;
-        text-align: center;
-        margin-bottom: 2rem;
-    }
-    .stButton>button {
-        width: 100%;
-        background-color: #4A90E2;
-        color: white;
-        font-weight: bold;
-        border-radius: 8px;
-        padding: 0.5rem 1rem;
-        border: none;
-    }
-    .stButton>button:hover {
-        background-color: #357ABD;
-    }
-    .info-box {
-        padding: 1rem;
-        border-radius: 8px;
-        background-color: #f0f8ff;
-        border-left: 4px solid #4A90E2;
-        margin: 1rem 0;
-    }
-    .success-box {
-        padding: 1rem;
-        border-radius: 8px;
-        background-color: #f0fff4;
-        border-left: 4px solid #50C878;
-        margin: 1rem 0;
-    }
-    .error-box {
-        padding: 1rem;
-        border-radius: 8px;
-        background-color: #fff5f5;
-        border-left: 4px solid #E85D75;
-        margin: 1rem 0;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-
-def initialize_session_state():
-    """Initialize session state variables."""
-    # Single paper mode
-    if 'extracted_text' not in st.session_state:
-        st.session_state.extracted_text = None
-    if 'hlg_data' not in st.session_state:
-        st.session_state.hlg_data = None
-    if 'graph_html' not in st.session_state:
-        st.session_state.graph_html = None
-    if 'processing_complete' not in st.session_state:
-        st.session_state.processing_complete = False
-    
-    # Multi-paper mode
-    if 'multi_papers' not in st.session_state:
-        st.session_state.multi_papers = []  # List of {id, name, text, hlg_data, color}
-    if 'multi_graph_data' not in st.session_state:
-        st.session_state.multi_graph_data = None
-    if 'multi_graph_html' not in st.session_state:
-        st.session_state.multi_graph_html = None
-    if 'multi_processing_complete' not in st.session_state:
-        st.session_state.multi_processing_complete = False
-    
-    # HLG search mode
-    if 'hlg_matching_nodes' not in st.session_state:
-        st.session_state.hlg_matching_nodes = None
-    if 'hlg_search_text' not in st.session_state:
-        st.session_state.hlg_search_text = None
-    if 'hlg_subgraph_html' not in st.session_state:
-        st.session_state.hlg_subgraph_html = None
-    
-    # Embedding mode
-    if 'embedding_data' not in st.session_state:
-        st.session_state.embedding_data = None
-    
-    # Cross-researcher mode
-    if 'cross_researcher_data' not in st.session_state:
-        st.session_state.cross_researcher_data = None
-    if 'researcher_1_hlg' not in st.session_state:
-        st.session_state.researcher_1_hlg = None
-    if 'researcher_2_hlg' not in st.session_state:
-        st.session_state.researcher_2_hlg = None
-    if 'cross_researcher_graph_html' not in st.session_state:
-        st.session_state.cross_researcher_graph_html = None
-    
-    # Debug: Log state status (comment out in production)
-    # st.sidebar.markdown("---")
-    # st.sidebar.caption("🔍 State Debug Info")
-    # st.sidebar.caption(f"extracted_text: {'✅' if st.session_state.extracted_text else '❌'}")
-    # st.sidebar.caption(f"hlg_data: {'✅' if st.session_state.hlg_data else '❌'}")
-    # st.sidebar.caption(f"processing_complete: {st.session_state.processing_complete}")
 
 
 def main():
@@ -153,9 +50,27 @@ def main():
     # Mode Selection
     mode = st.radio(
         "Select Mode:",
-        ["📄 Single Paper Mode", "📚 Multi-Paper Mode", "👥 Cross-Researcher Mode", "🌐 Embedding Mode", "🔍 HLG Search Mode", "🤝 Collaboration Proposals"],
+        [
+            "📄 Single Paper Mode",
+            "📚 Multi-Paper Mode",
+            "👥 Cross-Researcher Mode",
+            "🌐 Embedding Mode",
+            "🔍 HLG Search Mode",
+            "🤝 Collaboration Proposals",
+            "🔍 Hierarchy Discovery",
+            "📋 Assessment Mode",
+            "📝 Baseline Mode",
+        ],
         horizontal=True,
-        help="Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers | Cross-Researcher: Compare two researchers' HLGs | Embedding: 3D visualization of multi-paper nodes | HLG: Semantic search and subgraph extraction | Collaboration Proposals: Generate collaboration proposals from cross-researcher analysis"
+        help=(
+            "Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers | "
+            "Cross-Researcher: Compare two researchers' HLGs | Embedding: 3D visualization "
+            "of multi-paper nodes | HLG: Semantic search and subgraph extraction | "
+            "Collaboration Proposals: Generate collaboration proposals | "
+            "Hierarchy Discovery: Discover hierarchical structure from multiple documents | "
+            "Assessment Mode: Assess a document against custom criteria | "
+            "Baseline Mode: Generate research proposal directly from source document"
+        ),
     )
     
     st.markdown("---")
@@ -269,6 +184,35 @@ def main():
                 st.info("📝 Data loaded - Ready to generate proposals")
             else:
                 st.info("📝 Upload cross-researcher analysis JSON to generate proposals")
+        elif mode == "🔍 Hierarchy Discovery":
+            if st.session_state.discovery_complete and st.session_state.hierarchy_schema:
+                docs_with_graphs = sum(1 for doc in st.session_state.discovered_documents if doc.get('hlg_data'))
+                st.success(f"✅ Hierarchy Discovered ({len(st.session_state.discovered_documents)} documents, {docs_with_graphs} graphs extracted)")
+                st.caption("Your analysis data is available in all tabs")
+            elif st.session_state.discovered_documents:
+                st.info(f"📝 {len(st.session_state.discovered_documents)} Document(s) Ready - Discover hierarchy to continue")
+            else:
+                st.info("📝 Upload 3+ documents to discover their hierarchical structure")
+        elif mode == "📋 Assessment Mode":
+            if st.session_state.get("assessment_result"):
+                st.success("✅ Assessment Complete")
+                st.caption("Assessment results are available in the Results tab")
+            elif st.session_state.get("assessment_criteria") and st.session_state.get(
+                "assessment_document_text"
+            ):
+                st.info("📝 Criteria and document loaded - Ready to run assessment")
+            else:
+                st.info(
+                    "📝 Upload a criteria TXT file and a PDF/DOCX document in Assessment Mode to start"
+                )
+        elif mode == "📝 Baseline Mode":
+            if st.session_state.get("baseline_proposal"):
+                st.success("✅ Research Proposal Generated")
+                st.caption("Proposal is available for download")
+            elif st.session_state.get("baseline_document_text"):
+                st.info("📝 Document loaded - Ready to generate proposal")
+            else:
+                st.info("📝 Upload a PDF or TXT document in Baseline Mode to start")
         else:  # Cross-Researcher mode
             if st.session_state.cross_researcher_data:
                 st.success("✅ Cross-Researcher Analysis Complete")
@@ -295,6 +239,18 @@ def main():
     # ==================== COLLABORATION PROPOSALS MODE ====================
     elif mode == "🤝 Collaboration Proposals":
         render_collaboration_proposals_mode()
+    
+    # ==================== HIERARCHY DISCOVERY MODE ====================
+    elif mode == "🔍 Hierarchy Discovery":
+        render_hierarchy_discovery_mode()
+
+    # ==================== ASSESSMENT MODE ====================
+    elif mode == "📋 Assessment Mode":
+        render_assessment_mode()
+    
+    # ==================== BASELINE MODE ====================
+    elif mode == "📝 Baseline Mode":
+        render_baseline_mode()
     
     # ==================== CROSS-RESEARCHER MODE ====================
     else:  # Cross-Researcher mode

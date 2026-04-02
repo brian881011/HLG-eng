@@ -31,7 +31,8 @@ def generate_proposals(
     model: str,
     api_key: str,
     r1_name: str = "R1",
-    r2_name: str = "R2"
+    r2_name: str = "R2",
+    template_text: Optional[str] = None,
 ) -> Optional[List[Dict]]:
     """
     Generate collaboration proposals using LLM.
@@ -49,6 +50,21 @@ def generate_proposals(
         List of proposal dictionaries or None if generation fails
     """
     
+    template_block = ""
+    if template_text:
+        # Keep token usage bounded; templates can be long.
+        max_template_chars = 6000
+        trimmed = template_text.strip()
+        if len(trimmed) > max_template_chars:
+            trimmed = trimmed[:max_template_chars] + "\n\n[...TEMPLATE TRUNCATED...]"
+        template_block = f"""
+    
+    【写作模板（请严格参考其结构、章节组织、措辞风格与细节粒度）】
+    {trimmed}
+    
+    要求：你生成的合作议题在表达和组织方式上应尽可能贴近该模板，但仍必须严格满足下述 JSON 输出格式要求。
+    """
+    
     prompt = f"""
     作为一位资深的交叉学科研究顾问，请分析以下两位学者（{r1_name} 和 {r2_name}）的研究画像及他们之间潜在的关联。
     
@@ -64,6 +80,7 @@ def generate_proposals(
     
     【已识别的潜在关联 (Cross-Researcher Relations)】
     {json.dumps(cross_relations, indent=2, ensure_ascii=False)}
+    {template_block}
     
     请基于上述关联提出 2-3 个合作研究议题。
     
@@ -232,7 +249,8 @@ def generate_personalized_intro(
     target_name: str,
     partner_name: str,
     model: str,
-    api_key: str
+    api_key: str,
+    template_text: Optional[str] = None,
 ) -> Optional[str]:
     """
     Generate personalized introduction for a researcher.
@@ -250,11 +268,24 @@ def generate_personalized_intro(
         Introduction text or None if generation fails
     """
     
+    template_block = ""
+    if template_text:
+        max_template_chars = 4000
+        trimmed = template_text.strip()
+        if len(trimmed) > max_template_chars:
+            trimmed = trimmed[:max_template_chars] + "\n\n[...TEMPLATE TRUNCATED...]"
+        template_block = f"""
+    
+    【写作模板（请参考其语气、组织方式与表达风格）】
+    {trimmed}
+    """
+    
     prompt = f"""
     基于以下合作研究提案：
     
     **标题**: {proposal['title']}
     **描述**: {proposal['description']}
+    {template_block}
     
     请为学者 {target_name} 写一份个性化的备忘录。
     
@@ -322,7 +353,8 @@ def generate_detailed_collaboration_proposal(
     r1_name: str = "R1",
     r2_name: str = "R2",
     model: str = "anthropic/claude-3.5-sonnet",
-    api_key: str = None
+    api_key: str = None,
+    template_text: Optional[str] = None,
 ) -> Optional[str]:
     """
     Generate a detailed collaboration proposal elaborating on how the two researchers work together.
@@ -345,12 +377,25 @@ def generate_detailed_collaboration_proposal(
     r2_nodes = [node['name'] for node in proposal.get('r2_nodes', [])]
     sub_concepts = proposal.get('sub_concepts', [])
     
+    template_block = ""
+    if template_text:
+        max_template_chars = 6000
+        trimmed = template_text.strip()
+        if len(trimmed) > max_template_chars:
+            trimmed = trimmed[:max_template_chars] + "\n\n[...TEMPLATE TRUNCATED...]"
+        template_block = f"""
+
+【写作模板（请严格参考其结构、章节组织与写作风格；允许根据本议题适度调整章节标题，但整体风格应一致）】
+{trimmed}
+"""
+    
     prompt = f"""
 作为一位资深的跨学科研究合作规划专家，请基于以下合作研究提案，撰写一份研究合作提案，重点阐述两位学者如何通过各自的研究专长形成互补，共同创造研究价值。
 
 【合作研究提案】
 **标题**: {proposal['title']}
 **描述**: {proposal['description']}
+{template_block}
 
 【学者 {r1_name} 的研究专长】
 - 核心关注问题 (Level 3): {', '.join(r1_profile['goals'])}

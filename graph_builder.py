@@ -232,12 +232,13 @@ class GraphBuilder:
         if not eval_data:
             return {"node_issues": node_issues, "relation_issues": relation_issues, "missing_concepts": missing_concepts}
         
-        # Get all node names from HLG for matching
+        # Get all node names from HLG for matching (handle dynamic levels)
         all_nodes = set()
         if hlg:
-            all_nodes.update(hlg.get("Level3", []))
-            all_nodes.update(hlg.get("Level2", []))
-            all_nodes.update(hlg.get("Level1", []))
+            # Get all level keys dynamically
+            level_keys = [key for key in hlg.keys() if key.startswith("Level") and key[5:].isdigit()]
+            for level_key in level_keys:
+                all_nodes.update(hlg.get(level_key, []))
             for inferred in hlg.get("InferredNodes", []):
                 all_nodes.add(inferred.get("node", ""))
         
@@ -317,9 +318,67 @@ class GraphBuilder:
         
         return {"node_issues": node_issues, "relation_issues": relation_issues, "missing_concepts": missing_concepts}
     
+    def _get_level_color_and_size(self, level_key: str, num_levels: int = 3) -> tuple:
+        """
+        Get color and size for a given level key, handling dynamic levels.
+        
+        Args:
+            level_key: Level key like "Level3", "Level2", "Level1", etc.
+            num_levels: Total number of levels (for dynamic sizing)
+            
+        Returns:
+            Tuple of (color, size)
+        """
+        # Try to get from predefined colors first
+        if level_key in self.level_colors:
+            color = self.level_colors[level_key]
+            # Get size based on level number (higher level = larger)
+            level_num = int(level_key[5:]) if level_key[5:].isdigit() else 1
+            if level_num >= 3:
+                size = 30
+            elif level_num == 2:
+                size = 25
+            else:
+                size = 20
+            return (color, size)
+        
+        # For dynamic levels, generate colors based on level number
+        level_num = int(level_key[5:]) if level_key[5:].isdigit() else 1
+        
+        # Generate color gradient: higher levels = bluer, lower levels = grayer
+        if num_levels == 1:
+            colors = ["#4A90E2"]
+        elif num_levels == 2:
+            colors = ["#4A90E2", "#9B9B9B"]  # Blue, Gray
+        else:
+            # For 3+ levels, use gradient
+            colors = ["#4A90E2", "#9B59B6", "#9B9B9B"]  # Blue, Purple, Gray
+            # Extend for more levels
+            if num_levels > 3:
+                for i in range(3, num_levels):
+                    # Interpolate between purple and gray
+                    ratio = (i - 2) / max(1, num_levels - 2)
+                    colors.append(f"#{int(155 + ratio * 100):02X}{int(155 + ratio * 100):02X}{int(155 + ratio * 100):02X}")
+        
+        # Map level number to color index (highest level = index 0)
+        max_level = max(int(k[5:]) for k in self.level_colors.keys() if k[5:].isdigit()) if self.level_colors else 3
+        if level_num > max_level:
+            # Use gradient for levels beyond default
+            color_idx = min(level_num - max_level - 1, len(colors) - 1)
+            color = colors[color_idx] if color_idx < len(colors) else colors[-1]
+        else:
+            # Use default colors for standard levels
+            color = self.level_colors.get(level_key, colors[min(level_num - 1, len(colors) - 1)])
+        
+        # Size: higher level number = larger size
+        size = max(15, 35 - (level_num - 1) * 5)
+        
+        return (color, size)
+    
     def build_graph(self, hlg: Dict, eval_data: Dict = None) -> nx.DiGraph:
         """
         Build a NetworkX graph from HLG data (including inferred nodes if present).
+        Supports dynamic levels (Level1, Level2, Level3, Level4, etc.).
         
         Args:
             hlg: Hierarchical logic graph dictionary
@@ -335,74 +394,37 @@ class GraphBuilder:
         node_issues = eval_issues["node_issues"]
         relation_issues = eval_issues["relation_issues"]
         
-        # Add Level 3 nodes (research field problems & challenges) - PAPER-BASED
-        for concept in hlg.get("Level3", []):
-            # Check for evaluation issues
-            issues = node_issues.get(concept, [])
-            issue_text = "\n".join(issues) if issues else ""
-            title_base = f"Level 3 - Problem (Paper):\n{concept}"
-            title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
-            
-            # Add warning border if there are issues
-            border_color = "#FF6B6B" if issues else None
-            border_width = 3 if issues else 2
-            
-            self.G.add_node(
-                concept,
-                level="Level3",
-                color=self.level_colors["Level3"],
-                title=title_text,
-                size=30,
-                is_inferred=False,
-                borderWidth=border_width,
-                borderColor=border_color
-            )
+        # Detect all level keys dynamically (Level1, Level2, Level3, etc.)
+        level_keys = [key for key in hlg.keys() if key.startswith("Level") and key[5:].isdigit()]
+        level_keys.sort(key=lambda x: int(x[5:]), reverse=True)  # Sort by level number, highest first
+        num_levels = len(level_keys)
         
-        # Add Level 2 nodes (mathematical/conceptual frameworks) - PAPER-BASED
-        for concept in hlg.get("Level2", []):
-            # Check for evaluation issues
-            issues = node_issues.get(concept, [])
-            issue_text = "\n".join(issues) if issues else ""
-            title_base = f"Level 2 - Framework (Paper): {concept}"
-            title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
+        # Add nodes for each level dynamically
+        for level_key in level_keys:
+            level_num = int(level_key[5:])
+            color, size = self._get_level_color_and_size(level_key, num_levels)
             
-            # Add warning border if there are issues
-            border_color = "#FF6B6B" if issues else None
-            border_width = 3 if issues else 2
-            
-            self.G.add_node(
-                concept,
-                level="Level2",
-                color=self.level_colors["Level2"],
-                title=title_text,
-                size=25,
-                is_inferred=False,
-                borderWidth=border_width,
-                borderColor=border_color
-            )
-        
-        # Add Level 1 nodes (concrete technical implementations) - PAPER-BASED
-        for technique in hlg.get("Level1", []):
-            # Check for evaluation issues
-            issues = node_issues.get(technique, [])
-            issue_text = "\n".join(issues) if issues else ""
-            title_base = f"Level 1 - Technical Solution (Paper): {technique}"
-            title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
-            
-            # Add warning border if there are issues
-            border_color = "#FF6B6B" if issues else None
-            border_width = 3 if issues else 2
-            
-            self.G.add_node(
-                technique,
-                level="Level1",
-                color=self.level_colors["Level1"],
-                title=title_text,
-                size=20,
-                is_inferred=False,
-                borderWidth=border_width,
-                borderColor=border_color
-            )
+            for concept in hlg.get(level_key, []):
+                # Check for evaluation issues
+                issues = node_issues.get(concept, [])
+                issue_text = "\n".join(issues) if issues else ""
+                title_base = f"{level_key} (Paper):\n{concept}"
+                title_text = f"{title_base}\n{issue_text}" if issue_text else title_base
+                
+                # Add warning border if there are issues
+                border_color = "#FF6B6B" if issues else None
+                border_width = 3 if issues else 2
+                
+                self.G.add_node(
+                    concept,
+                    level=level_key,
+                    color=color,
+                    title=title_text,
+                    size=size,
+                    is_inferred=False,
+                    borderWidth=border_width,
+                    borderColor=border_color
+                )
         
         # Add PAPER-BASED relations
         for relation in hlg.get("Relations", []):
@@ -449,19 +471,16 @@ class GraphBuilder:
             confidence = inferred_node.get("confidence", "N/A")
             explanation = inferred_node.get("explanation", "")
             
-            # Map level to color and attributes
-            if node_level == "Level3":
-                color = self.level_colors["Level3"]
-                size = 30
-                level_key = "Level3"
-            elif node_level == "Level2":
-                color = self.level_colors["Level2"]
-                size = 25
-                level_key = "Level2"
-            else:  # Level1
-                color = self.level_colors["Level1"]
-                size = 20
+            # Map level to color and attributes (handle dynamic levels)
+            if node_level in level_keys:
+                level_key = node_level
+            elif node_level.startswith("Level") and node_level[5:].isdigit():
+                level_key = node_level
+            else:
+                # Fallback to Level1 if unknown
                 level_key = "Level1"
+            
+            color, size = self._get_level_color_and_size(level_key, num_levels)
             
             # Make inferred nodes slightly transparent/lighter
             wrapped_explanation = self._wrap_text(explanation)
@@ -993,12 +1012,13 @@ class GraphBuilder:
         """)
         
         # Add nodes with attributes and explicit positioning
-        # Count nodes per level for better spacing
-        nodes_by_level = {"Level3": [], "Level2": [], "Level1": []}
+        # Count nodes per level for better spacing (handle dynamic levels)
+        nodes_by_level = {}
         for node, attrs in self.G.nodes(data=True):
             level = attrs.get("level", "Level1")
-            if level in nodes_by_level:
-                nodes_by_level[level].append((node, attrs))
+            if level not in nodes_by_level:
+                nodes_by_level[level] = []
+            nodes_by_level[level].append((node, attrs))
         
         # Check if this is multi-paper mode (nodes have paper_id attribute)
         is_multi_paper = any(attrs.get("paper_id") for _, attrs in self.G.nodes(data=True))
@@ -1014,15 +1034,18 @@ class GraphBuilder:
                 paper_id = attrs.get("paper_id")
                 if paper_id:
                     if paper_id not in nodes_by_paper:
-                        nodes_by_paper[paper_id] = {"Level3": [], "Level2": [], "Level1": []}
+                        nodes_by_paper[paper_id] = {}
                     level = attrs.get("level", "Level1")
-                    if level in nodes_by_paper[paper_id]:
-                        nodes_by_paper[paper_id][level].append((node, attrs))
+                    if level not in nodes_by_paper[paper_id]:
+                        nodes_by_paper[paper_id][level] = []
+                    nodes_by_paper[paper_id][level].append((node, attrs))
             
-            # Count total nodes per level across all papers for adaptive radius
-            total_nodes_per_level = {"Level3": 0, "Level2": 0, "Level1": 0}
+            # Count total nodes per level across all papers for adaptive radius (handle dynamic levels)
+            total_nodes_per_level = {}
             for paper_id, levels in nodes_by_paper.items():
                 for level, node_list in levels.items():
+                    if level not in total_nodes_per_level:
+                        total_nodes_per_level[level] = 0
                     total_nodes_per_level[level] += len(node_list)
             
             # Calculate adaptive radius based on node density per level
@@ -1030,11 +1053,19 @@ class GraphBuilder:
             # density_factor controls how aggressively radius scales with node count
             density_factor = 0.3  # Adjust this to control scaling sensitivity
             
-            base_radius_map = {
-                "Level3": 1000,
-                "Level2": 650,
-                "Level1": 300
-            }
+            # Build dynamic base_radius_map based on detected levels
+            all_levels = sorted(total_nodes_per_level.keys(), key=lambda x: int(x[5:]) if x[5:].isdigit() else 0, reverse=True)
+            num_detected_levels = len(all_levels)
+            
+            base_radius_map = {}
+            max_radius = 1000
+            min_radius = 300
+            if num_detected_levels > 1:
+                radius_step = (max_radius - min_radius) / (num_detected_levels - 1)
+                for idx, level_key in enumerate(all_levels):
+                    base_radius_map[level_key] = max_radius - (idx * radius_step)
+            else:
+                base_radius_map[all_levels[0]] = (max_radius + min_radius) / 2
             
             adaptive_radius_map = {}
             for level, base_radius in base_radius_map.items():
@@ -1090,13 +1121,18 @@ class GraphBuilder:
                     }
                 else:
                     # Fallback: Node doesn't have paper_id or isn't in nodes_by_paper
-                    # Position it based on level with a default radius
-                    fallback_radius_map = {
-                        "Level3": 1000,
-                        "Level2": 650,
-                        "Level1": 300
-                    }
-                    fallback_radius = fallback_radius_map.get(level, 200)
+                    # Position it based on level with a default radius (dynamic)
+                    level_num = int(level[5:]) if level[5:].isdigit() else 1
+                    # Calculate fallback radius based on level number
+                    max_radius = 1000
+                    min_radius = 300
+                    # Assume max 3 levels for fallback calculation
+                    if level_num >= 3:
+                        fallback_radius = max_radius
+                    elif level_num == 2:
+                        fallback_radius = (max_radius + min_radius) / 2
+                    else:
+                        fallback_radius = min_radius
                     # Place at a default angle (e.g., 0 degrees)
                     node_positions[node] = {
                         "x": fallback_radius * math.cos(0),
@@ -1117,11 +1153,23 @@ class GraphBuilder:
                     # Formula: radius = base_radius * (1 + density_factor * log(num_nodes + 1))
                     density_factor = 0.3  # Adjust this to control scaling sensitivity
                     
-                    base_radius_map = {
-                        "Level3": 1000,
-                        "Level2": 650,
-                        "Level1": 300
-                    }
+                    # Build dynamic base_radius_map based on detected levels
+                    # Get all level keys and sort by level number (highest first)
+                    all_levels = sorted(nodes_by_level.keys(), key=lambda x: int(x[5:]) if x[5:].isdigit() else 0, reverse=True)
+                    num_detected_levels = len(all_levels)
+                    
+                    # Calculate base radius for each level dynamically
+                    # Higher levels get larger radius (outer circles)
+                    base_radius_map = {}
+                    max_radius = 1000
+                    min_radius = 300
+                    if num_detected_levels > 1:
+                        radius_step = (max_radius - min_radius) / (num_detected_levels - 1)
+                        for idx, level_key in enumerate(all_levels):
+                            base_radius_map[level_key] = max_radius - (idx * radius_step)
+                    else:
+                        # Single level: use middle radius
+                        base_radius_map[all_levels[0]] = (max_radius + min_radius) / 2
                     
                     # Get nodes in this level for angular distribution
                     if level in nodes_by_level:
@@ -1135,8 +1183,9 @@ class GraphBuilder:
                         radius = base_radius * (1 + density_factor * math.log(num_nodes + 1))
                         
                         # Calculate angle: evenly distribute around circle
-                        # Add offset per level to avoid alignment (Level3: 0°, Level2: 30°, Level1: 60°)
-                        level_offset = {"Level3": 0, "Level2": 30, "Level1": 60}.get(level, 0)
+                        # Add offset per level to avoid alignment (stagger by level index)
+                        level_index = all_levels.index(level) if level in all_levels else 0
+                        level_offset = level_index * (360.0 / (num_detected_levels * 3))  # Stagger by ~30° per level
                         angle_step = 360.0 / num_nodes if num_nodes > 0 else 0
                         angle = (node_index * angle_step + level_offset) * (math.pi / 180)  # Convert to radians
                         
@@ -1152,12 +1201,23 @@ class GraphBuilder:
                         x_pos = radius * math.cos(0)
                         y_pos = radius * math.sin(0)
             else:
-                # Linear layout: horizontal lines (original)
-                level_y_map = {
-                    "Level3": -400,  # Top level
-                    "Level2": -100,  # Second level
-                    "Level1": 200  # Bottom level
-                }
+                # Linear layout: horizontal lines (handle dynamic levels)
+                # Build dynamic level_y_map based on detected levels
+                all_levels = sorted(nodes_by_level.keys(), key=lambda x: int(x[5:]) if x[5:].isdigit() else 0, reverse=True)
+                num_detected_levels = len(all_levels)
+                
+                # Calculate y positions dynamically (top to bottom)
+                level_y_map = {}
+                top_y = -400
+                bottom_y = 200
+                if num_detected_levels > 1:
+                    y_step = (bottom_y - top_y) / (num_detected_levels - 1)
+                    for idx, level_key in enumerate(all_levels):
+                        level_y_map[level_key] = top_y + (idx * y_step)
+                else:
+                    # Single level: use middle y
+                    level_y_map[all_levels[0]] = (top_y + bottom_y) / 2
+                
                 y_pos = level_y_map.get(level, 0)
                 
                 # Calculate x-coordinate based on position within level

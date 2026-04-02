@@ -78,6 +78,7 @@ class LLMParser:
         self.cross_paper_prompt_template = self._load_prompt_template("prompts/cross_paper_relations.txt")
         self.cross_researcher_prompt_template = self._load_prompt_template("prompts/cross_researcher_relations.txt")
         self.evaluation_prompt_template = self._load_prompt_template("prompts/evaluate_hlg.txt")
+        self.hierarchy_discovery_prompt_template = self._load_prompt_template("prompts/discover_hierarchy.txt")
     
     def _find_closest_node(self, target_name: str, candidate_nodes: set, threshold: float = 0.6) -> Optional[str]:
         """
@@ -144,6 +145,7 @@ class LLMParser:
                 "prompts/cross_paper_relations.txt": "custom_prompt_cross_paper_relations",
                 "prompts/cross_researcher_relations.txt": "custom_prompt_cross_researcher_relations",
                 "prompts/evaluate_hlg.txt": "custom_prompt_evaluate_hlg",
+                "prompts/discover_hierarchy.txt": "custom_prompt_discover_hierarchy",
             }
             
             # Get the session state key for this prompt
@@ -925,6 +927,496 @@ Level 1 (Techniques & Implementations):
         
         except Exception as e:
             raise Exception(f"Error finding cross-researcher relations with LLM: {str(e)}")
+    
+    def discover_hierarchy(self, documents: list, document_names: list = None) -> Dict:
+        """
+        Discover the shared hierarchical structure from multiple documents.
+        
+        Args:
+            documents: List of document texts (strings)
+            document_names: Optional list of document names for better context
+            
+        Returns:
+            Dictionary containing:
+            - hierarchy_levels: List of level definitions
+            - relation_types: List of relation type definitions
+            - confidence: Confidence score (1-10)
+            - explanation: Explanation of discovered hierarchy
+            - _token_usage: Token usage information
+        """
+        if len(documents) < 3:
+            raise ValueError("Need at least 3 documents to discover hierarchy patterns")
+        
+        if document_names is None:
+            document_names = [f"Document {i+1}" for i in range(len(documents))]
+        
+        # Prepare documents text for prompt
+        documents_text = ""
+        for i, (doc_name, doc_text) in enumerate(zip(document_names, documents)):
+            # Truncate each document to reasonable length
+            max_doc_chars = 5000
+            truncated_text = doc_text[:max_doc_chars] + "..." if len(doc_text) > max_doc_chars else doc_text
+            documents_text += f"\n\n=== {doc_name} ===\n{truncated_text}"
+        
+        # Load and format prompt template
+        prompt_template = self.hierarchy_discovery_prompt_template
+        full_prompt = prompt_template.replace("{N}", str(len(documents)))
+        full_prompt += f"\n\nDOCUMENTS TO ANALYZE:{documents_text}"
+        
+        try:
+            print(f"[DEBUG] Calling LLM API (Hierarchy Discovery) with model: {self.model}")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_prompt}],
+                max_tokens=2000,
+                temperature=0.1,
+                max_retries=3
+            )
+            
+            content = response.choices[0].message.content
+            parsed_json = self._extract_json(content)
+            
+            # Validate structure
+            if "hierarchy_levels" not in parsed_json:
+                raise ValueError("Missing required key: hierarchy_levels")
+            if "relation_types" not in parsed_json:
+                raise ValueError("Missing required key: relation_types")
+            
+            # Add token usage
+            parsed_json["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
+            
+            return parsed_json
+            
+        except Exception as e:
+            raise Exception(f"Error discovering hierarchy: {str(e)}")
+    
+    def parse_document_with_schema(self, document_text: str, hierarchy_schema: Dict, 
+                                   max_chars: Optional[int] = None, enable_inference: bool = False) -> Dict:
+        """
+        Parse a document using a discovered hierarchical schema.
+        
+        Args:
+            document_text: Text content of the document
+            hierarchy_schema: Dictionary containing hierarchy_levels and relation_types
+            max_chars: Optional max characters to process
+            enable_inference: Whether to enable Pass 3 inference
+            
+        Returns:
+            Dictionary containing extracted graph with schema-specific levels
+        """
+        # Truncate if needed
+        if max_chars and len(document_text) > max_chars:
+            document_text = document_text[:max_chars]
+        
+        # Build dynamic prompt based on discovered schema
+        levels = hierarchy_schema.get("hierarchy_levels", [])
+        relation_types = hierarchy_schema.get("relation_types", [])
+        
+        # Sort levels by level number
+        levels.sort(key=lambda x: x.get("level", 0))
+        
+        # Build level definitions text
+        level_defs = ""
+        level_keys = {}
+        for level_info in levels:
+            level_num = level_info.get("level", 0)
+            level_name = level_info.get("name", f"Level{level_num}")
+            level_desc = level_info.get("description", "")
+            level_defs += f"- **Level {level_num} ({level_name})**: {level_desc}\n"
+            level_keys[level_num] = f"Level{level_num}"
+        
+        # Build relation types text
+        rel_types_text = "\n".join([f"- {rt}" for rt in relation_types])
+        
+        # Create dynamic extraction prompt
+        extraction_prompt = f"""You are analyzing a document to extract its hierarchical structure.
+
+Given the following hierarchical schema discovered from similar documents:
+
+LEVEL DEFINITIONS:
+{level_defs}
+
+RELATION TYPES:
+{rel_types_text}
+
+Extract all concepts from the document and organize them into the levels above.
+
+Output in valid JSON with the schema:
+{{
+  {', '.join([f'"{level_keys[i]}": [list of concepts]' for i in sorted(level_keys.keys())])}
+}}
+
+Rules:
+- Keep all node labels short (≤4 words).
+- Use clear, human-readable concept names.
+- Extract concepts that fit the level definitions.
+- Focus on extracting ALL relevant concepts at each level.
+
+Return only the JSON output.
+"""
+        
+        # Pass 1: Extract nodes
+        try:
+            print(f"[DEBUG] Calling LLM API (Pass 1 - Node Extraction with Schema) with model: {self.model}")
+            
+            full_prompt = extraction_prompt + f"\n\nDOCUMENT TEXT:\n{document_text}"
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_prompt}],
+                max_tokens=2000,
+                temperature=0.0,
+                max_retries=3
+            )
+            
+            content = response.choices[0].message.content
+            nodes_data = self._extract_json(content)
+            
+            # Add token usage
+            nodes_data["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
+            
+            # Validate all expected levels are present
+            for level_key in level_keys.values():
+                if level_key not in nodes_data:
+                    nodes_data[level_key] = []
+            
+        except Exception as e:
+            raise Exception(f"Error extracting nodes with schema: {str(e)}")
+        
+        # Pass 2: Find relations (reuse existing method but with custom relation types)
+        # Build nodes text for relations prompt
+        nodes_text = ""
+        for level_key in sorted(level_keys.values(), reverse=True):  # Top to bottom
+            nodes = nodes_data.get(level_key, [])
+            if nodes:
+                nodes_text += f"\n{level_key}:\n"
+                nodes_text += "\n".join([f"  - {node}" for node in nodes])
+        
+        # Create custom relations prompt
+        relations_prompt = f"""Given the following nodes extracted from a document, find ALL relations between them.
+
+NODES:
+{nodes_text}
+
+RELATION TYPES TO USE:
+{rel_types_text}
+
+For each relation, provide:
+- source: source node name
+- target: target node name
+- relation: relation type from the list above
+- confidence: 1-10 score (how confident you are this relation exists in the document)
+- explanation: brief explanation grounding the relation in document text
+
+Output in valid JSON:
+{{
+  "Relations": [
+    {{"source": "...", "target": "...", "relation": "...", "confidence": 8, "explanation": "..."}},
+    ...
+  ],
+  "overall_confidence": 8,
+  "overall_explanation": "..."
+}}
+
+Return only the JSON output.
+"""
+        
+        try:
+            print(f"[DEBUG] Calling LLM API (Pass 2 - Relations with Schema) with model: {self.model}")
+            
+            full_relations_prompt = relations_prompt + f"\n\nDOCUMENT TEXT:\n{document_text[:10000]}"  # Include context
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": full_relations_prompt}],
+                max_tokens=3000,
+                temperature=0.0,
+                max_retries=3
+            )
+            
+            content = response.choices[0].message.content
+            relations_data = self._extract_json(content)
+            
+            # Validate relations structure
+            if "Relations" not in relations_data:
+                relations_data["Relations"] = []
+            
+            # Add token usage
+            relations_data["_token_usage"] = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
+            
+        except Exception as e:
+            raise Exception(f"Error finding relations with schema: {str(e)}")
+        
+        # Combine results
+        hlg_data = {**nodes_data, "Relations": relations_data.get("Relations", [])}
+        hlg_data["overall_confidence"] = relations_data.get("overall_confidence", 0)
+        hlg_data["overall_explanation"] = relations_data.get("overall_explanation", "")
+        hlg_data["_schema"] = hierarchy_schema  # Store schema for reference
+        
+        # Combine token usage
+        hlg_data["_token_usage"] = {
+            "pass1_prompt_tokens": nodes_data["_token_usage"]["prompt_tokens"],
+            "pass1_completion_tokens": nodes_data["_token_usage"]["completion_tokens"],
+            "pass2_prompt_tokens": relations_data["_token_usage"]["prompt_tokens"],
+            "pass2_completion_tokens": relations_data["_token_usage"]["completion_tokens"],
+            "prompt_tokens": nodes_data["_token_usage"]["prompt_tokens"] + relations_data["_token_usage"]["prompt_tokens"],
+            "completion_tokens": nodes_data["_token_usage"]["completion_tokens"] + relations_data["_token_usage"]["completion_tokens"],
+            "total_tokens": nodes_data["_token_usage"]["total_tokens"] + relations_data["_token_usage"]["total_tokens"]
+        }
+        
+        return hlg_data
+    
+    def generate_research_proposal_from_hlg(self, hlg_data: Dict,
+                                        output_language: str = "English",
+                                        max_chars: Optional[int] = None,
+                                        writing_guideline: Optional[str] = None) -> Dict:
+        """
+        Generate a research proposal based on HLG data.
+        
+        Args:
+            hlg_data: Hierarchical logic graph dictionary with nodes and relations
+            output_language: Language for output ("Mandarin" or "English")
+            max_chars: Optional max characters (not used, kept for compatibility)
+            writing_guideline: Optional writing guideline text to follow when drafting
+            
+        Returns:
+            Dictionary containing:
+            - summary_text: Generated research proposal text
+            - _token_usage: Token usage information
+        """
+        # Extract HLG structure
+        level_keys = [key for key in hlg_data.keys() if key.startswith("Level") and key[5:].isdigit()]
+        level_keys.sort(key=lambda x: int(x[5:]), reverse=True)  # Highest to lowest
+        
+        # Build HLG summary
+        hlg_summary = "HIERARCHICAL LOGIC GRAPH STRUCTURE:\n\n"
+        for level_key in level_keys:
+            nodes = hlg_data.get(level_key, [])
+            if nodes:
+                hlg_summary += f"{level_key} ({len(nodes)} nodes):\n"
+                for node in nodes[:20]:  # Limit to first 20 nodes per level
+                    hlg_summary += f"  - {node}\n"
+                if len(nodes) > 20:
+                    hlg_summary += f"  ... and {len(nodes) - 20} more\n"
+                hlg_summary += "\n"
+        
+        # Add relations summary
+        relations = hlg_data.get("Relations", [])
+        if relations:
+            hlg_summary += f"RELATIONS ({len(relations)} total):\n"
+            for rel in relations[:15]:  # Show first 15 relations
+                source = rel.get("source", "")
+                target = rel.get("target", "")
+                rel_type = rel.get("relation", "")
+                hlg_summary += f"  - {source} --[{rel_type}]--> {target}\n"
+            if len(relations) > 15:
+                hlg_summary += f"  ... and {len(relations) - 15} more\n"
+        
+        # Determine output language instruction
+        if output_language == "Mandarin":
+            language_instruction = "请用中文（简体或繁体）撰写研究提案。"
+        else:
+            language_instruction = "Write the proposal in English."
+
+        # Optional writing guideline (truncated for prompt safety)
+        guideline_block = ""
+        if writing_guideline and writing_guideline.strip():
+            guideline_excerpt = writing_guideline.strip()[:12000]
+            guideline_block = f"""
+WRITING GUIDELINE (MUST FOLLOW IF FEASIBLE):
+{guideline_excerpt}
+
+Guideline rules:
+- Prioritize this guideline for style, tone, sectioning, and formatting.
+- If any guideline conflicts with core factual content from the HLG, preserve factual accuracy from the HLG.
+- Do not mention that a guideline was provided.
+"""
+        
+        # Create research proposal generation prompt
+        summary_prompt = f"""You are a research proposal writer. Your task is to write a comprehensive research proposal based on a hierarchical logic graph (HLG) that represents research ideas and structure. Transform the HLG into a forward-looking research proposal that argues for the significance and feasibility of the proposed work.
+
+{hlg_summary}
+{guideline_block}
+
+INSTRUCTIONS:
+1. Write a research proposal that:
+   - Incorporates all the research ideas from the HLG above
+   - Maintains logical flow from high-level problems (Level3) to frameworks (Level2) to solutions (Level1)
+   - Includes the relations between concepts as described in the HLG
+   - Follows a typical research proposal structure:
+     * Introduction & Problem Statement: Clearly articulate the research problems and challenges (Level3)
+     * Research Objectives & Goals: Define what you propose to achieve
+     * Significance & Motivation: Explain why this research is important and timely
+     * Related Work & Background: Contextualize the proposed work within existing frameworks (Level2)
+     * Proposed Methodology/Approach: Describe the frameworks, methods, and techniques you plan to use (Level2 → Level1)
+     * Expected Outcomes & Contributions: Outline the solutions and innovations you expect to deliver (Level1)
+     * Potential Impact: Discuss the broader implications and benefits
+   - Uses future-oriented language (will, propose, plan, aim to, intend to)
+   - Emphasizes innovation, significance, and potential impact
+   - Keeps content at a high level - describe proposed concepts and approaches, not detailed implementations
+   - Is well-structured, clear, persuasive, and professionally written
+2. {language_instruction}
+3. If a writing guideline is provided above, follow it closely for structure and writing style.
+4. DO NOT include:
+   - Mathematical equations or formulas
+   - Specific numerical data or experimental results (unless describing expected outcomes qualitatively)
+   - Detailed technical implementations or algorithms
+   - Actual code
+5. The proposal should read as a coherent, forward-looking research plan that:
+   - Clearly motivates the research problems
+   - Demonstrates understanding of the research landscape
+   - Proposes a feasible and innovative approach
+   - Articulates expected contributions and impact
+   - Captures the essence of the work represented in the HLG
+
+OUTPUT:
+Generate the complete research proposal. Write the actual proposal text in a clear, academic style that is persuasive and forward-looking.
+"""
+        
+        try:
+            print(f"[DEBUG] Calling LLM API (Research Proposal Generation) with model: {self.model}")
+            print(f"[DEBUG] Output language: {output_language}")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": summary_prompt}],
+                max_tokens=10000,  # Allow longer proposals
+                temperature=0.7,  # Slightly creative for proposal writing
+                max_retries=3
+            )
+            
+            summary_text = response.choices[0].message.content.strip()
+            
+            # Add token usage
+            result = {
+                "summary_text": summary_text,
+                "output_language": output_language,
+                "_token_usage": {
+                    "prompt_tokens": response.usage.prompt_tokens,
+                    "completion_tokens": response.usage.completion_tokens,
+                    "total_tokens": response.usage.total_tokens
+                }
+            }
+            
+            return result
+            
+        except Exception as e:
+            raise Exception(f"Error generating research proposal: {str(e)}")
+    
+    def generate_research_proposal_from_document(self, document_text: str,
+                                                 output_language: str = "English",
+                                                 max_chars: Optional[int] = None) -> Dict:
+        """
+        Generate a research proposal directly from a source document.
+        
+        Args:
+            document_text: Source document text to analyze
+            output_language: Language for output ("Mandarin" or "English")
+            max_chars: Optional max characters to process from document
+            
+        Returns:
+            Dictionary containing:
+            - summary_text: Generated research proposal text
+            - _token_usage: Token usage information
+        """
+        # Truncate document if needed
+        if max_chars and len(document_text) > max_chars:
+            document_text = document_text[:max_chars]
+            document_text += "\n\n[Note: Document truncated for processing]"
+        
+        # Determine output language instruction
+        if output_language == "Mandarin":
+            language_instruction = "请用中文（简体或繁体）撰写研究提案。"
+        else:
+            language_instruction = "Write the proposal in English."
+        
+        # Create research proposal generation prompt
+        proposal_prompt = f"""You are a research proposal writer. Your task is to analyze a source document and generate a comprehensive research proposal based on its content. Transform the document's key ideas, problems, and insights into a forward-looking research proposal.
+
+SOURCE DOCUMENT:
+{document_text}
+
+INSTRUCTIONS:
+1. Analyze the source document and identify:
+   - Key research problems and challenges
+   - Technical approaches and methodologies mentioned
+   - Solutions or methods discussed
+   - Research gaps or opportunities
+   - Important concepts and their relationships
+
+2. Write a research proposal that:
+   - Incorporates the key ideas and insights from the source document
+   - Transforms the document's content into a forward-looking research plan
+   - Follows a typical research proposal structure:
+     * Introduction & Problem Statement: Clearly articulate the research problems and challenges identified
+     * Research Objectives & Goals: Define what you propose to achieve based on the document
+     * Significance & Motivation: Explain why this research is important and timely
+     * Related Work & Background: Contextualize the proposed work within existing frameworks
+     * Proposed Methodology/Approach: Describe the frameworks, methods, and techniques you plan to use
+     * Expected Outcomes & Contributions: Outline the solutions and innovations you expect to deliver
+     * Potential Impact: Discuss the broader implications and benefits
+   - Uses future-oriented language (will, propose, plan, aim to, intend to)
+   - Emphasizes innovation, significance, and potential impact
+   - Keeps content at a high level - describe proposed concepts and approaches, not detailed implementations
+   - Is well-structured, clear, persuasive, and professionally written
+
+3. {language_instruction}
+
+4. DO NOT include:
+   - Mathematical equations or formulas
+   - Specific numerical data or experimental results (unless describing expected outcomes qualitatively)
+   - Detailed technical implementations or algorithms
+   - Actual code
+
+5. The proposal should read as a coherent, forward-looking research plan that:
+   - Clearly motivates the research problems based on the source document
+   - Demonstrates understanding of the research landscape
+   - Proposes a feasible and innovative approach
+   - Articulates expected contributions and impact
+   - Captures the essence of the work described in the source document
+
+OUTPUT:
+Generate the complete research proposal. Write the actual proposal text in a clear, academic style that is persuasive and forward-looking.
+"""
+        
+        try:
+            print(f"[DEBUG] Calling LLM API (Baseline Proposal Generation) with model: {self.model}")
+            print(f"[DEBUG] Output language: {output_language}")
+            print(f"[DEBUG] Document length: {len(document_text)} characters")
+            
+            response = self._call_api_with_retry(
+                messages=[{"role": "user", "content": proposal_prompt}],
+                max_tokens=10000,  # Allow longer proposals
+                temperature=0.7,  # Slightly creative for proposal writing
+                max_retries=3
+            )
+            
+            summary_text = response.choices[0].message.content.strip()
+            
+            # Add token usage
+            result = {
+                "summary_text": summary_text,
+                "output_language": output_language,
+                "_token_usage": {
+                    "prompt_tokens": response.usage.prompt_tokens,
+                    "completion_tokens": response.usage.completion_tokens,
+                    "total_tokens": response.usage.total_tokens
+                }
+            }
+            
+            return result
+            
+        except Exception as e:
+            raise Exception(f"Error generating research proposal from document: {str(e)}")
     
     def _extract_json(self, text: str) -> Dict:
         """

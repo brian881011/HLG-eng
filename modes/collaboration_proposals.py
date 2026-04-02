@@ -8,6 +8,9 @@ import tempfile
 import os
 import zipfile
 import io
+from io import BytesIO
+from docx import Document
+from pdf_extractor import extract_text_from_pdf_bytes
 from .collaboration import (
     extract_profile,
     generate_proposals,
@@ -16,6 +19,35 @@ from .collaboration import (
     create_proposal_visualization,
     convert_cross_researcher_data
 )
+
+
+def _extract_template_text(template_file) -> str:
+    """
+    Extract plain text from an uploaded template file (txt/md/pdf/docx).
+    Returns extracted text (may be empty string on failure).
+    """
+    raw = template_file.getvalue()
+    name = (getattr(template_file, "name", "") or "").lower()
+
+    # TXT/MD
+    if name.endswith(".txt") or name.endswith(".md"):
+        try:
+            return raw.decode("utf-8")
+        except Exception:
+            return raw.decode("utf-8", errors="ignore")
+
+    # PDF
+    if name.endswith(".pdf"):
+        text, _full_len = extract_text_from_pdf_bytes(raw, section_aware=False, max_chars=12000)
+        return text or ""
+
+    # DOCX
+    if name.endswith(".docx"):
+        doc = Document(BytesIO(raw))
+        paragraphs = [p.text for p in doc.paragraphs if p.text and p.text.strip()]
+        return "\n".join(paragraphs).strip()
+
+    raise ValueError(f"Unsupported template file type: {template_file.name}")
 
 
 def render_collaboration_proposals_mode():
@@ -38,6 +70,8 @@ def render_collaboration_proposals_mode():
         st.session_state.collaboration_r2_name = None
     if 'collaboration_model' not in st.session_state:
         st.session_state.collaboration_model = None
+    if 'collaboration_template_text' not in st.session_state:
+        st.session_state.collaboration_template_text = None
     
     # File upload section
     st.markdown("### 📁 Upload Cross-Researcher Analysis JSON")
@@ -121,6 +155,31 @@ def render_collaboration_proposals_mode():
                 index=0,
                 key="collaboration_model_select"
             )
+
+            # Optional template upload
+            st.markdown("#### Optional Proposal Template")
+            st.caption("Upload a TXT/MD/PDF/DOCX template. If provided, the LLM will follow its structure and writing style.")
+            template_file = st.file_uploader(
+                "Upload Proposal Template (optional)",
+                type=["txt", "md", "pdf", "docx"],
+                key="collaboration_template_upload",
+                help="Optional. Provide a proposal template to guide structure/tone.",
+            )
+            if template_file is not None:
+                try:
+                    template_text = _extract_template_text(template_file)
+                    st.session_state.collaboration_template_text = template_text
+                    st.success("✅ Template loaded. Proposal generation will reference it.")
+                    with st.expander("Preview template (first 800 chars)"):
+                        st.code((template_text or "")[:800])
+                except Exception as e:
+                    st.session_state.collaboration_template_text = None
+                    st.error(f"❌ Failed to read template: {e}")
+            else:
+                # Keep existing template in session unless user clears it explicitly.
+                if st.button("🧹 Clear template", key="collaboration_clear_template"):
+                    st.session_state.collaboration_template_text = None
+                    st.success("✅ Cleared template.")
             
             # Generate button
             if st.button("🚀 Generate Collaboration Proposals"):
@@ -155,7 +214,8 @@ def render_collaboration_proposals_mode():
                                     collaboration_model,
                                     api_key,
                                     r1_name,
-                                    r2_name
+                                    r2_name,
+                                    st.session_state.get("collaboration_template_text"),
                                 )
                                 
                                 if proposals:
@@ -251,7 +311,8 @@ def render_collaboration_proposals_mode():
                                             r1_name,
                                             r2_name,
                                             collaboration_model,
-                                            api_key
+                                            api_key,
+                                            st.session_state.get("collaboration_template_text"),
                                         )
                                         if detailed_proposal:
                                             st.session_state[f'detailed_proposal_{i}'] = detailed_proposal
@@ -294,7 +355,8 @@ def render_collaboration_proposals_mode():
                                                 r1_name,
                                                 r2_name,
                                                 collaboration_model,
-                                                api_key
+                                                api_key,
+                                                st.session_state.get("collaboration_template_text"),
                                             )
                                             if intro_text:
                                                 st.session_state[f'intro_r1_{i}'] = intro_text
@@ -332,7 +394,8 @@ def render_collaboration_proposals_mode():
                                                 r2_name,
                                                 r1_name,
                                                 collaboration_model,
-                                                api_key
+                                                api_key,
+                                                st.session_state.get("collaboration_template_text"),
                                             )
                                             if intro_text:
                                                 st.session_state[f'intro_r2_{i}'] = intro_text
