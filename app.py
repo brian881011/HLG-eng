@@ -4,29 +4,8 @@ Main application for extracting and visualizing hierarchical logic graphs from r
 """
 
 import streamlit as st
-import os
-import json
-import tempfile
-import colorsys
-import numpy as np
-from difflib import SequenceMatcher
-import networkx as nx
-from pdf_extractor import extract_text_from_pdf_bytes, get_pdf_metadata
-from llm_parser import LLMParser
-from graph_builder import GraphBuilder
-import streamlit.components.v1 as components
 from utils import load_custom_css, initialize_session_state
-from modes import (
-    render_single_paper_mode,
-    render_multi_paper_mode,
-    render_cross_researcher_mode,
-    render_embedding_mode,
-    render_hlg_search_mode,
-    render_collaboration_proposals_mode,
-    render_hierarchy_discovery_mode,
-    render_assessment_mode,
-    render_baseline_mode,
-)
+from modes import render_hlg_database_mode
 
 
 # Page configuration
@@ -47,31 +26,7 @@ def main():
     st.markdown('<div class="main-header">🧠 Research Logic Graph Extractor</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-header">建立論文的問題→形式化→解法三層邏輯圖 (Problem→Formulation→Solution)</div>', unsafe_allow_html=True)
     
-    # Mode Selection
-    mode = st.radio(
-        "Select Mode:",
-        [
-            "📄 Single Paper Mode",
-            "📚 Multi-Paper Mode",
-            "👥 Cross-Researcher Mode",
-            "🌐 Embedding Mode",
-            "🔍 HLG Search Mode",
-            "🤝 Collaboration Proposals",
-            "🔍 Hierarchy Discovery",
-            "📋 Assessment Mode",
-            "📝 Baseline Mode",
-        ],
-        horizontal=True,
-        help=(
-            "Single Paper: Analyze one paper | Multi-Paper: Compare multiple papers | "
-            "Cross-Researcher: Compare two researchers' HLGs | Embedding: 3D visualization "
-            "of multi-paper nodes | HLG: Semantic search and subgraph extraction | "
-            "Collaboration Proposals: Generate collaboration proposals | "
-            "Hierarchy Discovery: Discover hierarchical structure from multiple documents | "
-            "Assessment Mode: Assess a document against custom criteria | "
-            "Baseline Mode: Generate research proposal directly from source document"
-        ),
-    )
+    mode = "🍃 HLG-Database Mode"
     
     st.markdown("---")
     
@@ -131,7 +86,7 @@ def main():
                 "openai/gpt-4o",
                 "meta-llama/llama-3.1-70b-instruct"
             ],
-            index=0
+            index=2
         )
         
         max_chars = st.slider(
@@ -157,104 +112,15 @@ def main():
         st.markdown("---")
         st.header("📊 Current Status")
         
-        if mode == "📄 Single Paper Mode":
-            if st.session_state.hlg_data:
-                st.success("✅ Analysis Complete")
-                st.caption("Your analysis data is available in all tabs")
-            elif st.session_state.extracted_text:
-                st.info("📝 Text Extracted - Ready to Analyze")
-            else:
-                st.warning("⏳ No data yet - Upload a PDF to start")
-        elif mode == "📚 Multi-Paper Mode":
-            if st.session_state.multi_graph_data:
-                st.success(f"✅ Multi-Paper Analysis Complete ({len(st.session_state.multi_papers)} papers)")
-                st.caption("Your analysis data is available in all tabs")
-            elif st.session_state.multi_papers:
-                st.info(f"📝 {len(st.session_state.multi_papers)} Paper(s) Ready to Analyze")
-        elif mode == "🌐 Embedding Mode":
-            if st.session_state.embedding_data:
-                st.success("✅ Embedding Visualization Ready")
-                st.caption("3D embedding plot is available")
-            else:
-                st.info("📝 Upload a multi-paper JSON file to generate 3D embeddings")
-        elif mode == "🤝 Collaboration Proposals":
-            if st.session_state.get('collaboration_proposals'):
-                st.success(f"✅ {len(st.session_state.collaboration_proposals)} Proposal(s) Generated")
-            elif st.session_state.get('collaboration_uploaded_data'):
-                st.info("📝 Data loaded - Ready to generate proposals")
-            else:
-                st.info("📝 Upload cross-researcher analysis JSON to generate proposals")
-        elif mode == "🔍 Hierarchy Discovery":
-            if st.session_state.discovery_complete and st.session_state.hierarchy_schema:
-                docs_with_graphs = sum(1 for doc in st.session_state.discovered_documents if doc.get('hlg_data'))
-                st.success(f"✅ Hierarchy Discovered ({len(st.session_state.discovered_documents)} documents, {docs_with_graphs} graphs extracted)")
-                st.caption("Your analysis data is available in all tabs")
-            elif st.session_state.discovered_documents:
-                st.info(f"📝 {len(st.session_state.discovered_documents)} Document(s) Ready - Discover hierarchy to continue")
-            else:
-                st.info("📝 Upload 3+ documents to discover their hierarchical structure")
-        elif mode == "📋 Assessment Mode":
-            if st.session_state.get("assessment_result"):
-                st.success("✅ Assessment Complete")
-                st.caption("Assessment results are available in the Results tab")
-            elif st.session_state.get("assessment_criteria") and st.session_state.get(
-                "assessment_document_text"
-            ):
-                st.info("📝 Criteria and document loaded - Ready to run assessment")
-            else:
-                st.info(
-                    "📝 Upload a criteria TXT file and a PDF/DOCX document in Assessment Mode to start"
-                )
-        elif mode == "📝 Baseline Mode":
-            if st.session_state.get("baseline_proposal"):
-                st.success("✅ Research Proposal Generated")
-                st.caption("Proposal is available for download")
-            elif st.session_state.get("baseline_document_text"):
-                st.info("📝 Document loaded - Ready to generate proposal")
-            else:
-                st.info("📝 Upload a PDF or TXT document in Baseline Mode to start")
-        else:  # Cross-Researcher mode
-            if st.session_state.cross_researcher_data:
-                st.success("✅ Cross-Researcher Analysis Complete")
-                st.caption("Your analysis data is available in all tabs")
-            else:
-                st.info("📝 Load two HLG JSON files to start cross-researcher analysis")
+        if st.session_state.hlg_data:
+            st.success("✅ Analysis Complete")
+            st.caption("Your analysis data is available in all tabs")
+        elif st.session_state.extracted_text:
+            st.info("📝 Text Extracted - Ready to Analyze")
+        else:
+            st.warning("⏳ No data yet - Upload a PDF to start")
     
-    # ==================== SINGLE PAPER MODE ====================
-    if mode == "📄 Single Paper Mode":
-        render_single_paper_mode()
-    
-    # ==================== MULTI-PAPER MODE ====================
-    elif mode == "📚 Multi-Paper Mode":
-        render_multi_paper_mode()
-    
-    # ==================== EMBEDDING MODE ====================
-    elif mode == "🌐 Embedding Mode":
-        render_embedding_mode()
-    
-    # ==================== HLG SEARCH MODE ====================
-    elif mode == "🔍 HLG Search Mode":
-        render_hlg_search_mode()
-    
-    # ==================== COLLABORATION PROPOSALS MODE ====================
-    elif mode == "🤝 Collaboration Proposals":
-        render_collaboration_proposals_mode()
-    
-    # ==================== HIERARCHY DISCOVERY MODE ====================
-    elif mode == "🔍 Hierarchy Discovery":
-        render_hierarchy_discovery_mode()
-
-    # ==================== ASSESSMENT MODE ====================
-    elif mode == "📋 Assessment Mode":
-        render_assessment_mode()
-    
-    # ==================== BASELINE MODE ====================
-    elif mode == "📝 Baseline Mode":
-        render_baseline_mode()
-    
-    # ==================== CROSS-RESEARCHER MODE ====================
-    else:  # Cross-Researcher mode
-        render_cross_researcher_mode()
+    render_hlg_database_mode()
 
 # Utility functions are now in utils.py
 
