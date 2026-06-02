@@ -2,10 +2,27 @@
 Shared utilities for the Research Logic Graph Extractor application.
 """
 
+import os
+
 import streamlit as st
 import colorsys
 from difflib import SequenceMatcher
 import networkx as nx
+
+# GPT model ids for OpenAI-compatible providers (e.g. Highland). Override via LLM_MODEL in .env.
+LLM_MODEL_OPTIONS = ["gpt-4o", "gpt-4-turbo", "gpt-4o-mini"]
+
+
+def get_default_llm_model() -> str:
+    """Default chat model from LLM_MODEL env var, else gpt-4o."""
+    return (os.getenv("LLM_MODEL") or "gpt-4o").strip()
+
+
+def llm_model_select_index(model_id: str) -> int:
+    """Index for st.selectbox when model_id may not be in the preset list."""
+    if model_id in LLM_MODEL_OPTIONS:
+        return LLM_MODEL_OPTIONS.index(model_id)
+    return 0
 
 
 def load_custom_css():
@@ -110,7 +127,7 @@ def initialize_session_state():
     if 'collaboration_proposals' not in st.session_state:
         st.session_state.collaboration_proposals = None
     if 'collaboration_model' not in st.session_state:
-        st.session_state.collaboration_model = "anthropic/claude-3.5-sonnet"
+        st.session_state.collaboration_model = get_default_llm_model()
     if 'collaboration_r1_profile' not in st.session_state:
         st.session_state.collaboration_r1_profile = None
     if 'collaboration_r2_profile' not in st.session_state:

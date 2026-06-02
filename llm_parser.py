@@ -8,10 +8,13 @@ import os
 import json
 import re
 import httpx
+from types import SimpleNamespace
 from typing import Dict, Optional
 from difflib import SequenceMatcher
+import requests
 from openai import OpenAI
 from dotenv import load_dotenv
+from utils import get_default_llm_model
 
 # Load environment variables
 load_dotenv()
@@ -33,43 +36,64 @@ class LLMParser:
     Modify that file to customize how the LLM analyzes papers.
     """
     
-    def __init__(self, api_key: Optional[str] = None, model: str = "anthropic/claude-3.5-sonnet"):
+    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
         """
         Initialize the LLM parser.
         
         Args:
-            api_key: OpenRouter API key (if None, reads from environment)
+            api_key: LLM API key (if None, reads from environment)
             model: Model to use for parsing
         """
-        self.api_key = api_key or os.getenv("OPENROUTER_API_KEY")
+        self.api_key = (
+            api_key
+            or os.getenv("LLM_API_KEY")
+            or os.getenv("ANTHROPIC_API_KEY")
+            or os.getenv("OPENROUTER_API_KEY")
+        )
         if not self.api_key:
-            raise ValueError("OPENROUTER_API_KEY not found in environment or provided")
+            raise ValueError(
+                "No API key found. Set one of: LLM_API_KEY, ANTHROPIC_API_KEY, OPENROUTER_API_KEY."
+            )
         
-        self.model = model
+        self.model = model or get_default_llm_model()
+        self.base_url = (os.getenv("LLM_API_BASE_URL") or "https://www.highland-api.top/v1").rstrip("/")
+        api_style = (os.getenv("LLM_API_STYLE") or "").strip().lower()
+        model_name_lower = (self.model or "").lower()
+        requested_gemini_native = api_style == "gemini_native" or "/v1beta" in self.base_url
+        model_is_gemini = "gemini" in model_name_lower
+        self.use_gemini_native = requested_gemini_native and model_is_gemini
+        if requested_gemini_native and not model_is_gemini:
+            print(
+                "[INFO] LLM_API_STYLE=gemini_native ignored because current model is not Gemini. "
+                f"Using OpenAI-compatible path for model: {self.model}"
+            )
+        self.gemini_base_url = (os.getenv("GEMINI_API_BASE_URL") or self.base_url).rstrip("/")
+        self.client = None
         
-        # Create custom httpx client with better SSL/timeout handling
-        # This helps with SSL connection issues
-        try:
-            http_client = httpx.Client(
-                timeout=60.0,  # Increased timeout for slow connections
-                verify=True,   # Verify SSL certificates
-                follow_redirects=True,
-                # Use default SSL context but with longer timeout
-            )
-            
-            self.client = OpenAI(
-                base_url="https://openrouter.ai/api/v1",
-                api_key=self.api_key,
-                http_client=http_client,
-            )
-        except Exception as e:
-            # Fallback to default client if custom client fails
-            print(f"[WARNING] Could not create custom HTTP client: {e}")
-            print("[INFO] Using default client configuration")
-            self.client = OpenAI(
-                base_url="https://openrouter.ai/api/v1",
-                api_key=self.api_key,
-            )
+        if not self.use_gemini_native:
+            # Create custom httpx client with better SSL/timeout handling
+            # This helps with SSL connection issues
+            try:
+                http_client = httpx.Client(
+                    timeout=60.0,  # Increased timeout for slow connections
+                    verify=True,   # Verify SSL certificates
+                    follow_redirects=True,
+                    # Use default SSL context but with longer timeout
+                )
+                
+                self.client = OpenAI(
+                    base_url=self.base_url,
+                    api_key=self.api_key,
+                    http_client=http_client,
+                )
+            except Exception as e:
+                # Fallback to default client if custom client fails
+                print(f"[WARNING] Could not create custom HTTP client: {e}")
+                print("[INFO] Using default client configuration")
+                self.client = OpenAI(
+                    base_url=self.base_url,
+                    api_key=self.api_key,
+                )
         
         # Load prompt templates
         self.prompt_template = self._load_prompt_template()
@@ -119,6 +143,15 @@ class LLMParser:
             return best_match
         
         return None
+
+    def _safe_text(self, value: object) -> str:
+        """Best-effort safe text for Windows consoles with legacy encodings."""
+        text = str(value)
+        try:
+            text.encode("cp950")
+            return text
+        except Exception:
+            return text.encode("cp950", errors="ignore").decode("cp950", errors="ignore")
     
     def _load_prompt_template(self, prompt_path: str = "prompts/paper_to_logicgraph.txt") -> str:
         """
@@ -258,17 +291,39 @@ class LLMParser:
         for attempt in range(max_retries):
             try:
                 print(f"[DEBUG] API call attempt {attempt + 1}/{max_retries}")
-                
-                response = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                    extra_headers={
-                        "HTTP-Referer": "https://github.com/yourusername/yourrepo",
-                        "X-Title": "Paper Analysis Tool"
-                    }
-                )
+                if self.use_gemini_native:
+                    response = self._call_gemini_native(
+                        messages=messages,
+                        max_tokens=max_tokens,
+                        temperature=temperature,
+                    )
+                else:
+                    response = self.client.chat.completions.create(
+                        model=self.model,
+                        messages=messages,
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                        extra_headers={
+                            "HTTP-Referer": "https://github.com/yourusername/yourrepo",
+                            "X-Title": "Paper Analysis Tool"
+                        }
+                    )
+
+                # Some providers/proxies may return plain text directly.
+                if isinstance(response, str):
+                    response = SimpleNamespace(
+                        choices=[
+                            SimpleNamespace(
+                                message=SimpleNamespace(content=response),
+                                finish_reason="stop",
+                            )
+                        ],
+                        usage=SimpleNamespace(
+                            prompt_tokens=0,
+                            completion_tokens=0,
+                            total_tokens=0,
+                        ),
+                    )
                 
                 # Check if we got a valid response object
                 if not response or not response.choices:
@@ -285,7 +340,7 @@ class LLMParser:
                     raise ValueError(f"Empty response (finish_reason: {finish_reason})")
                 
                 # Check for corrupted/short responses
-                if len(content) < 50 and not content.strip().startswith('{'):
+                if len(content) < 10 and not content.strip().startswith(('{', '[', '```')):
                     raise ValueError(f"Corrupted/short response: {content[:200]}")
                 
                 # Return the response object for token usage tracking
@@ -293,7 +348,7 @@ class LLMParser:
                 
             except Exception as e:
                 error_str = str(e).lower()
-                print(f"[WARNING] API call attempt {attempt + 1} failed: {str(e)}")
+                print(f"[WARNING] API call attempt {attempt + 1} failed: {self._safe_text(e)}")
                 
                 if attempt < max_retries - 1:
                     # Longer wait for SSL/connection errors
@@ -308,7 +363,7 @@ class LLMParser:
                     # Provide more helpful error message for SSL issues
                     if 'ssl' in error_str or 'protocol' in error_str or 'eof' in error_str:
                         raise Exception(
-                            f"API call failed after {max_retries} attempts due to SSL/connection error: {str(e)}\n\n"
+                            f"API call failed after {max_retries} attempts due to SSL/connection error: {self._safe_text(e)}\n\n"
                             f"Possible solutions:\n"
                             f"1. Check your network connection\n"
                             f"2. If behind a proxy, configure HTTP_PROXY and HTTPS_PROXY environment variables\n"
@@ -317,7 +372,58 @@ class LLMParser:
                             f"5. Try from a different network"
                         )
                     else:
-                        raise Exception(f"API call failed after {max_retries} attempts: {str(e)}")
+                        raise Exception(f"API call failed after {max_retries} attempts: {self._safe_text(e)}")
+
+    def _normalize_gemini_model(self) -> str:
+        """Convert model IDs like 'google/gemini-2.5-flash' to Gemini-native 'gemini-2.5-flash'."""
+        if "/" in self.model:
+            return self.model.split("/")[-1]
+        return self.model
+
+    def _call_gemini_native(self, messages: list, max_tokens: int, temperature: float):
+        """
+        Call Gemini native generateContent API and normalize response
+        to an OpenAI-like shape used by the rest of this parser.
+        """
+        model_id = self._normalize_gemini_model()
+        endpoint = f"{self.gemini_base_url}/models/{model_id}:generateContent"
+        prompt_text = "\n".join(
+            f"{m.get('role', 'user').upper()}: {m.get('content', '')}" for m in messages
+        )
+        payload = {
+            "contents": [{"parts": [{"text": prompt_text}]}],
+            "generationConfig": {
+                "temperature": temperature,
+                "maxOutputTokens": max_tokens,
+            },
+        }
+        response = requests.post(
+            endpoint,
+            params={"key": self.api_key},
+            json=payload,
+            timeout=60,
+        )
+        response.raise_for_status()
+        data = response.json()
+        candidates = data.get("candidates", [])
+        if not candidates:
+            raise ValueError("Invalid Gemini response: no candidates")
+        parts = candidates[0].get("content", {}).get("parts", [])
+        content = "".join(part.get("text", "") for part in parts).strip()
+        usage = data.get("usageMetadata", {})
+        return SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content=content),
+                    finish_reason=candidates[0].get("finishReason", "stop"),
+                )
+            ],
+            usage=SimpleNamespace(
+                prompt_tokens=usage.get("promptTokenCount", 0),
+                completion_tokens=usage.get("candidatesTokenCount", 0),
+                total_tokens=usage.get("totalTokenCount", 0),
+            ),
+        )
     
     def _extract_nodes(self, paper_text: str) -> Dict:
         """
@@ -1766,20 +1872,16 @@ OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
             True if the API is working, False otherwise
         """
         try:
-            print(f"[API TEST] Testing connection to OpenRouter with model: {self.model}")
+            target_url = self.gemini_base_url if self.use_gemini_native else self.base_url
+            print(f"[API TEST] Testing connection to {target_url} with model: {self.model}")
             print(f"[API TEST] API Key (first 10 chars): {self.api_key[:10]}...")
-            
-            response = self.client.chat.completions.create(
-                model=self.model,
+            response = self._call_api_with_retry(
                 messages=[
                     {"role": "user", "content": "Reply with exactly this JSON: {\"status\": \"ok\"}"}
                 ],
                 temperature=0.0,
                 max_tokens=50,
-                extra_headers={
-                    "HTTP-Referer": "https://github.com/yourusername/yourrepo",
-                    "X-Title": "Paper Analysis Tool"
-                }
+                max_retries=2,
             )
             
             content = response.choices[0].message.content
@@ -1798,7 +1900,7 @@ OVERALL CONFIDENCE: {hlg_data.get('overall_confidence', 'N/A')}/10
                 return False
                 
         except Exception as e:
-            print(f"[API TEST] [ERROR] API connection failed: {str(e)}")
+            print(f"[API TEST] [ERROR] API connection failed: {self._safe_text(e)}")
             import traceback
             traceback.print_exc()
             return False

@@ -19,6 +19,8 @@ from typing import Any, Dict, List, Optional
 
 _SINGLE_PAPER_KIND = "single_paper"
 _COLLECTION = "single_paper_hlg"
+_MULTI_PAPER_KIND = "multi_paper"
+_MULTI_COLLECTION = "multi_paper_hlg"
 
 
 def _in_streamlit_app() -> bool:
@@ -103,6 +105,31 @@ def save_single_paper_hlg(
         client.close()
 
 
+def save_multi_paper_hlg(
+    multi_graph_data: Dict[str, Any],
+    *,
+    title: Optional[str] = None,
+    model: Optional[str] = None,
+) -> str:
+    """Insert multi-paper HLG document. Returns inserted id as string."""
+    client = _get_client()
+    try:
+        db = client[_get_db_name()]
+        coll = db[_MULTI_COLLECTION]
+        _ensure_indexes(coll)
+        doc: Dict[str, Any] = {
+            "kind": _MULTI_PAPER_KIND,
+            "title": (title or "").strip() or None,
+            "model": model,
+            "created_at": datetime.now(timezone.utc),
+            "multi_graph_data": multi_graph_data,
+        }
+        result = coll.insert_one(doc)
+        return str(result.inserted_id)
+    finally:
+        client.close()
+
+
 def list_single_paper_summaries(limit: int = 30) -> List[Dict[str, Any]]:
     """Recent saves (lightweight, no embedded HLG)."""
     client = _get_client()
@@ -141,6 +168,41 @@ def load_single_paper_document(doc_id: str) -> Optional[Dict[str, Any]]:
             return None
         doc["_id"] = str(doc["_id"])
         return doc
+    finally:
+        client.close()
+
+
+def list_single_paper_dashboard_rows(limit: int = 500) -> List[Dict[str, Any]]:
+    """Fetch single-paper documents and return dashboard-ready row stats."""
+    client = _get_client()
+    try:
+        db = client[_get_db_name()]
+        coll = db[_COLLECTION]
+        cursor = (
+            coll.find({"kind": _SINGLE_PAPER_KIND}, {"title": 1, "hlg_data": 1, "created_at": 1})
+            .sort("created_at", -1)
+            .limit(limit)
+        )
+        rows: List[Dict[str, Any]] = []
+        for doc in cursor:
+            hlg = doc.get("hlg_data") or {}
+            node_count = sum(
+                len(v)
+                for k, v in hlg.items()
+                if k.startswith("Level") and k[5:].isdigit() and isinstance(v, list)
+            )
+            edge_count = len(hlg.get("Relations", [])) if isinstance(hlg.get("Relations"), list) else 0
+            confidence = hlg.get("overall_confidence")
+            rows.append(
+                {
+                    "_id": str(doc.get("_id")),
+                    "title": doc.get("title") or "(untitled)",
+                    "confidence_score": confidence if isinstance(confidence, (int, float)) else None,
+                    "number_of_nodes": node_count,
+                    "number_of_edges": edge_count,
+                }
+            )
+        return rows
     finally:
         client.close()
 

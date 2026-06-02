@@ -1,5 +1,5 @@
 """
-Render HLG-Database Mode.
+Render Single-upload Mode.
 
 Focused flow:
 1) Upload PDF
@@ -10,7 +10,7 @@ Focused flow:
 
 import streamlit as st
 import tempfile
-import json
+import os
 import streamlit.components.v1 as components
 
 from pdf_extractor import extract_text_from_pdf_bytes
@@ -21,8 +21,11 @@ from mongo_store import mongodb_configured, save_single_paper_hlg
 
 def render_hlg_database_mode():
     """Render a streamlined mode for PDF -> HLG -> MongoDB upload."""
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(
-        ["📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "📥 Export", "🍃 Upload to DB"]
+    if "hlg_db_last_uploaded_name" not in st.session_state:
+        st.session_state.hlg_db_last_uploaded_name = None
+
+    tab1, tab2, tab3, tab4 = st.tabs(
+        ["📄 Upload PDF", "🔍 Analysis", "🎨 Visualization", "🍃 Upload to DB"]
     )
 
     # Tab 1: Upload PDF
@@ -39,6 +42,13 @@ def render_hlg_database_mode():
             st.info("👆 Please upload a PDF file to begin")
         else:
             st.success(f"✅ File uploaded: {uploaded_file.name}")
+
+            current_name = uploaded_file.name
+            if st.session_state.hlg_db_last_uploaded_name != current_name:
+                default_title = os.path.splitext(current_name)[0]
+                st.session_state.hlg_db_save_title = default_title
+                st.session_state.hlg_db_last_uploaded_name = current_name
+
             if st.button("🔍 Extract Text from PDF", key="hlg_db_extract_pdf"):
                 with st.spinner("Extracting text from PDF (section-aware)..."):
                     try:
@@ -148,26 +158,8 @@ def render_hlg_database_mode():
             except Exception as e:
                 st.error(f"❌ Error creating visualization: {e}")
 
-    # Tab 4: Export
+    # Tab 4: Upload to DB
     with tab4:
-        st.header("📥 Export HLG JSON")
-
-        if not st.session_state.get("hlg_data"):
-            st.warning("⚠️ No HLG data available to export")
-            st.info("💡 Analyze a paper first, then export the result here")
-        else:
-            hlg_json = json.dumps(st.session_state.hlg_data, indent=2, ensure_ascii=False)
-            st.download_button(
-                "⬇️ Download HLG JSON",
-                data=hlg_json,
-                file_name="hlg_output.json",
-                mime="application/json",
-                key="hlg_db_download_json",
-            )
-            st.caption("Downloads the latest analysis result as a JSON file.")
-
-    # Tab 5: Upload to DB
-    with tab5:
         st.header("🍃 Upload HLG to MongoDB")
 
         if not st.session_state.get("hlg_data"):

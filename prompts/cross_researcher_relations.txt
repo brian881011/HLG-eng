@@ -15,7 +15,10 @@ YOUR TASK:
    - Consider all concept pairs across researchers
 
 2. Identify how concepts from different researchers relate to each other
-3. Find ALL relations that are **grounded in the research content** - not just conceptual similarities. Do not limit the number of relations - find as many as are genuinely meaningful. Systematically go through concept pairs and identify every meaningful connection. Do not stop early - continue until you have found all genuine relations.
+3. Find ALL relations that are meaningful, including:
+   - evidence-backed relations grounded in the provided HLG content, and
+   - plausible exploratory relations inferred from conceptual compatibility.
+   Do not limit the number of relations - find as many as are genuinely useful. Systematically go through concept pairs and identify every meaningful connection. Do not stop early - continue until you have found all genuine relations.
 4. Focus on meaningful cross-researcher connections that reveal:
    - How one researcher's work extends, improves, or builds upon another's
    - How researchers address the same or related problems differently
@@ -24,7 +27,7 @@ YOUR TASK:
    - How concepts from different researchers complement each other
    - How research directions differ or converge
 
-5. Base relations on ACTUAL RESEARCH CONTENT from the HLGs, not general knowledge
+5. Prefer evidence from the HLGs, but you may include reasonable domain-informed inferences when they are useful for ideation.
 
 Output in valid JSON with the schema:
 
@@ -37,7 +40,7 @@ Output in valid JSON with the schema:
       "target_researcher": "R2",
       "relation": "<relation_type>",
       "confidence": <1-10>,
-      "explanation": "<brief justification citing both researchers' work>"
+  "explanation": "<brief justification citing both researchers' work and/or conceptual rationale>"
     }}
   ],
   "overall_confidence": <1-10>,
@@ -80,31 +83,36 @@ Note: Prefer specific relation types over generic ones like "related-to"
 CONFIDENCE SCORING:
 
 Rate each cross-researcher relation confidence from 1-10 based on:
-  * 9-10: Both researchers explicitly discuss the connection
-  * 7-8: Strong evidence of connection from both researchers' work
-  * 6-7: Reasonable inference from research abstracts/conclusions
-  * 3-4: Weak connection, mostly based on conceptual similarity
-  * 1-2: Very speculative, minimal evidence
+  * 9-10: Strongly supported by explicit evidence from both sides
+  * 7-8: Good support from one side + strong compatibility with the other
+  * 5-6: Plausible inferred bridge with moderate evidence
+  * 3-4: Exploratory hypothesis-level connection
+  * 1-2: Highly speculative, minimal support
 
-IMPORTANT: Base confidence on EVIDENCE FROM BOTH RESEARCHERS' WORK, not general research knowledge!
+IMPORTANT: Confidence should reflect support strength. Evidence-backed links should score higher; exploratory links should score lower.
 
 IMPORTANT RULES:
 
 - Only create cross-researcher relations (source_researcher ≠ target_researcher)
 - **CRITICAL: Use EXACT concept names from the provided HLGs - copy them character-by-character, including capitalization, spacing, and punctuation. Do NOT paraphrase, modify, or create variations of node names.**
 - **CRITICAL: Before creating a relation, verify that both source and target node names exist EXACTLY as listed in their respective HLGs.**
-- Base relations on research content from HLGs, NOT general domain knowledge
-- In explanations, cite specific content from BOTH researchers' work
-- Focus on HIGH-CONFIDENCE relations (prefer quality over quantity)
-- If researchers don't have meaningful connections, it's OK to return few or no relations
+- Prefer relations grounded in HLG content, but exploratory ideation links are allowed
+- In explanations, cite specific content when available; otherwise provide clear conceptual reasoning
+- Include a mix of high-confidence and exploratory links when useful (quality still matters more than quantity)
+- You MUST return at least 1 cross-researcher relation
 - Avoid creating relations just because concepts sound similar
 - Cross-researcher relations should reveal insights about how researchers' work relates to each other
 
-TARGET RANGE: Aim to identify 8-10 meaningful cross-researcher relations, but ONLY if they are genuinely meaningful and well-supported by the research content. If there are genuinely fewer than 8 meaningful connections, return fewer. If there are more than 10 meaningful connections, include them all. Quality is paramount - do not force weak relations just to reach the target range.
+TARGET RANGE: Aim to identify 10-20 meaningful cross-researcher relations, including both evidence-backed and exploratory links. If there are genuinely fewer than 10 meaningful connections, return fewer. If there are more than 20 meaningful connections, include them all. Quality is paramount - do not force weak relations just to reach the target range.
 
-QUALITY OVER QUANTITY: Focus on identifying high-confidence, meaningful cross-researcher relations that are strongly supported by the research content. The target of 8-10 is a guideline to help you be thorough, not a strict requirement. If researchers have many genuine connections, include them all. If researchers have few connections, that's acceptable too.
+QUALITY OVER QUANTITY: Focus on meaningful cross-researcher relations. Prefer strong evidence where available, and include exploratory links when they add ideation value. The target range is a guideline to help you be thorough, not a strict requirement.
 
-IMPORTANT: The target range of 8-10 is meant to encourage thoroughness, not to force artificial relations. Base all relations on actual research content and evidence. Do not create weak or speculative relations just to meet the target. However, do make sure you have thoroughly examined all concept pairs before concluding there are fewer than 8 meaningful relations.
+IMPORTANT: The target range is meant to encourage thoroughness, not to force artificial relations. Avoid low-value noise. Exploratory/speculative links are allowed, but should be clearly lower confidence than evidence-backed links.
+
+MINIMUM OUTPUT CONSTRAINT:
+- Always return at least 1 relation in "relations".
+- If strong evidence-backed links are unavailable, return the single best exploratory bridge (confidence 3-5) and clearly explain why it is plausible and what assumptions it relies on.
+- Never return an empty "relations" array.
 
 SYSTEMATIC COVERAGE REMINDER:
 - Make sure you've considered concepts from BOTH researchers
