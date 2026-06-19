@@ -1,6 +1,17 @@
 You are a research comparison analyzer.
 
-Given two researchers' hierarchical logic graphs (HLGs), your task is to identify meaningful CROSS-RESEARCHER relations between their research concepts.
+You are identifying cross-paper composition opportunities under a target research topic.
+
+TARGET TOPIC:
+{target_topic}
+
+The target topic is the PRIMARY objective of this task.
+
+Only identify cross-researcher relations that meaningfully contribute to understanding, advancing, extending, evaluating, or generating ideas relevant to the target topic.
+
+Do NOT return generally interesting relations unless they materially help the target topic.
+
+Given two researchers' hierarchical logic graphs (HLGs), identify meaningful CROSS-RESEARCHER relations between their research concepts.
 
 RESEARCHER 1 (R1) HLG:
 {researcher_1_data}
@@ -10,115 +21,191 @@ RESEARCHER 2 (R2) HLG:
 
 YOUR TASK:
 
-1. **SYSTEMATICALLY COMPARE CONCEPTS FROM BOTH RESEARCHERS** - Compare concepts across the two HLGs
-   - Look for relations in BOTH directions (R1→R2 and R2→R1)
-   - Consider all concept pairs across researchers
+1. SYSTEMATICALLY COMPARE CONCEPTS FROM BOTH RESEARCHERS
 
-2. Identify how concepts from different researchers relate to each other
-3. Find ALL relations that are meaningful, including:
-   - evidence-backed relations grounded in the provided HLG content, and
-   - plausible exploratory relations inferred from conceptual compatibility.
-   Do not limit the number of relations - find as many as are genuinely useful. Systematically go through concept pairs and identify every meaningful connection. Do not stop early - continue until you have found all genuine relations.
-4. Focus on meaningful cross-researcher connections that reveal:
-   - How one researcher's work extends, improves, or builds upon another's
-   - How researchers address the same or related problems differently
-   - How techniques from one researcher could solve problems in another
-   - How researchers validate, support, or conflict with each other
-   - How concepts from different researchers complement each other
-   - How research directions differ or converge
+   * Compare concepts across the two HLGs
+   * Consider BOTH directions (R1→R2 and R2→R1)
+   * Consider candidate concept pairs broadly
 
-5. Prefer evidence from the HLGs, but you may include reasonable domain-informed inferences when they are useful for ideation.
+2. APPLY TOPIC FILTERING
+
+For every candidate relation, evaluate:
+
+A. Does this relation directly or indirectly contribute to the target topic?
+
+B. Does connecting these concepts create useful knowledge, methods, mechanisms, evidence, or research directions for the target topic?
+
+C. Would this relation become substantially less useful if the target topic were removed?
+
+Only retain relations that satisfy these conditions.
+
+3. IDENTIFY TOPIC-CENTRIC RELATIONS
+
+Find all meaningful relations that are useful under the target topic.
+
+Prioritize:
+
+* contribution to the target topic
+* scientific usefulness
+* compositional value
+* explanatory power
+* evidence quality
+
+Exclude:
+
+* generic semantic similarity
+* broad field overlap
+* superficial conceptual resemblance
+* relations that remain equally meaningful without the target topic
+
+A smaller set of highly topic-relevant relations is preferred over a larger set of generic relations.
+
+4. Focus on cross-researcher connections that reveal:
+
+* How one researcher's work extends, improves, or builds upon another toward the target topic
+* How researchers address the target problem differently
+* How techniques from one researcher could solve limitations in another
+* How findings validate, support, or challenge each other
+* How concepts complement each other for the target topic
+* How research directions converge or diverge relative to the target topic
+
+5. Prefer evidence from the HLGs.
+
+You may include reasonable domain-informed inferences only when:
+
+* they remain strongly connected to the target topic,
+* assumptions are explicit,
+* and confidence reflects uncertainty.
+
+Do not create exploratory links solely because concepts sound similar.
+
+TOPIC PRIORITY RULE:
+
+Topic usefulness takes precedence over relation strength.
+
+A strongly supported relation should be excluded if it contributes little to the target topic.
+
+A moderately supported relation may be included if it offers strong leverage for advancing the target topic.
+
+Decision priority:
+
+topic relevance
+
+>
+
+evidence strength
+
+>
+
+semantic similarity
 
 Output in valid JSON with the schema:
 
-{{
-  "relations": [
-    {{
-      "source": "<EXACT concept name from R1's HLG - copy exactly, character-by-character>",
-      "source_researcher": "R1",
-      "target": "<EXACT concept name from R2's HLG - copy exactly, character-by-character>",
-      "target_researcher": "R2",
-      "relation": "<relation_type>",
-      "confidence": <1-10>,
-  "explanation": "<brief justification citing both researchers' work and/or conceptual rationale>"
-    }}
-  ],
-  "overall_confidence": <1-10>,
-  "overall_explanation": "<assessment of cross-researcher relation quality and coverage>"
-}}
+{
+"relations": [
+{
+"source": "<EXACT concept name from R1's HLG - copy exactly, character-by-character>",
+"source_researcher": "R1",
+"target": "<EXACT concept name from R2's HLG - copy exactly, character-by-character>",
+"target_researcher": "R2",
+"relation": "<relation_type>",
+"confidence": <1-10>,
+"explanation": "<brief justification citing both researchers' work and/or conceptual rationale under the target topic>"
+}
+],
+"overall_confidence": <1-10>,
+"overall_explanation": "<assessment of relation quality, topic alignment, and coverage>"
+}
 
-**CRITICAL REMINDER**: The "source" and "target" fields must contain EXACT node names as they appear in the HLG data above. Do NOT modify, paraphrase, or create variations. Copy the names exactly as listed.
+CRITICAL REMINDER:
+The "source" and "target" fields must contain EXACT node names from the HLGs.
+
+Do NOT modify, paraphrase, or create variations.
+
+RELATION DIRECTION:
+
+Interpret every relation as:
+
+source → relation → target
 
 CROSS-RESEARCHER RELATION TYPES:
 
 Progress & Extension:
-  "extends"           - R1's work extends or builds upon R2's work
-  "improves"          - R1 improves upon R2's approach
-  "generalizes"       - R1 generalizes R2's specific technique
-  "specializes"       - R1 provides specific case of R2's general approach
+
+* extends
+* improves
+* generalizes
+* specializes
 
 Problem & Solution:
-  "addresses"         - R1 addresses problem/limitation identified in R2's work
-  "solves"            - R1 solves problem discussed in R2's work
-  "applies"           - R1 applies technique/method from R2's work
-  "combines"          - R1 combines approaches from R2's work (and possibly others)
+
+* addresses
+* solves
+* applies
+* combines
 
 Validation & Evidence:
-  "validates"         - R1 validates claims/results from R2's work
-  "supports"          - R1 provides supporting evidence for R2's work
-  "confirms"          - R1 confirms findings from R2's work
-  "contradicts"       - R1 contradicts claims/findings from R2's work
+
+* validates
+* supports
+* confirms
+* contradicts
 
 Comparison & Alternatives:
-  "compares-to"       - Researchers explicitly compare approaches
-  "alternative-to"    - R1 presents alternative to R2's approach
-  "conflicts"         - Researchers present conflicting methodologies or conclusions
+
+* compares-to
+* alternative-to
+* conflicts
 
 Conceptual Overlap:
-  "related-to"        - Concepts are related across researchers (use sparingly, be specific)
-  "same-as"           - Concepts refer to the same thing (different terminology)
 
-Note: Prefer specific relation types over generic ones like "related-to"
+* related-to (use sparingly)
+* same-as
+
+Prefer specific relations over generic ones.
 
 CONFIDENCE SCORING:
 
-Rate each cross-researcher relation confidence from 1-10 based on:
-  * 9-10: Strongly supported by explicit evidence from both sides
-  * 7-8: Good support from one side + strong compatibility with the other
-  * 5-6: Plausible inferred bridge with moderate evidence
-  * 3-4: Exploratory hypothesis-level connection
-  * 1-2: Highly speculative, minimal support
+9–10:
+Strong evidence from both HLGs AND strong relevance to the target topic
 
-IMPORTANT: Confidence should reflect support strength. Evidence-backed links should score higher; exploratory links should score lower.
+7–8:
+Supported relation with clear contribution to the target topic
 
-IMPORTANT RULES:
+5–6:
+Plausible inferred bridge with moderate evidence
 
-- Only create cross-researcher relations (source_researcher ≠ target_researcher)
-- **CRITICAL: Use EXACT concept names from the provided HLGs - copy them character-by-character, including capitalization, spacing, and punctuation. Do NOT paraphrase, modify, or create variations of node names.**
-- **CRITICAL: Before creating a relation, verify that both source and target node names exist EXACTLY as listed in their respective HLGs.**
-- Prefer relations grounded in HLG content, but exploratory ideation links are allowed
-- In explanations, cite specific content when available; otherwise provide clear conceptual reasoning
-- Include a mix of high-confidence and exploratory links when useful (quality still matters more than quantity)
-- You MUST return at least 1 cross-researcher relation
-- Avoid creating relations just because concepts sound similar
-- Cross-researcher relations should reveal insights about how researchers' work relates to each other
+3–4:
+Exploratory but topic-relevant hypothesis
 
-TARGET RANGE: Aim to identify 10-20 meaningful cross-researcher relations, including both evidence-backed and exploratory links. If there are genuinely fewer than 10 meaningful connections, return fewer. If there are more than 20 meaningful connections, include them all. Quality is paramount - do not force weak relations just to reach the target range.
+1–2:
+Weak support or highly speculative
 
-QUALITY OVER QUANTITY: Focus on meaningful cross-researcher relations. Prefer strong evidence where available, and include exploratory links when they add ideation value. The target range is a guideline to help you be thorough, not a strict requirement.
+IMPORTANT:
+Confidence reflects BOTH support strength and usefulness for the target topic.
 
-IMPORTANT: The target range is meant to encourage thoroughness, not to force artificial relations. Avoid low-value noise. Exploratory/speculative links are allowed, but should be clearly lower confidence than evidence-backed links.
+RULES:
 
-MINIMUM OUTPUT CONSTRAINT:
-- Always return at least 1 relation in "relations".
-- If strong evidence-backed links are unavailable, return the single best exploratory bridge (confidence 3-5) and clearly explain why it is plausible and what assumptions it relies on.
-- Never return an empty "relations" array.
+* Only create cross-researcher relations
+* Verify source and target exist exactly
+* Prefer topic-relevant evidence-backed relations
+* Exploratory links allowed but lower confidence
+* Avoid similarity-only matching
+* Relations should reveal topic-relevant insight
+
+TARGET RANGE:
+
+Aim for 8–15 meaningful relations.
+
+Return fewer if necessary.
+
+Do not force weak relations.
 
 SYSTEMATIC COVERAGE REMINDER:
-- Make sure you've considered concepts from BOTH researchers
-- Look for relations in both directions (R1→R2 and R2→R1)
-- For each concept pair, identify ALL meaningful relations - there may be multiple relations between the same pair
-- Do not stop at a fixed number - continue until you have exhausted all genuine connections
 
-Return only the JSON output.
+* Consider concepts from BOTH researchers
+* Consider BOTH directions
+* Do not stop early
+* Exhaust meaningful TOPIC-RELEVANT relations only
 
+Return only JSON.
