@@ -30,7 +30,7 @@ class GraphBuilder:
         }
         # Level border colors for multi-paper mode (distinct, noticeable borders)
         self.level_border_colors = {
-            "Level3": "#FFFFFF",  # White - distinct border for problems
+            "Level3": "#F0F0F0",  # Light gray - visible fill for problems
             "Level2": "#808080",  # Gray - distinct border for frameworks
             "Level1": "#000000"   # Black - distinct border for solutions
         }
@@ -266,7 +266,7 @@ class GraphBuilder:
                     if node.lower() in description.lower() or description.lower() in node.lower():
                         if node not in node_issues:
                             node_issues[node] = []
-                        node_issues[node].append(f"⚠️ Wrong Level: {description}")
+                        node_issues[node].append(f"Wrong Level: {description}")
                         break
                 # Also try regex as fallback
                 if not any(node in node_issues for node in all_nodes):
@@ -277,7 +277,7 @@ class GraphBuilder:
                             if potential_name.lower() in node.lower() or node.lower() in potential_name.lower():
                                 if node not in node_issues:
                                     node_issues[node] = []
-                                node_issues[node].append(f"⚠️ Wrong Level: {description}")
+                                node_issues[node].append(f"Wrong Level: {description}")
                                 break
             elif issue_type == "hallucination":
                 # Try to match nodes
@@ -285,14 +285,14 @@ class GraphBuilder:
                     if node.lower() in description.lower():
                         if node not in node_issues:
                             node_issues[node] = []
-                        node_issues[node].append(f"⚠️ Hallucination: {description}")
+                        node_issues[node].append(f"Hallucination: {description}")
                 # Try to match relations
                 for source, target in all_relations:
                     if source.lower() in description.lower() and target.lower() in description.lower():
                         key = (source, target)
                         if key not in relation_issues:
                             relation_issues[key] = []
-                        relation_issues[key].append(f"⚠️ Hallucination: {description}")
+                        relation_issues[key].append(f"Hallucination: {description}")
             elif issue_type == "inaccurate_relation":
                 # Try to match relations
                 for source, target in all_relations:
@@ -300,7 +300,7 @@ class GraphBuilder:
                         key = (source, target)
                         if key not in relation_issues:
                             relation_issues[key] = []
-                        relation_issues[key].append(f"⚠️ Inaccurate: {description}")
+                        relation_issues[key].append(f"Inaccurate: {description}")
         
         # Parse conciseness issues
         conciseness = eval_data.get("conciseness", {})
@@ -314,7 +314,7 @@ class GraphBuilder:
                     if node.lower() in description.lower():
                         if node not in node_issues:
                             node_issues[node] = []
-                        node_issues[node].append(f"⚠️ Redundant: {description}")
+                        node_issues[node].append(f"Redundant: {description}")
         
         return {"node_issues": node_issues, "relation_issues": relation_issues, "missing_concepts": missing_concepts}
     
@@ -550,8 +550,8 @@ class GraphBuilder:
             paper_id = paper['id']
             paper_name = paper['name']
             paper_number = self._get_paper_number(paper_id)
-            hlg = paper['hlg_data']
-            colors = paper['color']
+            hlg = paper.get('hlg_data') or {}
+            colors = paper.get('color') or {"hex": "#4A90E2"}
             
             # Level 3 nodes
             for concept in hlg.get("Level3", []):
@@ -1025,7 +1025,54 @@ class GraphBuilder:
         
         # Pre-calculate positions for all nodes
         node_positions = {}
-        
+
+        if is_multi_paper:
+            all_levels = sorted(
+                nodes_by_level.keys(),
+                key=lambda x: int(x[5:]) if x[5:].isdigit() else 0,
+                reverse=True,
+            )
+            num_detected_levels = len(all_levels)
+            top_y = -400
+            bottom_y = 200
+            level_y_map = {}
+            if num_detected_levels > 1:
+                y_step = (bottom_y - top_y) / (num_detected_levels - 1)
+                for idx, level_key in enumerate(all_levels):
+                    level_y_map[level_key] = top_y + (idx * y_step)
+            elif all_levels:
+                level_y_map[all_levels[0]] = (top_y + bottom_y) / 2
+
+        if self.layout == "linear" and is_multi_paper:
+            # Multi-paper linear layout: one column per paper so nodes stay in view
+            nodes_by_paper = {}
+            for node, attrs in self.G.nodes(data=True):
+                paper_id = attrs.get("paper_id")
+                if not paper_id:
+                    continue
+                level = attrs.get("level", "Level1")
+                nodes_by_paper.setdefault(paper_id, {}).setdefault(level, []).append((node, attrs))
+
+            paper_ids = sorted(nodes_by_paper.keys())
+            num_papers = len(paper_ids)
+            paper_column_width = 750
+
+            for paper_idx, paper_id in enumerate(paper_ids):
+                x_center = (paper_idx - (num_papers - 1) / 2) * paper_column_width
+                for level, level_nodes in nodes_by_paper[paper_id].items():
+                    num_nodes = len(level_nodes)
+                    spacing = 220 if num_nodes <= 4 else max(120, paper_column_width / num_nodes)
+                    for node_index, (node, _) in enumerate(level_nodes):
+                        if num_nodes > 1:
+                            total_width = (num_nodes - 1) * spacing
+                            local_x = node_index * spacing - total_width / 2
+                        else:
+                            local_x = 0
+                        node_positions[node] = {
+                            "x": x_center + local_x,
+                            "y": level_y_map.get(level, 0),
+                        }
+
         if self.layout == "circular" and is_multi_paper:
             # Multi-paper circular layout: group nodes by paper, then by level within each paper
             # Group nodes by paper
@@ -1202,39 +1249,43 @@ class GraphBuilder:
                         y_pos = radius * math.sin(0)
             else:
                 # Linear layout: horizontal lines (handle dynamic levels)
-                # Build dynamic level_y_map based on detected levels
-                all_levels = sorted(nodes_by_level.keys(), key=lambda x: int(x[5:]) if x[5:].isdigit() else 0, reverse=True)
-                num_detected_levels = len(all_levels)
-                
-                # Calculate y positions dynamically (top to bottom)
-                level_y_map = {}
-                top_y = -400
-                bottom_y = 200
-                if num_detected_levels > 1:
-                    y_step = (bottom_y - top_y) / (num_detected_levels - 1)
-                    for idx, level_key in enumerate(all_levels):
-                        level_y_map[level_key] = top_y + (idx * y_step)
+                if is_multi_paper and node in node_positions:
+                    x_pos = node_positions[node]["x"]
+                    y_pos = node_positions[node]["y"]
                 else:
-                    # Single level: use middle y
-                    level_y_map[all_levels[0]] = (top_y + bottom_y) / 2
-                
-                y_pos = level_y_map.get(level, 0)
-                
-                # Calculate x-coordinate based on position within level
-                if level in nodes_by_level:
-                    level_nodes = nodes_by_level[level]
-                    node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
-                    num_nodes = len(level_nodes)
-                    
-                    # Spread nodes horizontally
-                    if num_nodes > 1:
-                        spacing = 300
-                        total_width = (num_nodes - 1) * spacing
-                        x_pos = node_index * spacing - total_width / 2
+                    # Single-paper linear layout
+                    all_levels = sorted(
+                        nodes_by_level.keys(),
+                        key=lambda x: int(x[5:]) if x[5:].isdigit() else 0,
+                        reverse=True,
+                    )
+                    num_detected_levels = len(all_levels)
+
+                    level_y_map = {}
+                    top_y = -400
+                    bottom_y = 200
+                    if num_detected_levels > 1:
+                        y_step = (bottom_y - top_y) / (num_detected_levels - 1)
+                        for idx, level_key in enumerate(all_levels):
+                            level_y_map[level_key] = top_y + (idx * y_step)
+                    elif all_levels:
+                        level_y_map[all_levels[0]] = (top_y + bottom_y) / 2
+
+                    y_pos = level_y_map.get(level, 0)
+
+                    if level in nodes_by_level:
+                        level_nodes = nodes_by_level[level]
+                        node_index = next(i for i, (n, _) in enumerate(level_nodes) if n == node)
+                        num_nodes = len(level_nodes)
+
+                        if num_nodes > 1:
+                            spacing = 300
+                            total_width = (num_nodes - 1) * spacing
+                            x_pos = node_index * spacing - total_width / 2
+                        else:
+                            x_pos = 0
                     else:
                         x_pos = 0
-                else:
-                    x_pos = 0
             
             # Check if this is an inferred node
             is_inferred = attrs.get("is_inferred", False)
@@ -1303,6 +1354,46 @@ class GraphBuilder:
             )
         
         return net
+
+    @staticmethod
+    def _inject_network_fit(html: str) -> str:
+        """Inject a script that fits all nodes into the PyVis viewport on load."""
+        fit_script = """<script type="text/javascript">
+(function fitAllNodes(){
+  function tryFit(){
+    if (typeof network !== 'undefined') {
+      network.fit({animation:{duration:300, easingFunction:'easeInOutQuad'}});
+    } else {
+      setTimeout(tryFit, 50);
+    }
+  }
+  if (document.readyState === 'complete') tryFit();
+  else window.addEventListener('load', tryFit);
+})();
+</script>"""
+        if "</body>" in html:
+            return html.replace("</body>", fit_script + "\n</body>", 1)
+        return html + fit_script
+
+    def get_pyvis_html(self, net: Network) -> str:
+        """Render a PyVis network to HTML and auto-fit the viewport."""
+        import os
+        import tempfile
+
+        with tempfile.NamedTemporaryFile(
+            delete=False, suffix=".html", mode="w", encoding="utf-8"
+        ) as tmp:
+            path = tmp.name
+        try:
+            net.save_graph(path)
+            with open(path, "r", encoding="utf-8") as html_file:
+                html = html_file.read()
+            return self._inject_network_fit(html)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
     
     def save_html(self, filename: str = "graph.html"):
         """

@@ -5,10 +5,10 @@ Focused flow:
 1) Upload PDFs
 2) Analyze papers into multi-paper HLG
 3) Visualize multi-paper graph
-4) Upload result to MongoDB
 """
 
-import tempfile
+import json
+
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -16,7 +16,6 @@ from pdf_extractor import extract_text_from_pdf_bytes
 from llm_parser import LLMParser
 from graph_builder import GraphBuilder
 from utils import generate_paper_color
-from mongo_store import mongodb_configured, save_multi_paper_hlg
 
 
 PAPER_COLORS = [
@@ -29,14 +28,14 @@ PAPER_COLORS = [
 
 
 def render_multi_upload_mode():
-    """Render a streamlined mode for multi-PDF -> HLG -> MongoDB upload."""
-    tab1, tab2, tab3, tab4 = st.tabs(
-        ["📄 Upload PDFs", "🔍 Analysis", "🎨 Visualization", "🍃 Upload to DB"]
+    """Render a streamlined mode for multi-PDF -> HLG analysis and visualization."""
+    tab1, tab2, tab3 = st.tabs(
+        ["Upload PDFs", "Analysis", "Visualization"]
     )
 
     # Tab 1: Upload PDFs
     with tab1:
-        st.header("📄 Upload Research Papers")
+        st.header("Upload Research Papers")
         uploaded_files = st.file_uploader(
             "Choose PDF files",
             type=["pdf"],
@@ -46,10 +45,10 @@ def render_multi_upload_mode():
         )
 
         if not uploaded_files:
-            st.info("👆 Please upload at least 2 PDF files to begin")
+            st.info("Please upload at least 2 PDF files to begin")
         else:
-            st.success(f"✅ {len(uploaded_files)} file(s) uploaded")
-            if st.button("🔍 Extract Text from All Papers", key="multi_upload_extract_btn"):
+            st.success(f"{len(uploaded_files)} file(s) uploaded")
+            if st.button("Extract Text from All Papers", key="multi_upload_extract_btn"):
                 with st.spinner("Extracting text from all papers (section-aware)..."):
                     try:
                         papers = []
@@ -78,21 +77,21 @@ def render_multi_upload_mode():
                         st.session_state.multi_graph_html = None
                         st.session_state.multi_processing_complete = False
 
-                        st.success(f"✅ Extracted text from {len(papers)} papers")
+                        st.success(f"Extracted text from {len(papers)} papers")
                     except Exception as e:
-                        st.error(f"❌ Error extracting text: {e}")
+                        st.error(f"Error extracting text: {e}")
 
         if st.session_state.get("multi_papers"):
-            st.markdown("### ✅ Papers Ready")
+            st.markdown("### Papers Ready")
             for paper in st.session_state.multi_papers:
                 st.markdown(f"- **{paper['name']}** ({len(paper['text']):,} chars)")
 
     # Tab 2: Analysis
     with tab2:
-        st.header("🔍 Multi-Paper Analysis")
+        st.header("Multi-Paper Analysis")
         papers = st.session_state.get("multi_papers", [])
         if len(papers) < 2:
-            st.warning("⚠️ Please upload and extract at least 2 papers first")
+            st.warning("Please upload and extract at least 2 papers first")
         else:
             st.markdown(
                 f"""
@@ -100,17 +99,17 @@ def render_multi_upload_mode():
                 <strong>Ready for Analysis</strong><br>
                 Papers: {len(papers)}<br>
                 Model: {st.session_state.model}<br>
-                Pass 3 (Inference): {"✅ Enabled" if st.session_state.get("enable_inference", False) else "❌ Disabled"}
+                Pass 3 (Inference): {"Enabled" if st.session_state.get("enable_inference", False) else "Disabled"}
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
             if st.button(
-                "🚀 Analyze All Papers & Find Cross-Paper Relations",
+                "Analyze All Papers & Find Cross-Paper Relations",
                 key="multi_upload_analyze_btn",
             ):
-                with st.spinner("🧠 Running multi-paper analysis..."):
+                with st.spinner("Running multi-paper analysis..."):
                     try:
                         parser = LLMParser(model=st.session_state.model)
 
@@ -137,21 +136,21 @@ def render_multi_upload_mode():
                             ),
                         }
                         st.session_state.multi_processing_complete = True
-                        st.success("✅ Multi-paper analysis complete!")
+                        st.success("Multi-paper analysis complete!")
                     except Exception as e:
-                        st.error(f"❌ Error during analysis: {e}")
+                        st.error(f"Error during analysis: {e}")
 
     # Tab 3: Visualization
     with tab3:
-        st.header("🎨 Multi-Paper Graph Visualization")
+        st.header("Multi-Paper Graph Visualization")
         multi_graph_data = st.session_state.get("multi_graph_data")
         if not multi_graph_data:
-            st.warning("⚠️ No multi-paper analysis data available")
-            st.info("💡 Complete Upload and Analysis steps first")
+            st.warning("No multi-paper analysis data available")
+            st.info("Complete Upload and Analysis steps first")
         else:
             try:
                 layout_option = st.radio(
-                    "📐 Layout Style:",
+                    "Layout Style:",
                     ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
                     horizontal=True,
                     key="multi_upload_layout",
@@ -174,43 +173,55 @@ def render_multi_upload_mode():
                     len(multi_graph_data.get("cross_paper_relations", [])),
                 )
 
-                with st.spinner("Generating interactive graph..."):
-                    net = builder.to_pyvis(height="700px", width="100%")
-                    with tempfile.NamedTemporaryFile(
-                        delete=False, suffix=".html", mode="w", encoding="utf-8"
-                    ) as f:
-                        net.save_graph(f.name)
-                        st.session_state.multi_graph_html = f.name
-                        with open(f.name, "r", encoding="utf-8") as html_file:
-                            html_content = html_file.read()
-                            components.html(html_content, height=750, scrolling=True)
-            except Exception as e:
-                st.error(f"❌ Error creating visualization: {e}")
-
-    # Tab 4: Upload to DB
-    with tab4:
-        st.header("🍃 Upload Multi-Paper HLG to MongoDB")
-        multi_graph_data = st.session_state.get("multi_graph_data")
-        if not multi_graph_data:
-            st.warning("⚠️ No multi-paper HLG data available to upload")
-            st.info("💡 Analyze papers first, then upload the result here")
-        elif not mongodb_configured():
-            st.caption(
-                "Set `MONGODB_URI` and optionally `MONGODB_DB` in `.env` or Streamlit secrets."
-            )
-        else:
-            mongo_title = st.text_input(
-                "Label (optional)",
-                placeholder="e.g. topic batch or comparison note",
-                key="multi_upload_save_title",
-            )
-            if st.button("💾 Upload Multi-Paper HLG to MongoDB", key="multi_upload_db_btn"):
-                try:
-                    doc_id = save_multi_paper_hlg(
-                        multi_graph_data,
-                        title=mongo_title or None,
-                        model=st.session_state.get("model"),
+                if stats["total_nodes"] == 0:
+                    st.warning(
+                        "No graph nodes were built. Re-run analysis on the Analysis tab — "
+                        "HLG data may be missing from the uploaded papers."
                     )
-                    st.success(f"Uploaded to MongoDB. Document id: `{doc_id}`")
-                except Exception as e:
-                    st.error(f"❌ MongoDB error: {e}")
+                else:
+                    with st.spinner("Generating interactive graph..."):
+                        net = builder.to_pyvis(height="700px", width="100%")
+                        html_content = builder.get_pyvis_html(net)
+                        st.session_state.multi_graph_html = html_content
+                        components.html(html_content, height=750, scrolling=True)
+
+                    st.markdown("---")
+                    st.subheader("Export")
+                    export_col1, export_col2, export_col3 = st.columns(3)
+
+                    with export_col1:
+                        st.markdown("**Analysis JSON**")
+                        st.download_button(
+                            label="Download Multi-Paper JSON",
+                            data=json.dumps(multi_graph_data, ensure_ascii=False, indent=2),
+                            file_name="multi_paper_hlg.json",
+                            mime="application/json",
+                            key="multi_upload_download_json",
+                        )
+
+                    with export_col2:
+                        st.markdown("**Interactive Graph HTML**")
+                        html_content = st.session_state.get("multi_graph_html")
+                        if html_content:
+                            layout_suffix = "circular" if layout == "circular" else "linear"
+                            st.download_button(
+                                label="Download Graph HTML",
+                                data=html_content,
+                                file_name=f"multi_paper_graph_{layout_suffix}.html",
+                                mime="text/html",
+                                key="multi_upload_download_html",
+                            )
+                        else:
+                            st.caption("Generate the visualization above first.")
+
+                    with export_col3:
+                        st.markdown("**Graph Structure JSON**")
+                        st.download_button(
+                            label="Download Graph Structure",
+                            data=builder.to_json(),
+                            file_name="multi_paper_graph_structure.json",
+                            mime="application/json",
+                            key="multi_upload_download_structure",
+                        )
+            except Exception as e:
+                st.error(f"Error creating visualization: {e}")

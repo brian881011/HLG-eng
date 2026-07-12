@@ -17,9 +17,7 @@ The core output is an HLG JSON object with:
 The app is launched from `app.py` and exposes several modes from the sidebar/radio selector:
 
 - **Single Paper Mode**: load an existing HLG JSON or hierarchy schema, upload one PDF, run HLG analysis, visualize the graph, export JSON, generate a proposal, and customize prompts.
-- **Single-upload**: streamlined one-PDF flow for PDF extraction, HLG generation, visualization, and MongoDB upload.
-- **Single-dashboard**: browse saved single-paper HLG records from MongoDB.
-- **Multi-upload**: upload multiple PDFs, build an HLG for each paper, discover cross-paper relations, visualize the combined graph, and save the result to MongoDB.
+- **Multi-Paper Mode**: upload multiple PDFs, build an HLG for each paper, discover cross-paper relations, and visualize the combined graph.
 - **Embedding Mode**: load HLG JSON data, generate node embeddings, and explore 2D/3D semantic structure.
 - **Collaboration Proposals**: generate collaboration proposal documents from cross-researcher analysis data.
 - **Assessment Mode**: assess a document or generated proposal against custom criteria.
@@ -35,13 +33,11 @@ Some mode names in `app.py` are historical or experimental. If the app fails on 
 3. **Find grounded relations** with `prompts/find_relations.txt`.
 4. **Optionally infer context** with `prompts/infer_context.txt`.
 5. **Build graphs** with `graph_builder.py` using NetworkX and PyVis.
-6. **Persist results** with `mongo_store.py` when MongoDB is configured.
 
 ## Requirements
 
 - Python 3.10+ recommended.
 - An OpenAI-compatible LLM API key.
-- Optional MongoDB connection for database upload and dashboard modes.
 - Machine-readable PDFs. Scanned/image-only PDFs need OCR before upload.
 
 Install dependencies:
@@ -70,10 +66,6 @@ LLM_MODEL=gpt-4o
 # Optional fallbacks
 ANTHROPIC_API_KEY=
 OPENROUTER_API_KEY=
-
-# Optional MongoDB persistence
-MONGODB_URI=
-MONGODB_DB=research_logic_graph
 ```
 
 API key lookup order is `LLM_API_KEY`, then `ANTHROPIC_API_KEY`, then `OPENROUTER_API_KEY`. The default API base URL is `https://www.highland-api.top/v1`, and the default model is `gpt-4o`. You can also choose a model from the app sidebar.
@@ -123,7 +115,6 @@ Single Paper Mode also includes an in-app prompt customization tab for prompt ex
 ├── pdf_extractor.py               # PDF text extraction and metadata helpers
 ├── graph_builder.py               # NetworkX/PyVis graph construction
 ├── visualizations.py              # Shared visualization helpers
-├── mongo_store.py                 # MongoDB persistence helpers
 ├── utils.py                       # Session state, styling, model options, UI helpers
 ├── test_api.py                    # CLI LLM API smoke test
 ├── setup.bat                      # Windows setup script
@@ -139,7 +130,6 @@ Single Paper Mode also includes an in-app prompt customization tab for prompt ex
 - **App fails on startup with missing `modes.*` imports**: check `modes/__init__.py` against files that actually exist under `modes/`. Remove stale imports or restore the missing modules.
 - **Missing API key or authentication errors**: ensure `.env` exists and one of `LLM_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENROUTER_API_KEY` is set.
 - **Wrong endpoint or model errors**: verify `LLM_API_BASE_URL` and choose a provider-supported model in the sidebar or `LLM_MODEL`.
-- **MongoDB upload/dashboard unavailable**: set `MONGODB_URI` and confirm the database is reachable.
 - **PDF extraction returns little text**: the PDF may be scanned, protected, or image-based. Run OCR first or try another PDF.
 - **Graph is empty or missing**: complete the analysis step first and confirm the LLM returned valid HLG JSON.
 

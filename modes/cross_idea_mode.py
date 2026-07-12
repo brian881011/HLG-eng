@@ -41,6 +41,52 @@ def _paper_hlg_summary(paper: Dict) -> Dict:
     }
 
 
+def _build_cross_researcher_graph_data(papers: List[Dict], relations_data: Dict) -> Dict:
+    """Convert cross-idea session data into GraphBuilder cross-researcher format."""
+    researchers = {}
+    for paper in papers:
+        name = paper.get("name", paper.get("id", "unknown"))
+        researchers[name] = {
+            "name": name,
+            "hlg_data": paper.get("hlg_data", {}),
+        }
+    return {
+        "researchers": researchers,
+        "cross_researcher_relations": relations_data.get("cross_relations", []),
+    }
+
+
+def _render_cross_relations_graph(papers: List[Dict], relations_data: Dict):
+    """Render interactive multi-paper graph with cross-relation edges."""
+    graph_data = _build_cross_researcher_graph_data(papers, relations_data)
+
+    layout_option = st.radio(
+        "Layout Style:",
+        ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
+        horizontal=True,
+        key="cross_idea_relations_layout",
+    )
+    layout = "circular" if layout_option == "Circular (Concentric Circles)" else "linear"
+
+    try:
+        builder = GraphBuilder(layout=layout)
+        builder.build_cross_researcher_graph(graph_data)
+        stats = builder.get_statistics()
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Total Nodes", stats.get("total_nodes", 0))
+        c2.metric("Total Edges", stats.get("total_edges", 0))
+        c3.metric("Cross Relations", len(relations_data.get("cross_relations", [])))
+
+        with st.spinner("Generating interactive graph..."):
+            net = builder.to_pyvis(height="700px", width="100%")
+            html_content = builder.get_pyvis_html(net)
+            st.session_state.cross_idea_relations_graph_html = html_content
+            components.html(html_content, height=750, scrolling=True)
+    except Exception as e:
+        st.error(f"Error creating visualization: {e}")
+
+
 def _render_single_paper_graph(paper: Dict):
     hlg = paper.get("hlg_data")
     if not hlg:
@@ -48,7 +94,7 @@ def _render_single_paper_graph(paper: Dict):
         return
 
     layout_option = st.radio(
-        "📐 Layout Style:",
+        "Layout Style:",
         ["Linear (Horizontal Lines)", "Circular (Concentric Circles)"],
         horizontal=True,
         key=f"cross_idea_layout_{paper['id']}",
@@ -72,7 +118,7 @@ def _render_single_paper_graph(paper: Dict):
 
 def render_cross_idea_mode():
     """Render the integrated cross-idea mode."""
-    st.header("💡 Cross-Idea Mode")
+    st.header("Cross-Idea Mode")
     st.markdown(
         "Upload multiple papers, build HLG for each paper, discover cross-paper relations, and generate "
         "a research idea with feasibility assessment."
@@ -86,7 +132,7 @@ def render_cross_idea_mode():
         st.session_state.cross_idea_proposal = None
 
     tab1, tab2, tab3, tab4 = st.tabs(
-        ["📄 Upload & Parse", "🔗 Cross Relations", "📝 Idea + Feasibility", "💾 Export"]
+        ["Upload & Parse", "Cross Relations", "Idea + Feasibility", "Export"]
     )
 
     with tab1:
@@ -101,7 +147,7 @@ def render_cross_idea_mode():
 
         if files:
             st.success(f"{len(files)} file(s) selected.")
-            if st.button("🚀 Build HLG for Each Paper", key="cross_idea_build_hlg"):
+            if st.button("Build HLG for Each Paper", key="cross_idea_build_hlg"):
                 with st.spinner("Extracting text and building per-paper HLGs..."):
                     try:
                         parser = LLMParser(model=st.session_state.model)
@@ -133,9 +179,9 @@ def render_cross_idea_mode():
                         st.session_state.cross_idea_papers = papers
                         st.session_state.cross_idea_relations_data = None
                         st.session_state.cross_idea_proposal = None
-                        st.success(f"✅ Built HLGs for {len(papers)} paper(s).")
+                        st.success(f"Built HLGs for {len(papers)} paper(s).")
                     except Exception as e:
-                        st.error(f"❌ Error building HLGs: {e}")
+                        st.error(f"Error building HLGs: {e}")
 
         papers = st.session_state.get("cross_idea_papers", [])
         if papers:
@@ -171,7 +217,7 @@ def render_cross_idea_mode():
         else:
             st.info(f"Ready to analyze {len(papers)} papers ({len(papers) * (len(papers) - 1) // 2} pairs).")
 
-            if st.button("🔍 Find Cross Relations", key="cross_idea_find_relations"):
+            if st.button("Find Cross Relations", key="cross_idea_find_relations"):
                 with st.spinner("Running pairwise cross-paper relation analysis..."):
                     try:
                         parser = LLMParser(model=st.session_state.model)
@@ -213,9 +259,9 @@ def render_cross_idea_mode():
                             "avg_confidence": avg_conf,
                         }
                         st.session_state.cross_idea_proposal = None
-                        st.success(f"✅ Found {len(all_relations)} cross relations.")
+                        st.success(f"Found {len(all_relations)} cross relations.")
                     except Exception as e:
-                        st.error(f"❌ Error finding cross relations: {e}")
+                        st.error(f"Error finding cross relations: {e}")
 
             relations_data = st.session_state.get("cross_idea_relations_data")
             if relations_data:
@@ -230,13 +276,66 @@ def render_cross_idea_mode():
                 with st.expander("All Cross Relations"):
                     st.json(relations_data.get("cross_relations", []))
 
+                st.markdown("---")
+                st.subheader("Cross-Relation Graph Visualization")
+                st.caption(
+                    "Each paper is shown as a colored subgraph; cyan dashed edges are cross-paper relations."
+                )
+                _render_cross_relations_graph(papers, relations_data)
+
+                st.markdown("---")
+                st.subheader("Export Cross Relations")
+                export_col1, export_col2, export_col3 = st.columns(3)
+
+                with export_col1:
+                    st.markdown("**Relations JSON**")
+                    st.download_button(
+                        label="Download Relations JSON",
+                        data=json.dumps(relations_data, ensure_ascii=False, indent=2),
+                        file_name="cross_relations.json",
+                        mime="application/json",
+                        key="cross_idea_download_relations_json",
+                    )
+
+                with export_col2:
+                    st.markdown("**Interactive Graph HTML**")
+                    html_content = st.session_state.get("cross_idea_relations_graph_html")
+                    if html_content:
+                        st.download_button(
+                            label="Download Graph HTML",
+                            data=html_content,
+                            file_name="cross_relations_graph.html",
+                            mime="text/html",
+                            key="cross_idea_download_relations_html",
+                        )
+                    else:
+                        st.caption("Generate the visualization above first.")
+
+                with export_col3:
+                    st.markdown("**Graph Structure JSON**")
+                    try:
+                        graph_data = _build_cross_researcher_graph_data(papers, relations_data)
+                        layout = st.session_state.get("cross_idea_relations_layout", "")
+                        export_layout = "circular" if "Circular" in layout else "linear"
+                        builder = GraphBuilder(layout=export_layout)
+                        builder.build_cross_researcher_graph(graph_data)
+                        st.download_button(
+                            label="Download Graph Structure",
+                            data=builder.to_json(),
+                            file_name="cross_relations_graph_structure.json",
+                            mime="application/json",
+                            key="cross_idea_download_relations_structure",
+                        )
+                    except Exception as e:
+                        st.caption(f"Unavailable: {e}")
+
     with tab3:
         st.subheader("Generate Research Idea and Feasibility Assessment")
         relations_data = st.session_state.get("cross_idea_relations_data")
         if not relations_data:
             st.warning("Please run cross-relation analysis first.")
         else:
-            if st.button("✨ Generate Idea + Feasibility", key="cross_idea_generate_proposal"):
+            if st.button("Generate Idea + Feasibility", key="cross_idea_generate_proposal"):
                 with st.spinner("Generating proposal and feasibility assessment..."):
                     try:
                         parser = LLMParser(model=st.session_state.model)
@@ -301,9 +400,9 @@ Top cross-paper relations:
                             else:
                                 raise
                         st.session_state.cross_idea_proposal = payload
-                        st.success("✅ Proposal and feasibility assessment generated.")
+                        st.success("Proposal and feasibility assessment generated.")
                     except Exception as e:
-                        st.error(f"❌ Generation failed: {e}")
+                        st.error(f"Generation failed: {e}")
 
             proposal = st.session_state.get("cross_idea_proposal")
             if proposal:
@@ -341,7 +440,7 @@ Top cross-paper relations:
             "proposal": st.session_state.get("cross_idea_proposal"),
         }
         st.download_button(
-            label="📥 Download Cross-Idea Result JSON",
+            label="Download Cross-Idea Result JSON",
             data=json.dumps(export_data, ensure_ascii=False, indent=2),
             file_name="cross_idea_result.json",
             mime="application/json",

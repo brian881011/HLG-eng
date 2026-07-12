@@ -866,18 +866,18 @@ def generate_3d_multilevel_visualization(level_1_data, level_2_data, level_3_dat
     <body>
         <div id="container"></div>
         <div id="info">
-            <div><strong>🎮 Controls:</strong></div>
-            <div>🖱️ Left Click + Drag: Rotate</div>
-            <div>🖱️ Right Click + Drag: Pan</div>
-            <div>🖱️ Scroll: Zoom</div>
-            <div>🖱️ Hover: See node info</div>
-            <div style="margin-top: 10px;"><strong>📊 Levels:</strong></div>
+            <div><strong>Controls:</strong></div>
+            <div>Left Click + Drag: Rotate</div>
+            <div>Right Click + Drag: Pan</div>
+            <div>Scroll: Zoom</div>
+            <div>Hover: See node info</div>
+            <div style="margin-top: 10px;"><strong>Levels:</strong></div>
             <div>• Level 3 (Top): Problems & Challenges</div>
             <div>• Level 2 (Middle): Frameworks</div>
             <div>• Level 1 (Bottom): Techniques</div>
         </div>
         <div id="legend">
-            <div><strong>📚 Levels:</strong></div>
+            <div><strong>Levels:</strong></div>
             <div class="legend-item">
                 <div class="level-plane" style="background: rgba(74, 144, 226, 0.3); border-color: #4A90E2;"></div>
                 <span>Level 3 (z={Z_LEVEL_3})</span>
@@ -890,7 +890,7 @@ def generate_3d_multilevel_visualization(level_1_data, level_2_data, level_3_dat
                 <div class="level-plane" style="background: rgba(155, 155, 155, 0.3); border-color: #9B9B9B;"></div>
                 <span>Level 1 (z={Z_LEVEL_1})</span>
             </div>
-            <div style="margin-top: 15px;"><strong>🔗 Edges:</strong></div>
+            <div style="margin-top: 15px;"><strong>Edges:</strong></div>
             <div class="legend-item">
                 <div style="width: 30px; height: 2px; background: #999; margin-right: 10px;"></div>
                 <span>Same-level</span>
@@ -1403,10 +1403,10 @@ def generate_threejs_visualization(nodes_data, embeddings_3d, edges, nodes_by_pa
         <div id="container"></div>
         <div id="info">
             <div><strong>Controls:</strong></div>
-            <div>🖱️ Left Click + Drag: Rotate</div>
-            <div>🖱️ Right Click + Drag: Pan</div>
-            <div>🖱️ Scroll: Zoom</div>
-            <div>🖱️ Hover: See node info</div>
+            <div>Left Click + Drag: Rotate</div>
+            <div>Right Click + Drag: Pan</div>
+            <div>Scroll: Zoom</div>
+            <div>Hover: See node info</div>
         </div>
         <div id="legend">
             <div><strong>Papers:</strong></div>

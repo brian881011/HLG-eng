@@ -4,7 +4,7 @@ Takes a source document, passes it to an LLM, and generates a research proposal.
 """
 
 import streamlit as st
-import fitz  # PyMuPDF
+import fitz # PyMuPDF
 import io
 from pdf_extractor import extract_text_from_pdf_bytes
 from llm_parser import LLMParser
@@ -44,7 +44,7 @@ def text_to_pdf(text: str, title: str = "Research Proposal") -> bytes:
             fitz.Point(margin, y_position),
             title,
             fontsize=title_fontsize,
-            fontname="helv-B",  # Helvetica Bold
+            fontname="helv-B", # Helvetica Bold
             color=(0, 0, 0)
         )
     except:
@@ -62,7 +62,7 @@ def text_to_pdf(text: str, title: str = "Research Proposal") -> bytes:
     # Process text line by line
     lines = text.split('\n')
     max_line_width = page_width - 2 * margin
-    chars_per_line = int(max_line_width / (body_fontsize * 0.6))  # Approximate chars per line
+    chars_per_line = int(max_line_width / (body_fontsize * 0.6)) # Approximate chars per line
     
     for line in lines:
         # Check if we need a new page
@@ -77,11 +77,11 @@ def text_to_pdf(text: str, title: str = "Research Proposal") -> bytes:
             # Wrap long lines
             if len(line) > chars_per_line:
                 # Split line into chunks
-                words = line.split(' ')
+                words = line.split('')
                 current_line = ""
                 
                 for word in words:
-                    test_line = current_line + (" " if current_line else "") + word
+                    test_line = current_line + ("" if current_line else "") + word
                     if len(test_line) > chars_per_line and current_line:
                         # Insert current line
                         if y_position > page_height - margin - line_height:
@@ -135,7 +135,7 @@ def text_to_pdf(text: str, title: str = "Research Proposal") -> bytes:
 def render_baseline_mode():
     """Render the baseline mode for generating research proposals from documents."""
     
-    st.header("📝 Baseline Mode - Research Proposal Generator")
+    st.header("Baseline Mode - Research Proposal Generator")
     st.markdown("""
     Generate a research proposal directly from a source document.
     
@@ -163,7 +163,7 @@ def render_baseline_mode():
     
     # Sidebar settings
     with st.sidebar:
-        st.header("⚙️ Baseline Mode Settings")
+        st.header("Baseline Mode Settings")
         
         # LLM Model selection
         from utils import LLM_MODEL_OPTIONS, get_default_llm_model, llm_model_select_index
@@ -201,7 +201,7 @@ def render_baseline_mode():
     col1, col2 = st.columns([1, 1])
     
     with col1:
-        st.subheader("📄 Upload Source Document")
+        st.subheader("Upload Source Document")
         
         # File uploader
         uploaded_file = st.file_uploader(
@@ -211,10 +211,10 @@ def render_baseline_mode():
         )
         
         if uploaded_file is not None:
-            st.success(f"✅ File uploaded: {uploaded_file.name}")
+            st.success(f"File uploaded: {uploaded_file.name}")
             
             # Extract text based on file type
-            if st.button("📖 Extract Text from Document", key="extract_baseline"):
+            if st.button("Extract Text from Document", key="extract_baseline"):
                 with st.spinner("Extracting text from document..."):
                     try:
                         if uploaded_file.type == "application/pdf":
@@ -230,10 +230,10 @@ def render_baseline_mode():
                             
                             extracted_len = len(text)
                             if full_length > extracted_len:
-                                st.success(f"✅ Extracted {extracted_len:,} characters (from {full_length:,} total)")
-                                st.info(f"ℹ️ Text truncated to priority sections (limit: {baseline_max_chars:,} chars). Full document has {full_length:,} characters.")
+                                st.success(f"Extracted {extracted_len:,} characters (from {full_length:,} total)")
+                                st.info(f"Text truncated to priority sections (limit: {baseline_max_chars:,} chars). Full document has {full_length:,} characters.")
                             else:
-                                st.success(f"✅ Extracted {extracted_len:,} characters (full document)")
+                                st.success(f"Extracted {extracted_len:,} characters (full document)")
                         else:
                             # Read text file
                             text = uploaded_file.read().decode('utf-8')
@@ -241,36 +241,36 @@ def render_baseline_mode():
                                 text = text[:baseline_max_chars]
                                 text += "\n\n[Note: Document truncated for processing]"
                             st.session_state.baseline_document_text = text
-                            st.success(f"✅ Loaded {len(text):,} characters from text file")
+                            st.success(f"Loaded {len(text):,} characters from text file")
                         
                         # Reset proposal when new text is loaded
                         st.session_state.baseline_proposal = None
                         
                         # Show preview
-                        with st.expander("📖 Document Preview (first 1000 characters)"):
+                        with st.expander("Document Preview (first 1000 characters)"):
                             preview_text = st.session_state.baseline_document_text[:1000]
                             if len(st.session_state.baseline_document_text) > 1000:
                                 preview_text += "..."
                             st.text(preview_text)
                     
                     except Exception as e:
-                        st.error(f"❌ Error extracting text: {str(e)}")
+                        st.error(f"Error extracting text: {str(e)}")
                         import traceback
-                        with st.expander("🐛 Error Details"):
+                        with st.expander("Error Details"):
                             st.code(traceback.format_exc())
         
         # Show current document status
         if st.session_state.baseline_document_text:
             doc_len = len(st.session_state.baseline_document_text)
-            st.info(f"📊 Document loaded: {doc_len:,} characters")
+            st.info(f"Document loaded: {doc_len:,} characters")
         else:
-            st.info("👆 Upload a PDF or TXT file and extract text to begin")
+            st.info("Upload a PDF or TXT file and extract text to begin")
     
     with col2:
-        st.subheader("🚀 Generate Research Proposal")
+        st.subheader("Generate Research Proposal")
         
         if not st.session_state.baseline_document_text:
-            st.warning("⚠️ Please upload and extract text from a document first")
+            st.warning("Please upload and extract text from a document first")
         else:
             st.markdown(f"""
             <div class="info-box">
@@ -282,8 +282,8 @@ def render_baseline_mode():
             </div>
             """, unsafe_allow_html=True)
             
-            if st.button("🚀 Generate Research Proposal", key="generate_baseline_proposal"):
-                with st.spinner(f"🧠 Generating research proposal with {baseline_model}... This may take 2-3 minutes..."):
+            if st.button("Generate Research Proposal", key="generate_baseline_proposal"):
+                with st.spinner(f"Generating research proposal with {baseline_model}... This may take 2-3 minutes..."):
                     try:
                         # Initialize parser with selected model
                         parser = LLMParser(model=baseline_model)
@@ -296,18 +296,18 @@ def render_baseline_mode():
                         )
                         
                         st.session_state.baseline_proposal = proposal
-                        st.success("✅ Research proposal generated successfully!")
+                        st.success("Research proposal generated successfully!")
                         
                     except Exception as e:
-                        st.error(f"❌ Error generating proposal: {str(e)}")
+                        st.error(f"Error generating proposal: {str(e)}")
                         import traceback
-                        with st.expander("🐛 Error Details"):
+                        with st.expander("Error Details"):
                             st.code(traceback.format_exc())
     
     # Display generated proposal
     if st.session_state.baseline_proposal:
         st.markdown("---")
-        st.subheader("📝 Generated Research Proposal")
+        st.subheader("Generated Research Proposal")
         
         proposal_text = st.session_state.baseline_proposal.get("summary_text", "")
         token_usage = st.session_state.baseline_proposal.get("_token_usage", {})
@@ -318,15 +318,15 @@ def render_baseline_mode():
         
         # Token usage
         if token_usage:
-            with st.expander("🔢 Token Usage"):
+            with st.expander("Token Usage"):
                 col_t1, col_t2, col_t3 = st.columns(3)
-                col_t1.metric("📝 Prompt Tokens", f"{token_usage.get('prompt_tokens', 0):,}")
-                col_t2.metric("💬 Completion Tokens", f"{token_usage.get('completion_tokens', 0):,}")
-                col_t3.metric("🔢 Total Tokens", f"{token_usage.get('total_tokens', 0):,}")
+                col_t1.metric("Prompt Tokens", f"{token_usage.get('prompt_tokens', 0):,}")
+                col_t2.metric("Completion Tokens", f"{token_usage.get('completion_tokens', 0):,}")
+                col_t3.metric("Total Tokens", f"{token_usage.get('total_tokens', 0):,}")
         
         # Download section
         st.markdown("---")
-        st.subheader("💾 Download Proposal")
+        st.subheader("Download Proposal")
         
         # Create download buttons in columns
         col_d1, col_d2, col_d3 = st.columns(3)
@@ -336,7 +336,7 @@ def render_baseline_mode():
             try:
                 pdf_bytes = text_to_pdf(proposal_text, title="Research Proposal")
                 st.download_button(
-                    label="📥 Download as PDF (.pdf)",
+                    label="Download as PDF (.pdf)",
                     data=pdf_bytes,
                     file_name="research_proposal.pdf",
                     mime="application/pdf",
@@ -348,7 +348,7 @@ def render_baseline_mode():
         with col_d2:
             # Download as Text
             st.download_button(
-                label="📥 Download as Text (.txt)",
+                label="Download as Text (.txt)",
                 data=proposal_text,
                 file_name="research_proposal.txt",
                 mime="text/plain",
@@ -358,7 +358,7 @@ def render_baseline_mode():
         with col_d3:
             # Download as Markdown
             st.download_button(
-                label="📥 Download as Markdown (.md)",
+                label="Download as Markdown (.md)",
                 data=proposal_text,
                 file_name="research_proposal.md",
                 mime="text/markdown",

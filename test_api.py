@@ -14,6 +14,7 @@ Environment (from .env or the shell):
   LLM_API_KEY       — Bearer token (required)
   LLM_API_BASE_URL  — e.g. https://www.highland-api.top/v1 (no trailing slash)
   LLM_MODEL         — optional default when --model is omitted
+  LLM_NO_PROXY      — set to 1 to bypass Windows/system proxy (e.g. dead Clash on 7897)
 
 Fallback: OPENROUTER_API_KEY is used if LLM_API_KEY is unset (legacy).
 """
@@ -39,6 +40,11 @@ def main() -> int:
         "-m",
         metavar="ID",
         help="Provider model id (same ids you list in the app sidebar). Overrides LLM_MODEL.",
+    )
+    parser.add_argument(
+        "--no-proxy",
+        action="store_true",
+        help="Ignore system/Windows proxy (use when local proxy e.g. 127.0.0.1:7897 is down).",
     )
     args = parser.parse_args()
 
@@ -79,17 +85,46 @@ def main() -> int:
         print("Error: install requests: pip install requests", file=sys.stderr)
         return 1
 
+    no_proxy = args.no_proxy or os.getenv("LLM_NO_PROXY", "").strip().lower() in ("1", "true", "yes")
+    session = requests.Session()
+    if no_proxy:
+        session.trust_env = False
+
     print(f"POST {url}")
     print(f"model={model!r} timeout={timeout}s")
+    if no_proxy:
+        print("proxy=disabled (--no-proxy or LLM_NO_PROXY=1)")
+
+    def _post(use_session: requests.Session) -> requests.Response:
+        return use_session.post(url, headers=headers, json=payload, timeout=timeout)
 
     try:
-        r = requests.post(url, headers=headers, json=payload, timeout=timeout)
+        r = _post(session)
         r.raise_for_status()
     except requests.RequestException as e:
-        print(f"Request failed: {e}", file=sys.stderr)
-        if getattr(e, "response", None) is not None and e.response is not None:
-            print(e.response.text[:2000], file=sys.stderr)
-        return 1
+        err = str(e).lower()
+        proxy_error = "proxy" in err or "ssleoferror" in err.replace(" ", "")
+        if not no_proxy and proxy_error:
+            print(
+                "Proxy/SSL error via system proxy — retrying without proxy "
+                "(start your local proxy or pass --no-proxy).",
+                file=sys.stderr,
+            )
+            direct = requests.Session()
+            direct.trust_env = False
+            try:
+                r = _post(direct)
+                r.raise_for_status()
+            except requests.RequestException as retry_e:
+                print(f"Request failed: {retry_e}", file=sys.stderr)
+                if getattr(retry_e, "response", None) is not None and retry_e.response is not None:
+                    print(retry_e.response.text[:2000], file=sys.stderr)
+                return 1
+        else:
+            print(f"Request failed: {e}", file=sys.stderr)
+            if getattr(e, "response", None) is not None and e.response is not None:
+                print(e.response.text[:2000], file=sys.stderr)
+            return 1
 
     try:
         result = r.json()

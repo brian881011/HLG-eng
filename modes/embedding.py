@@ -14,10 +14,10 @@ from utils import generate_paper_color, get_default_llm_model, hsl_to_hex
 def render_embedding_mode():
     """Render the embedding visualization mode."""
     
-    st.header("🌐 Embedding Mode - Multi-Researcher Visualization")
+    st.header("Embedding Mode - Multi-Researcher Visualization")
     st.markdown("Generate embeddings of Level 1, Level 2, and Level 3 nodes from multiple researchers and visualize their semantic relationships with clustering. Each researcher's nodes are colored the same.")
     
-    tab1, tab2, tab3 = st.tabs(["📁 Load JSON & Generate Embeddings", "🎨 2D Visualization", "🌐 3D Multi-Level Visualization"])
+    tab1, tab2, tab3 = st.tabs(["Load JSON & Generate Embeddings", "2D Visualization", "3D Multi-Level Visualization"])
     
     # Tab 1: Load JSON and generate embeddings
     with tab1:
@@ -51,13 +51,13 @@ def render_embedding_mode():
                     if len(uploaded_jsons) > 1:
                         hue = 0.0 + (idx / max(len(uploaded_jsons) - 1, 1)) * 0.45
                     else:
-                        hue = 0.225  # Middle of researcher range for single researcher
+                        hue = 0.225 # Middle of researcher range for single researcher
                     rgb = colorsys.hsv_to_rgb(hue, 0.8, 0.9)
                     color_hex = f"#{int(rgb[0]*255):02x}{int(rgb[1]*255):02x}{int(rgb[2]*255):02x}"
                     researcher_colors[default_id] = color_hex
                 
                 # Allow customization of researcher names
-                st.markdown("#### ✏️ Customize Researcher Names (Optional)")
+                st.markdown("#### Customize Researcher Names (Optional)")
                 st.caption("You can customize the researcher names. Leave blank to use default names (R1, R2, etc.)")
                 
                 custom_names = {}
@@ -69,7 +69,7 @@ def render_embedding_mode():
                         # Get existing custom name or default
                         existing_name = st.session_state.embedding_researcher_names.get(default_id, default_id)
                         if existing_name == default_id:
-                            existing_name = ""  # Show empty for default names
+                            existing_name = ""# Show empty for default names
                         
                         custom_name = st.text_input(
                             f"Researcher {idx + 1}",
@@ -90,7 +90,7 @@ def render_embedding_mode():
                                 st.session_state.embedding_researcher_names[default_id] = default_id
                 
                 # Create mapping from default IDs to custom names
-                researcher_id_mapping = {}  # Maps default_id -> custom_name
+                researcher_id_mapping = {} # Maps default_id -> custom_name
                 for default_id in default_researcher_ids:
                     custom_name = custom_names.get(default_id, default_id)
                     researcher_id_mapping[default_id] = custom_name
@@ -107,10 +107,10 @@ def render_embedding_mode():
                 
                 # Process each JSON file
                 # Separate nodes by level
-                nodes_data_l1 = []  # Level 1 nodes
-                nodes_data_l2 = []  # Level 2 nodes
-                nodes_data_l3 = []  # Level 3 nodes
-                all_papers = {}  # Track all papers across researchers
+                nodes_data_l1 = [] # Level 1 nodes
+                nodes_data_l2 = [] # Level 2 nodes
+                nodes_data_l3 = [] # Level 3 nodes
+                all_papers = {} # Track all papers across researchers
                 
                 # Store JSON contents to avoid re-reading files
                 json_contents = []
@@ -121,7 +121,7 @@ def render_embedding_mode():
                 
                 for idx, json_content in enumerate(json_contents):
                     default_id = default_researcher_ids[idx]
-                    researcher_id = researcher_id_mapping.get(default_id, default_id)  # Use custom name if available
+                    researcher_id = researcher_id_mapping.get(default_id, default_id) # Use custom name if available
                     # Get color - check both custom name and default ID
                     researcher_color = researcher_colors.get(researcher_id, researcher_colors.get(default_id, '#4A90E2'))
                     
@@ -195,7 +195,7 @@ def render_embedding_mode():
                         all_papers[full_paper_id] = {
                             'paper_id': paper_id,
                             'paper_name': paper_name,
-                            'paper_color': researcher_color,  # Use researcher color for single papers
+                            'paper_color': researcher_color, # Use researcher color for single papers
                             'researcher_id': researcher_id,
                             'researcher_color': researcher_color
                         }
@@ -242,7 +242,7 @@ def render_embedding_mode():
                 
                 total_nodes = len(nodes_data_l1) + len(nodes_data_l2) + len(nodes_data_l3)
                 if total_nodes == 0:
-                    st.warning("⚠️ No nodes found in the uploaded JSON files. Make sure the papers have been analyzed.")
+                    st.warning("No nodes found in the uploaded JSON files. Make sure the papers have been analyzed.")
                 else:
                     # Count nodes by researcher and level
                     researcher_counts = {}
@@ -255,11 +255,11 @@ def render_embedding_mode():
                         level_key = f"L{node['level']}"
                         researcher_counts[researcher_id][level_key] = researcher_counts[researcher_id].get(level_key, 0) + 1
                     
-                    st.success(f"✅ Successfully loaded {len(uploaded_jsons)} researcher file(s)")
-                    st.info(f"📊 Found {len(nodes_data_l1)} Level 1, {len(nodes_data_l2)} Level 2, and {len(nodes_data_l3)} Level 3 nodes from {len(uploaded_jsons)} researcher(s)")
+                    st.success(f"Successfully loaded {len(uploaded_jsons)} researcher file(s)")
+                    st.info(f"Found {len(nodes_data_l1)} Level 1, {len(nodes_data_l2)} Level 2, and {len(nodes_data_l3)} Level 3 nodes from {len(uploaded_jsons)} researcher(s)")
                     
                     # Show node breakdown by researcher and level
-                    with st.expander("📋 Node Breakdown by Researcher"):
+                    with st.expander("Node Breakdown by Researcher"):
                         for researcher_id in sorted(researcher_counts.keys()):
                             counts = researcher_counts[researcher_id]
                             total_researcher = counts['L1'] + counts['L2'] + counts['L3']
@@ -275,7 +275,7 @@ def render_embedding_mode():
                             )
                         
                         # Generate embeddings button
-                        if st.button("🚀 Generate Embeddings for All Levels"):
+                        if st.button("Generate Embeddings for All Levels"):
                             with st.spinner("Generating embeddings for all levels..."):
                                 try:
                                     # Initialize parser for embeddings
@@ -296,7 +296,7 @@ def render_embedding_mode():
                                         if len(nodes) == 0:
                                             continue
                                         
-                                        st.write(f"📊 Processing {data['name']} ({len(nodes)} nodes)...")
+                                        st.write(f"Processing {data['name']} ({len(nodes)} nodes)...")
                                         
                                         # Extract node names
                                         node_names = [node['node_name'] for node in nodes]
@@ -321,7 +321,7 @@ def render_embedding_mode():
                                             # Show explained variance
                                             explained_variance = sum(pca.explained_variance_ratio_)
                                             pca_variance_by_level[level] = explained_variance
-                                            st.info(f"📊 {data['name']} PCA: {explained_variance:.1%} of variance explained")
+                                            st.info(f"{data['name']} PCA: {explained_variance:.1%} of variance explained")
                                         else:
                                             embeddings_3d = embeddings_array
                                             pca_variance_by_level[level] = 1.0
@@ -334,7 +334,7 @@ def render_embedding_mode():
                                     
                                     # Extract edges for each level (L1→L1, L2→L2, L3→L3) AND cross-level edges
                                     edges_by_level = {1: [], 2: [], 3: []}
-                                    cross_level_edges = []  # Store cross-level edges separately
+                                    cross_level_edges = [] # Store cross-level edges separately
                                     
                                     # Process each uploaded JSON to extract relations
                                     # Re-read JSON files for edge extraction (reset file pointers)
@@ -342,8 +342,8 @@ def render_embedding_mode():
                                     edge_researcher_mapping = st.session_state.get('embedding_researcher_id_mapping', researcher_id_mapping)
                                     for idx, uploaded_json in enumerate(uploaded_jsons):
                                         default_id = default_researcher_ids[idx]
-                                        researcher_id = edge_researcher_mapping.get(default_id, default_id)  # Use custom name
-                                        uploaded_json.seek(0)  # Reset file pointer
+                                        researcher_id = edge_researcher_mapping.get(default_id, default_id) # Use custom name
+                                        uploaded_json.seek(0) # Reset file pointer
                                         json_content = json.loads(uploaded_json.read().decode('utf-8'))
                                         
                                         # Check if it's a multi-paper JSON or single-paper JSON
@@ -518,12 +518,12 @@ def render_embedding_mode():
                                     def get_embeddings_3d(level_emb):
                                         if isinstance(level_emb, dict):
                                             return level_emb.get('3d', [])
-                                        return level_emb  # Old format
+                                        return level_emb # Old format
                                     
                                     def get_embeddings_original(level_emb):
                                         if isinstance(level_emb, dict):
                                             return level_emb.get('original', [])
-                                        return level_emb  # Fallback to 3D if original not available
+                                        return level_emb # Fallback to 3D if original not available
                                     
                                     st.session_state.embedding_data = {
                                         'level_1': {
@@ -551,32 +551,32 @@ def render_embedding_mode():
                                     }
                                     
                                     total_edges = sum(len(edges_by_level[level]) for level in [1, 2, 3])
-                                    st.success(f"✅ Generated embeddings for all levels!")
-                                    st.info(f"📊 Found {len(edges_by_level[1])} L1→L1, {len(edges_by_level[2])} L2→L2, {len(edges_by_level[3])} L3→L3 relations (Total: {total_edges})")
-                                    st.info(f"🔗 Found {len(cross_level_edges)} cross-level relations (L1↔L2, L2↔L3, L1↔L3)")
-                                    st.info("💡 Go to the '2D Visualization' tab to see the interactive graphs, or '3D Multi-Level' tab for 3D view!")
+                                    st.success(f"Generated embeddings for all levels!")
+                                    st.info(f"Found {len(edges_by_level[1])} L1→L1, {len(edges_by_level[2])} L2→L2, {len(edges_by_level[3])} L3→L3 relations (Total: {total_edges})")
+                                    st.info(f"Found {len(cross_level_edges)} cross-level relations (L1↔L2, L2↔L3, L1↔L3)")
+                                    st.info("Go to the '2D Visualization' tab to see the interactive graphs, or '3D Multi-Level' tab for 3D view!")
                                     
                                 except Exception as e:
-                                    st.error(f"❌ Error generating embeddings: {str(e)}")
+                                    st.error(f"Error generating embeddings: {str(e)}")
                                     import traceback
                                     st.code(traceback.format_exc())
             
             except json.JSONDecodeError as e:
-                st.error(f"❌ Invalid JSON file: {str(e)}")
+                st.error(f"Invalid JSON file: {str(e)}")
             except Exception as e:
-                st.error(f"❌ Error loading JSON: {str(e)}")
+                st.error(f"Error loading JSON: {str(e)}")
                 import traceback
                 st.code(traceback.format_exc())
         else:
-            st.info("👆 Upload JSON file(s) to get started. Each file represents one researcher (R1, R2, etc.)")
+            st.info("Upload JSON file(s) to get started. Each file represents one researcher (R1, R2, etc.)")
     
-    # Tab 2: 2D Visualization  
+    # Tab 2: 2D Visualization 
     with tab2:
         st.markdown("### 2D Embedding Visualization")
         st.caption("Interactive network graphs showing semantic relationships and clustering for Level 1, Level 2, and Level 3 nodes")
         
         if not st.session_state.embedding_data:
-            st.warning("⚠️ No embedding data available. Please load a JSON file and generate embeddings in the first tab.")
+            st.warning("No embedding data available. Please load a JSON file and generate embeddings in the first tab.")
         else:
             embedding_data = st.session_state.embedding_data
             
@@ -592,11 +592,11 @@ def render_embedding_mode():
                     levels_to_show.append(('Level 3', 3, embedding_data['level_3']))
                 
                 if not levels_to_show:
-                    st.warning("⚠️ No nodes found in any level. Please regenerate embeddings.")
+                    st.warning("No nodes found in any level. Please regenerate embeddings.")
                     return
                 
                 # Create tabs for each level
-                level_tabs = st.tabs([f"📊 {level_name}" for level_name, _, _ in levels_to_show])
+                level_tabs = st.tabs([f"{level_name}" for level_name, _, _ in levels_to_show])
                 
                 researcher_colors = embedding_data.get('researcher_colors', {})
                 all_papers = embedding_data.get('all_papers', {})
@@ -611,17 +611,17 @@ def render_embedding_mode():
                         )
             else:
                 # Old format (backward compatibility - only Level 3)
-                st.warning("⚠️ Old data format detected. Please regenerate embeddings to see all levels.")
+                st.warning("Old data format detected. Please regenerate embeddings to see all levels.")
                 # Keep old visualization code for backward compatibility
                 _render_old_visualization(embedding_data)
     
     # Tab 3: 3D Multi-Level Visualization
     with tab3:
-        st.markdown("### 🌐 3D Multi-Level Visualization")
+        st.markdown("### 3D Multi-Level Visualization")
         st.caption("View all three levels together in 3D space with cross-level edges connecting nodes across levels")
         
         if not st.session_state.embedding_data:
-            st.warning("⚠️ No embedding data available. Please load a JSON file and generate embeddings in the first tab.")
+            st.warning("No embedding data available. Please load a JSON file and generate embeddings in the first tab.")
         else:
             embedding_data = st.session_state.embedding_data
             
@@ -640,7 +640,7 @@ def render_embedding_mode():
                               len(level_3_data.get('nodes_data', [])))
                 
                 if total_nodes == 0:
-                    st.warning("⚠️ No nodes found in any level. Please regenerate embeddings.")
+                    st.warning("No nodes found in any level. Please regenerate embeddings.")
                 else:
                     # Display statistics
                     col1, col2, col3, col4 = st.columns(4)
@@ -656,7 +656,7 @@ def render_embedding_mode():
                     st.markdown("---")
                     
                     # Visualization controls
-                    st.markdown("#### 🎛️ Display Controls")
+                    st.markdown("#### Display Controls")
                     col1, col2, col3 = st.columns(3)
                     
                     with col1:
@@ -671,7 +671,7 @@ def render_embedding_mode():
                     plot_height = st.slider("Plot Height", min_value=600, max_value=1200, value=900, step=50, key="3d_plot_height")
                     
                     # Generate 3D visualization
-                    with st.spinner("🔄 Generating 3D multi-level visualization..."):
+                    with st.spinner("Generating 3D multi-level visualization..."):
                         try:
                             html_3d = generate_3d_multilevel_visualization(
                                 level_1_data=level_1_data,
@@ -686,11 +686,11 @@ def render_embedding_mode():
                                 min_confidence=min_confidence
                             )
                             
-                            st.markdown("#### 🌐 3D Multi-Level Network Visualization")
+                            st.markdown("#### 3D Multi-Level Network Visualization")
                             st.caption("""
                             **Level Planes:**
                             - **Level 3 (Top, Blue)**: Problems & Challenges
-                            - **Level 2 (Middle, Purple)**: Mathematical/Conceptual Frameworks  
+                            - **Level 2 (Middle, Purple)**: Mathematical/Conceptual Frameworks 
                             - **Level 1 (Bottom, Gray)**: Techniques & Implementations
                             
                             **Edges:**
@@ -704,7 +704,7 @@ def render_embedding_mode():
                             
                             # Export button
                             st.download_button(
-                                label="💾 Export 3D Visualization HTML",
+                                label="Export 3D Visualization HTML",
                                 data=html_3d,
                                 file_name="3d_multilevel_embedding_visualization.html",
                                 mime="text/html",
@@ -712,12 +712,12 @@ def render_embedding_mode():
                             )
                             
                         except Exception as e:
-                            st.error(f"❌ Error generating 3D visualization: {str(e)}")
+                            st.error(f"Error generating 3D visualization: {str(e)}")
                             import traceback
-                            with st.expander("🐛 Error Details"):
+                            with st.expander("Error Details"):
                                 st.code(traceback.format_exc())
             else:
-                st.warning("⚠️ Old data format detected. Please regenerate embeddings to see the 3D multi-level visualization.")
+                st.warning("Old data format detected. Please regenerate embeddings to see the 3D multi-level visualization.")
 
 
 def _render_level_visualization(level_name, level_num, level_data, researcher_colors, all_papers, pca_variance):
@@ -727,11 +727,11 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
     edges = level_data['edges']
     
     if len(nodes_data) == 0:
-        st.warning(f"⚠️ No {level_name} nodes found.")
+        st.warning(f"No {level_name} nodes found.")
         return
     
     if embeddings_3d.shape[0] != len(nodes_data):
-        st.error(f"❌ Mismatch: {len(nodes_data)} nodes but {embeddings_3d.shape[0]} embeddings.")
+        st.error(f"Mismatch: {len(nodes_data)} nodes but {embeddings_3d.shape[0]} embeddings.")
         return
     
     # Get original embeddings for similarity search (fallback to 3D if not available)
@@ -740,7 +740,7 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
         embeddings_original = level_data.get('embeddings_3d', [])
     
     # Embedding space search section
-    st.markdown(f"#### 🔍 Embedding Space Search")
+    st.markdown(f"#### Embedding Space Search")
     st.caption("Search for nodes semantically similar to your query in embedding space")
     
     search_col1, search_col2, search_col3 = st.columns([3, 1, 1])
@@ -778,7 +778,7 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
     search_results = []
     
     if search_term and search_term.strip():
-        if st.button(f"🔍 Search in {level_name}", key=f"search_button_{level_num}"):
+        if st.button(f"Search in {level_name}", key=f"search_button_{level_num}"):
             with st.spinner(f"Searching for nodes similar to '{search_term}'..."):
                 try:
                     # Initialize parser for embeddings
@@ -796,19 +796,19 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
                     
                     if search_results:
                         similar_node_indices = {idx for idx, _, _ in search_results}
-                        st.success(f"✅ Found {len(search_results)} similar nodes!")
+                        st.success(f"Found {len(search_results)} similar nodes!")
                         
                         # Display results
-                        with st.expander(f"📋 Search Results ({len(search_results)} nodes)", expanded=True):
+                        with st.expander(f"Search Results ({len(search_results)} nodes)", expanded=True):
                             for rank, (idx, node_name, similarity) in enumerate(search_results, 1):
                                 st.markdown(f"**{rank}.** {node_name} (similarity: {similarity:.3f})")
                     else:
-                        st.info("ℹ️ No nodes found above the similarity threshold. Try lowering the threshold or using a different search term.")
+                        st.info("No nodes found above the similarity threshold. Try lowering the threshold or using a different search term.")
                         
                 except Exception as e:
-                    st.error(f"❌ Error during search: {str(e)}")
+                    st.error(f"Error during search: {str(e)}")
                     import traceback
-                    with st.expander("🐛 Error Details"):
+                    with st.expander("Error Details"):
                         st.code(traceback.format_exc())
     
     st.markdown("---")
@@ -848,7 +848,7 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
         nodes_by_paper[paper_id]['colors'].append(researcher_color)
     
     # Visualization controls
-    st.markdown(f"#### 🎛️ {level_name} Display Controls")
+    st.markdown(f"#### {level_name} Display Controls")
     col1, col2, col3, col4, col5 = st.columns(5)
     
     with col1:
@@ -871,7 +871,7 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
     # Filter by researchers/papers
     researcher_ids = sorted(nodes_by_researcher.keys())
     selected_researchers = st.multiselect(
-        "👥 Select Researchers (leave empty to show all)",
+        "Select Researchers (leave empty to show all)",
         options=researcher_ids,
         default=researcher_ids,
         key=f"researchers_{level_num}"
@@ -879,7 +879,7 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
     
     paper_names = [nodes_by_paper[pid]['paper_name'] for pid in nodes_by_paper.keys()]
     selected_papers = st.multiselect(
-        "📄 Select Papers (optional)",
+        "Select Papers (optional)",
         options=paper_names,
         default=[],
         key=f"papers_{level_num}"
@@ -905,24 +905,24 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
     selected_paper_ids = {pid for pid in selected_paper_ids if pid in nodes_by_paper}
     
     if not selected_paper_ids:
-        st.warning("⚠️ No valid papers selected.")
+        st.warning("No valid papers selected.")
         return
     
     # Generate visualization
-    with st.spinner(f"🔄 Clustering {level_name} nodes and generating visualization..."):
+    with st.spinner(f"Clustering {level_name} nodes and generating visualization..."):
         html_content, cluster_info = generate_2d_networkx_visualization(
             nodes_data, embeddings_3d, edges, nodes_by_paper, 
             selected_paper_ids, show_labels, node_size, plot_height, min_confidence, show_cluster_labels,
-            similar_node_indices=similar_node_indices  # Pass search results for highlighting
+            similar_node_indices=similar_node_indices # Pass search results for highlighting
         )
     
     # Show search results info if available
     if similar_node_indices and len(similar_node_indices) > 0:
-        st.info(f"🔍 **{len(similar_node_indices)} nodes highlighted** from search results (gold border, larger size)")
+        st.info(f"**{len(similar_node_indices)} nodes highlighted** from search results (gold border, larger size)")
     
     # Display researcher legend
     if nodes_by_researcher:
-        st.markdown("#### 👥 Researchers (Node Shapes)")
+        st.markdown("#### Researchers (Node Shapes)")
         researcher_shapes = ['dot', 'square', 'triangle', 'triangleDown', 'diamond', 'star', 'hexagon']
         researcher_cols = st.columns(min(len(nodes_by_researcher), 4))
         for idx, (researcher_id, data) in enumerate(sorted(nodes_by_researcher.items())):
@@ -931,8 +931,8 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
                 color = data['researcher_color']
                 count = len(data['indices'])
                 shape = researcher_shapes[idx % len(researcher_shapes)]
-                shape_icon = {"dot": "●", "square": "■", "triangle": "▲", "triangleDown": "▼", 
-                             "diamond": "◆", "star": "★", "hexagon": "⬡"}.get(shape, "●")
+                shape_icon = {"dot": "dot", "square": "square", "triangle": "triangle", "triangleDown": "triangleDown", 
+                             "diamond": "diamond", "star": "star", "hexagon": "hexagon"}.get(shape, "dot")
                 st.markdown(
                     f'<div style="display: flex; align-items: center; margin: 5px 0;">'
                     f'<div style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; '
@@ -944,10 +944,10 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
     
     # Display cluster information
     if cluster_info:
-        st.markdown("#### 📊 Cluster Information")
+        st.markdown("#### Cluster Information")
         col1, col2, col3 = st.columns(3)
         with col1:
-            st.info(f"🔵 **{cluster_info['n_clusters']} Clusters** detected")
+            st.info(f"**{cluster_info['n_clusters']} Clusters** detected")
         with col2:
             st.caption(f"Method: {cluster_info['method']}")
         with col3:
@@ -956,7 +956,7 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
         
         # Cluster legend
         if cluster_info.get('cluster_counts'):
-            st.markdown("##### 🎨 Cluster Legend")
+            st.markdown("##### Cluster Legend")
             cluster_items = sorted(cluster_info['cluster_counts'].items(), 
                                  key=lambda x: int(x[0].split()[-1]) if x[0].split()[-1].isdigit() else 999)
             n_cols = 4
@@ -975,7 +975,7 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
                     )
     
     # Display visualization
-    st.markdown(f"#### 🎨 {level_name} Network Visualization with Clustering")
+    st.markdown(f"#### {level_name} Network Visualization with Clustering")
     st.caption("Node fill colors = papers. Node borders = semantic clusters. Node shapes = researchers.")
     
     components.html(html_content, height=plot_height + 50, scrolling=False)
@@ -1004,7 +1004,7 @@ def _render_level_visualization(level_name, level_num, level_data, researcher_co
 
 def _render_old_visualization(embedding_data):
     """Render visualization for old data format (backward compatibility)."""
-    st.info("💡 This is the old data format. Please regenerate embeddings to see all levels (L1, L2, L3).")
+    st.info("This is the old data format. Please regenerate embeddings to see all levels (L1, L2, L3).")
 
 
 

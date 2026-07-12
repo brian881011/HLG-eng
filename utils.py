@@ -377,7 +377,7 @@ def render_prompt_customization_ui(prompts_config):
             - 'file_path': Path to the default prompt file
             - 'description': Description of what the prompt does
     """
-    st.markdown("### ✏️ Customize Prompts")
+    st.markdown("### Customize Prompts")
     st.caption("Edit prompts to customize how the LLM analyzes papers. Changes take effect immediately for new analyses.")
     
     # Load default prompts
@@ -408,12 +408,12 @@ def render_prompt_customization_ui(prompts_config):
             col1, col2 = st.columns([3, 1])
             with col1:
                 if st.session_state[session_key] and st.session_state[session_key].strip():
-                    st.info("✅ Using custom prompt")
+                    st.info("Using custom prompt")
                 else:
-                    st.info("ℹ️ Using default prompt from file")
+                    st.info("Using default prompt from file")
             
             with col2:
-                if st.button("🔄 Reset to Default", key=f"reset_{session_key}"):
+                if st.button("Reset to Default", key=f"reset_{session_key}"):
                     st.session_state[session_key] = ""
                     st.experimental_rerun()
             
@@ -431,23 +431,23 @@ def render_prompt_customization_ui(prompts_config):
             # Save button
             col_save1, col_save2, col_save3 = st.columns([1, 1, 2])
             with col_save1:
-                if st.button("💾 Save Custom Prompt", key=f"save_{session_key}"):
+                if st.button("Save Custom Prompt", key=f"save_{session_key}"):
                     if edited_prompt.strip():
                         st.session_state[session_key] = edited_prompt.strip()
-                        st.success("✅ Custom prompt saved!")
+                        st.success("Custom prompt saved!")
                     else:
-                        st.warning("⚠️ Prompt cannot be empty")
+                        st.warning("Prompt cannot be empty")
             
             with col_save2:
-                if st.button("🗑️ Clear Custom Prompt", key=f"clear_{session_key}"):
+                if st.button("Clear Custom Prompt", key=f"clear_{session_key}"):
                     st.session_state[session_key] = ""
                     st.experimental_rerun()
             
             # Show character count
-            st.caption(f"📊 Character count: {len(edited_prompt)}")
+            st.caption(f"Character count: {len(edited_prompt)}")
             
             # Show preview of default prompt in expander
-            with st.expander("👁️ View Default Prompt"):
+            with st.expander("View Default Prompt"):
                 st.text_area(
                     "Default Prompt:",
                     value=default_prompt,

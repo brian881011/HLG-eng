@@ -15,11 +15,11 @@ from utils import get_default_llm_model
 
 # Optional DOCX support
 try:
-    import docx2txt  # type: ignore
+    import docx2txt # type: ignore
     DOCX_SUPPORT = "docx2txt"
 except Exception:
     try:
-        from docx import Document  # type: ignore
+        from docx import Document # type: ignore
         DOCX_SUPPORT = "python-docx"
     except Exception:
         DOCX_SUPPORT = None
@@ -58,7 +58,7 @@ def extract_text_from_docx_bytes(docx_bytes: bytes) -> str:
 
 def render_assessment_mode():
     """Render the Assessment Mode UI."""
-    st.header("📋 Assessment Mode")
+    st.header("Assessment Mode")
     st.markdown(
         """
         Assess a generated proposal against a source engineering document using AI.
@@ -153,12 +153,12 @@ def render_assessment_mode():
         st.session_state.assessment_alt_proposal_name = None
 
     tab1, tab2, tab3 = st.tabs(
-        ["📄 Upload Document", "✏️ Inputs & Prompt", "💾 Results & Download"]
+        ["Upload Document", "Inputs & Prompt", "Results & Download"]
     )
 
     # ==================== TAB 1: UPLOAD FILES ====================
     with tab1:
-        st.subheader("📄 Upload Source Document")
+        st.subheader("Upload Source Document")
 
         st.markdown("#### SOURCE DOCUMENT (PDF / DOCX / MD / TXT)")
         # Document uploader
@@ -182,32 +182,32 @@ def render_assessment_mode():
                             max_chars=st.session_state.get("max_chars", 15000),
                         )
                         st.session_state.assessment_document_text = text
-                        st.success(f"✅ PDF loaded: {document_file.name}")
+                        st.success(f"PDF loaded: {document_file.name}")
                         st.info(
-                            f"📊 Extracted {len(text):,} characters "
+                            f"Extracted {len(text):,} characters "
                             f"(from {full_length:,} total)"
                         )
                     elif document_file.name.lower().endswith((".docx",)):
                         if not DOCX_SUPPORT:
                             st.error(
-                                "❌ DOCX support not available. "
+                                "DOCX support not available. "
                                 "Install `python-docx` or `docx2txt` in your environment."
                             )
                         else:
                             docx_bytes = document_file.read()
                             text = extract_text_from_docx_bytes(docx_bytes)
                             st.session_state.assessment_document_text = text
-                            st.success(f"✅ DOCX loaded: {document_file.name}")
-                            st.info(f"📊 Extracted {len(text):,} characters")
-                    else:  # MD or TXT file
+                            st.success(f"DOCX loaded: {document_file.name}")
+                            st.info(f"Extracted {len(text):,} characters")
+                    else: # MD or TXT file
                         text = document_file.read().decode("utf-8")
                         st.session_state.assessment_document_text = text
                         file_type = "MD" if document_file.name.lower().endswith(".md") else "TXT"
-                        st.success(f"✅ {file_type} loaded: {document_file.name}")
-                        st.info(f"📊 Extracted {len(text):,} characters")
+                        st.success(f"{file_type} loaded: {document_file.name}")
+                        st.info(f"Extracted {len(text):,} characters")
 
                     if st.session_state.assessment_document_text:
-                        with st.expander("👁️ Preview Document (first 1000 chars)"):
+                        with st.expander("Preview Document (first 1000 chars)"):
                             preview = st.session_state.assessment_document_text
                             st.text(
                                 preview[:1000] + "..."
@@ -215,29 +215,29 @@ def render_assessment_mode():
                                 else preview
                             )
                 except Exception as e:
-                    st.error(f"❌ Error reading document: {e}")
+                    st.error(f"Error reading document: {e}")
             elif st.session_state.assessment_document_text:
-                st.info("✅ Document already loaded from previous upload")
-                with st.expander("👁️ Preview Document (first 1000 chars)"):
+                st.info("Document already loaded from previous upload")
+                with st.expander("Preview Document (first 1000 chars)"):
                     preview = st.session_state.assessment_document_text
                     st.text(preview[:1000] + "..." if len(preview) > 1000 else preview)
             else:
-                st.info("👆 Upload a PDF, DOCX, MD, or TXT file to be assessed")
+                st.info("Upload a PDF, DOCX, MD, or TXT file to be assessed")
 
         # Status summary
         st.markdown("---")
-        st.subheader("📊 Document Status")
+        st.subheader("Document Status")
         if st.session_state.assessment_document_text:
-            st.success("✅ Source document loaded")
+            st.success("Source document loaded")
         else:
-            st.warning("⚠️ Source document not loaded")
+            st.warning("Source document not loaded")
 
     # ==================== TAB 2: INPUTS & PROMPT ====================
     with tab2:
-        st.subheader("✏️ Proposal & Evaluation Prompt")
+        st.subheader("Proposal & Evaluation Prompt")
 
         if not st.session_state.assessment_document_text:
-            st.warning("⚠️ Please upload a source document first (Tab: Upload Document)")
+            st.warning("Please upload a source document first (Tab: Upload Document)")
         else:
             # Proposal file uploader
             st.markdown("#### GENERATED PROPOSAL")
@@ -260,32 +260,32 @@ def render_assessment_mode():
                             max_chars=st.session_state.get("max_chars", 15000),
                         )
                         st.session_state.assessment_proposal_text = text
-                        st.success(f"✅ Proposal PDF loaded: {proposal_file.name}")
+                        st.success(f"Proposal PDF loaded: {proposal_file.name}")
                         st.info(
-                            f"📊 Extracted {len(text):,} characters "
+                            f"Extracted {len(text):,} characters "
                             f"(from {full_length:,} total)"
                         )
                     elif proposal_file.name.lower().endswith(".docx"):
                         if not DOCX_SUPPORT:
                             st.error(
-                                "❌ DOCX support not available. "
+                                "DOCX support not available. "
                                 "Install `python-docx` or `docx2txt` in your environment."
                             )
                         else:
                             docx_bytes = proposal_file.read()
                             text = extract_text_from_docx_bytes(docx_bytes)
                             st.session_state.assessment_proposal_text = text
-                            st.success(f"✅ Proposal DOCX loaded: {proposal_file.name}")
-                            st.info(f"📊 Extracted {len(text):,} characters")
-                    else:  # MD or TXT file
+                            st.success(f"Proposal DOCX loaded: {proposal_file.name}")
+                            st.info(f"Extracted {len(text):,} characters")
+                    else: # MD or TXT file
                         text = proposal_file.read().decode("utf-8")
                         st.session_state.assessment_proposal_text = text
                         file_type = "MD" if proposal_file.name.lower().endswith(".md") else "TXT"
-                        st.success(f"✅ Proposal {file_type} loaded: {proposal_file.name}")
-                        st.info(f"📊 Extracted {len(text):,} characters")
+                        st.success(f"Proposal {file_type} loaded: {proposal_file.name}")
+                        st.info(f"Extracted {len(text):,} characters")
 
                     if st.session_state.assessment_proposal_text:
-                        with st.expander("👁️ Preview Proposal (first 1000 chars)"):
+                        with st.expander("Preview Proposal (first 1000 chars)"):
                             preview = st.session_state.assessment_proposal_text
                             st.text(
                                 preview[:1000] + "..."
@@ -293,14 +293,14 @@ def render_assessment_mode():
                                 else preview
                             )
                 except Exception as e:
-                    st.error(f"❌ Error reading proposal file: {e}")
+                    st.error(f"Error reading proposal file: {e}")
             elif st.session_state.assessment_proposal_text:
-                st.info("✅ Proposal already loaded from previous upload")
-                with st.expander("👁️ Preview Proposal (first 1000 chars)"):
+                st.info("Proposal already loaded from previous upload")
+                with st.expander("Preview Proposal (first 1000 chars)"):
                     preview = st.session_state.assessment_proposal_text
                     st.text(preview[:1000] + "..." if len(preview) > 1000 else preview)
             else:
-                st.info("👆 Upload a PDF, DOCX, MD, or TXT file containing the generated proposal")
+                st.info("Upload a PDF, DOCX, MD, or TXT file containing the generated proposal")
 
             # Optional alternative proposal
             st.markdown("#### (Optional) ALTERNATIVE PROPOSAL")
@@ -323,29 +323,29 @@ def render_assessment_mode():
                             max_chars=st.session_state.get("max_chars", 15000),
                         )
                         st.session_state.assessment_alt_proposal_text = text
-                        st.success(f"✅ Alternative proposal PDF loaded: {alt_proposal_file.name}")
+                        st.success(f"Alternative proposal PDF loaded: {alt_proposal_file.name}")
                     elif alt_proposal_file.name.lower().endswith(".docx"):
                         if not DOCX_SUPPORT:
                             st.error(
-                                "❌ DOCX support not available. "
+                                "DOCX support not available. "
                                 "Install `python-docx` or `docx2txt` in your environment."
                             )
                         else:
                             docx_bytes = alt_proposal_file.read()
                             text = extract_text_from_docx_bytes(docx_bytes)
                             st.session_state.assessment_alt_proposal_text = text
-                            st.success(f"✅ Alternative proposal DOCX loaded: {alt_proposal_file.name}")
-                    else:  # MD or TXT file
+                            st.success(f"Alternative proposal DOCX loaded: {alt_proposal_file.name}")
+                    else: # MD or TXT file
                         text = alt_proposal_file.read().decode("utf-8")
                         st.session_state.assessment_alt_proposal_text = text
                         file_type = "MD" if alt_proposal_file.name.lower().endswith(".md") else "TXT"
-                        st.success(f"✅ Alternative proposal {file_type} loaded: {alt_proposal_file.name}")
+                        st.success(f"Alternative proposal {file_type} loaded: {alt_proposal_file.name}")
                 except Exception as e:
-                    st.error(f"❌ Error reading alternative proposal file: {e}")
+                    st.error(f"Error reading alternative proposal file: {e}")
             elif st.session_state.assessment_alt_proposal_text:
-                st.info("✅ Alternative proposal already loaded")
+                st.info("Alternative proposal already loaded")
             else:
-                st.caption("💡 Optional: Upload an alternative proposal for comparison")
+                st.caption("Optional: Upload an alternative proposal for comparison")
 
             # Criteria / prompt template
             st.markdown("#### Evaluation Prompt / Criteria (Editable)")
@@ -360,7 +360,7 @@ def render_assessment_mode():
             )
 
             if not st.session_state.assessment_proposal_text:
-                st.warning("⚠️ Please upload the GENERATED PROPOSAL file before running assessment.")
+                st.warning("Please upload the GENERATED PROPOSAL file before running assessment.")
             else:
                 st.markdown(
                     f"""
@@ -374,9 +374,9 @@ def render_assessment_mode():
                     unsafe_allow_html=True,
                 )
 
-            if st.button("🚀 Run Assessment"):
+            if st.button("Run Assessment"):
                 with st.spinner(
-                    "🧠 Evaluating proposal against source document... This may take a minute..."
+                    "Evaluating proposal against source document... This may take a minute..."
                 ):
                     try:
                         parser = LLMParser(
@@ -445,9 +445,9 @@ def render_assessment_mode():
                             "_token_usage": token_usage,
                         }
 
-                        st.success("✅ Assessment complete!")
+                        st.success("Assessment complete!")
 
-                        st.markdown("### 🔢 Token Usage")
+                        st.markdown("### Token Usage")
                         c1, c2, c3 = st.columns(3)
                         c1.metric("Prompt Tokens", f"{token_usage['prompt_tokens']:,}")
                         c2.metric(
@@ -457,34 +457,34 @@ def render_assessment_mode():
                         c3.metric("Total Tokens", f"{token_usage['total_tokens']:,}")
 
                         st.info(
-                            "💡 Go to the 'Results & Download' tab to view and download the full report."
+                            "Go to the 'Results & Download' tab to view and download the full report."
                         )
                     except Exception as e:
-                        st.error(f"❌ Error during assessment: {e}")
+                        st.error(f"Error during assessment: {e}")
                         import traceback
 
-                        with st.expander("🐛 Error Details"):
+                        with st.expander("Error Details"):
                             st.code(traceback.format_exc())
 
     # ==================== TAB 3: RESULTS & DOWNLOAD ====================
     with tab3:
-        st.subheader("💾 Results & Download")
+        st.subheader("Results & Download")
 
         if not st.session_state.assessment_result:
             st.warning(
-                "⚠️ No assessment results yet. Run an assessment in the previous tab."
+                "No assessment results yet. Run an assessment in the previous tab."
             )
             return
 
         result = st.session_state.assessment_result
 
-        st.success("✅ Assessment results are ready")
+        st.success("Assessment results are ready")
 
-        st.markdown("### 📋 Assessment Report")
+        st.markdown("### Assessment Report")
         st.markdown(result["assessment_text"])
 
         if "_token_usage" in result:
-            with st.expander("🔢 Token Usage"):
+            with st.expander("Token Usage"):
                 usage = result["_token_usage"]
                 st.write(f"**Prompt tokens:** {usage.get('prompt_tokens', 0):,}")
                 st.write(
@@ -493,13 +493,13 @@ def render_assessment_mode():
                 st.write(f"**Total tokens:** {usage.get('total_tokens', 0):,}")
 
         st.markdown("---")
-        st.subheader("📥 Download Assessment")
+        st.subheader("Download Assessment")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
             st.download_button(
-                label="📥 Download as Markdown",
+                label="Download as Markdown",
                 data=result["assessment_text"],
                 file_name="assessment_result.md",
                 mime="text/markdown",
@@ -507,7 +507,7 @@ def render_assessment_mode():
 
         with col2:
             st.download_button(
-                label="📥 Download as Text",
+                label="Download as Text",
                 data=result["assessment_text"],
                 file_name="assessment_result.txt",
                 mime="text/plain",
@@ -516,7 +516,7 @@ def render_assessment_mode():
         with col3:
             json_data = json.dumps(result, indent=2, ensure_ascii=False)
             st.download_button(
-                label="📥 Download as JSON",
+                label="Download as JSON",
                 data=json_data,
                 file_name="assessment_result.json",
                 mime="application/json",

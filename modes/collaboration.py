@@ -33,9 +33,9 @@ def extract_profile(researcher_data: Dict) -> Dict:
     """Extract researcher profile (Level3, Level2, Level1 nodes)."""
     hlg = researcher_data.get('hlg_data', {})
     return {
-        "goals": hlg.get('Level3', [])[:10],       # Level 3: Problems/Goals
-        "frameworks": hlg.get('Level2', [])[:10],  # Level 2: Frameworks
-        "techniques": hlg.get('Level1', [])[:10]    # Level 1: Techniques
+        "goals": hlg.get('Level3', [])[:10], # Level 3: Problems/Goals
+        "frameworks": hlg.get('Level2', [])[:10], # Level 2: Frameworks
+        "techniques": hlg.get('Level1', [])[:10] # Level 1: Techniques
     }
 
 
@@ -74,67 +74,67 @@ def generate_proposals(
             trimmed = trimmed[:max_template_chars] + "\n\n[...TEMPLATE TRUNCATED...]"
         template_block = f"""
     
-    【写作模板（请严格参考其结构、章节组织、措辞风格与细节粒度）】
+    [Writing Template (strictly follow its structure, section organization, wording style, and level of detail)]
     {trimmed}
     
-    要求：你生成的合作议题在表达和组织方式上应尽可能贴近该模板，但仍必须严格满足下述 JSON 输出格式要求。
+    Requirement: The collaboration topics you generate should closely match this template in expression and organization, while still strictly satisfying the JSON output format below.
     """
     
     prompt = f"""
-    作为一位资深的交叉学科研究顾问，请分析以下两位学者（{r1_name} 和 {r2_name}）的研究画像及他们之间潜在的关联。
+    As a senior interdisciplinary research advisor, analyze the research profiles of the following two scholars ({r1_name} and {r2_name}) and the potential connections between them.
     
-    【学者 {r1_name} 档案】
-    - 核心关注问题 (Level 3): {', '.join(r1_profile['goals'])}
-    - 主要技术框架 (Level 2): {', '.join(r1_profile['frameworks'])}
-    - 具体技术手段 (Level 1): {', '.join(r1_profile['techniques'])}
+    [Scholar {r1_name} Profile]
+    - Core research problems (Level 3): {', '.join(r1_profile['goals'])}
+    - Main technical frameworks (Level 2): {', '.join(r1_profile['frameworks'])}
+    - Specific techniques (Level 1): {', '.join(r1_profile['techniques'])}
     
-    【学者 {r2_name} 档案】
-    - 核心关注问题 (Level 3): {', '.join(r2_profile['goals'])}
-    - 主要技术框架 (Level 2): {', '.join(r2_profile['frameworks'])}
-    - 具体技术手段 (Level 1): {', '.join(r2_profile['techniques'])}
+    [Scholar {r2_name} Profile]
+    - Core research problems (Level 3): {', '.join(r2_profile['goals'])}
+    - Main technical frameworks (Level 2): {', '.join(r2_profile['frameworks'])}
+    - Specific techniques (Level 1): {', '.join(r2_profile['techniques'])}
     
-    【已识别的潜在关联 (Cross-Researcher Relations)】
+    [Identified Potential Connections (Cross-Researcher Relations)]
     {json.dumps(cross_relations, indent=2, ensure_ascii=False)}
     {template_block}
     
-    请基于上述关联提出 2-3 个合作研究议题。
+    Based on the connections above, propose 2-3 collaboration research topics.
     
-    **重要：请务必以严格的 JSON 格式输出，不要包含 Markdown 代码块标记（如 ```json），直接输出 JSON 字符串。**
+    **Important: Output strict JSON only. Do not include Markdown code fences (such as ```json). Output the JSON string directly.**
     
-    JSON 格式要求如下：
+    Required JSON format:
     [
       {{
-        "title": "议题名称（尽量简短，适合做文件夹名）",
-        "description": "议题的详细描述，包括研究背景、必要性和预期创新点。",
-        "sub_concepts": ["子概念1", "子概念2"], 
+        "title": "Topic title (keep it short; suitable as a folder name)",
+        "description": "Detailed topic description including research background, necessity, and expected innovation.",
+        "sub_concepts": ["sub_concept_1", "sub_concept_2"], 
         "r1_nodes": [
-          {{"name": "{r1_name}相关节点1", "level": "Level3"}},
-          {{"name": "{r1_name}相关节点2", "level": "Level1"}}
+          {{"name": "{r1_name} related node 1", "level": "Level3"}},
+          {{"name": "{r1_name} related node 2", "level": "Level1"}}
         ],
         "r2_nodes": [
-          {{"name": "{r2_name}相关节点1", "level": "Level2"}},
-          {{"name": "{r2_name}相关节点2", "level": "Level1"}}
+          {{"name": "{r2_name} related node 1", "level": "Level2"}},
+          {{"name": "{r2_name} related node 2", "level": "Level1"}}
         ],
         "connections": [
-          {{"source": "{r1_name}相关节点1", "target": "子概念1"}},
-          {{"source": "{r2_name}相关节点1", "target": "子概念1"}},
-          {{"source": "子概念1", "target": "议题名称"}},
-          {{"source": "{r1_name}相关节点2", "target": "议题名称"}} 
+          {{"source": "{r1_name} related node 1", "target": "sub_concept_1"}},
+          {{"source": "{r2_name} related node 1", "target": "sub_concept_1"}},
+          {{"source": "sub_concept_1", "target": "Topic title"}},
+          {{"source": "{r1_name} related node 2", "target": "Topic title"}} 
         ]
       }}
     ]
     
-    要求：
-    1. "sub_concepts" 必须严格选自提供的【已识别的潜在关联 (Cross-Researcher Relations)】列表。
-    2. **关键规则（必须严格遵守）：**
-       - 列表中的**每一个** "sub_concept" 都必须充当连接桥梁。
-       - 对于每个子概念，**必须**找出至少一个 {r1_name} 节点和一个 {r2_name} 节点与其相连。
-       - 连接方向必须体现为：`{r1_name}_Node -> Sub_concept` 和 `{r2_name}_Node -> Sub_concept`，最终汇聚到 `Sub_concept -> Title`。
-       - **禁止**出现悬空的子概念（即只连接了一方或者都没有连接）。
-    3. **增加直接支持节点：** 除了上述连接子概念的节点外，请为 {r1_name} 和 {r2_name} 各自额外找出 **4-6 个** 重要的支持节点（Level1/2/3均可）。
-       - 这些节点不通过子概念，而是**直接连接**到主议题：Researcher Node -> Title。
-       - 目的是展示双方在该议题上广泛的技术储备和多维度的贡献。
-    4. "r1_nodes" 和 "r2_nodes" 必须是上述档案中存在的真实节点，"level" 必须是 Level1, Level2 或 Level3。
+    Requirements:
+    1. "sub_concepts" must be selected strictly from the provided [Identified Potential Connections (Cross-Researcher Relations)] list.
+    2. **Connection rules (must be followed strictly):**
+       - Every "sub_concept" in the list must act as a bridging concept.
+       - For each sub-concept, you **must** find at least one {r1_name} node and one {r2_name} node connected to it.
+       - Connection direction must be: `{r1_name}_Node -> Sub_concept` and `{r2_name}_Node -> Sub_concept`, then converge as `Sub_concept -> Title`.
+       - **Do not** leave dangling sub-concepts (connected to only one side or to neither side).
+    3. **Add direct supporting nodes:** In addition to nodes connected via sub-concepts, select **4-6** important supporting nodes for each of {r1_name} and {r2_name} (Level1/2/3 allowed).
+       - These nodes connect **directly** to the main topic: Researcher Node -> Title.
+       - The goal is to show each side's broader technical strengths and multi-dimensional contributions on this topic.
+    4. "r1_nodes" and "r2_nodes" must be real nodes from the profiles above, and "level" must be Level1, Level2, or Level3.
     """
     
     from utils import get_default_llm_model
@@ -144,7 +144,7 @@ def generate_proposals(
     try:
         resolved_api_key = _resolve_api_key(api_key)
         if not resolved_api_key:
-            st.error("❌ API key not found. Set LLM_API_KEY (or ANTHROPIC_API_KEY / OPENROUTER_API_KEY).")
+            st.error("API key not found. Set LLM_API_KEY (or ANTHROPIC_API_KEY / OPENROUTER_API_KEY).")
             return None
 
         # Create OpenAI client
@@ -168,13 +168,13 @@ def generate_proposals(
                 response = client.chat.completions.create(
                     model=model,
                     messages=[
-                        {"role": "system", "content": "你是一位专业的交叉学科研究顾问。请只输出 JSON 数据，不要输出任何其他文本。"},
+                        {"role": "system", "content": "You are a professional interdisciplinary research advisor. Output JSON data only, with no other text."},
                         {"role": "user", "content": prompt}
                     ],
                     temperature=0.7,
                     timeout=120.0,
                 )
-                break  # Success, exit retry loop
+                break # Success, exit retry loop
                 
             except Exception as e:
                 last_error = e
@@ -248,7 +248,7 @@ def generate_proposals(
         try:
             proposals = json.loads(json_str)
             if not isinstance(proposals, list):
-                proposals = [proposals]  # Handle single proposal case
+                proposals = [proposals] # Handle single proposal case
             return proposals
         except json.JSONDecodeError as e:
             st.error(f"JSON Parse Error: {e}")
@@ -300,38 +300,38 @@ def generate_personalized_intro(
             trimmed = trimmed[:max_template_chars] + "\n\n[...TEMPLATE TRUNCATED...]"
         template_block = f"""
     
-    【写作模板（请参考其语气、组织方式与表达风格）】
+    [Writing Template (follow its tone, organization, and style)]
     {trimmed}
     """
     
     prompt = f"""
-    基于以下合作研究提案：
+    Based on the following collaboration research proposal:
     
-    **标题**: {proposal['title']}
-    **描述**: {proposal['description']}
+    **Title**: {proposal['title']}
+    **Description**: {proposal['description']}
     {template_block}
     
-    请为学者 {target_name} 写一份个性化的备忘录。
+    Write a personalized memo for scholar {target_name}.
     
-    【{target_name} 的背景】
-    - 关注: {', '.join(target_profile['goals'])}
-    - 擅长: {', '.join(target_profile['frameworks'])}
+    [{target_name}'s Background]
+    - Focus: {', '.join(target_profile['goals'])}
+    - Strengths: {', '.join(target_profile['frameworks'])}
     
-    【合作伙伴 {partner_name} 的优势】
-    - 擅长: {', '.join(partner_profile['frameworks'])}
+    [Partner {partner_name}'s Strengths]
+    - Strengths: {', '.join(partner_profile['frameworks'])}
     
-    请包含以下内容：
-    1. **核心价值**：为什么这个特定的议题对 {target_name} 如此重要？
-    2. **合作优势**：重点介绍 {partner_name} 的技术优势如何在这个议题中弥补 {target_name} 的短板。
-    3. **行动建议**：建议下一步的具体技术对接点。
+    Include the following:
+    1. **Core value**: Why is this specific topic especially important for {target_name}?
+    2. **Collaboration advantage**: Emphasize how {partner_name}'s technical strengths complement {target_name}'s gaps on this topic.
+    3. **Action suggestions**: Recommend concrete next technical touchpoints.
     
-    语气要专业、鼓舞人心且具有洞察力。
+    Tone should be professional, encouraging, and insightful.
     """
     
     try:
         resolved_api_key = _resolve_api_key(api_key)
         if not resolved_api_key:
-            st.error("❌ API key not found. Set LLM_API_KEY (or ANTHROPIC_API_KEY / OPENROUTER_API_KEY).")
+            st.error("API key not found. Set LLM_API_KEY (or ANTHROPIC_API_KEY / OPENROUTER_API_KEY).")
             return None
 
         client = OpenAI(
@@ -342,7 +342,7 @@ def generate_personalized_intro(
         response = client.chat.completions.create(
             model=model,
             messages=[
-                {"role": "system", "content": "你是一位专业的学术合作经纪人，擅长向学者推销跨学科合作机会。"},
+                {"role": "system", "content": "You are a professional academic collaboration broker skilled at presenting interdisciplinary collaboration opportunities to scholars."},
                 {"role": "user", "content": prompt}
             ],
             temperature=0.7,
@@ -417,84 +417,84 @@ def generate_detailed_collaboration_proposal(
             trimmed = trimmed[:max_template_chars] + "\n\n[...TEMPLATE TRUNCATED...]"
         template_block = f"""
 
-【写作模板（请严格参考其结构、章节组织与写作风格；允许根据本议题适度调整章节标题，但整体风格应一致）】
+[Writing Template (strictly follow its structure, section organization, and writing style; section titles may be adapted moderately to this topic, but overall style should remain consistent)]
 {trimmed}
 """
     
     prompt = f"""
-作为一位资深的跨学科研究合作规划专家，请基于以下合作研究提案，撰写一份研究合作提案，重点阐述两位学者如何通过各自的研究专长形成互补，共同创造研究价值。
+As a senior interdisciplinary research collaboration planner, write a research collaboration proposal based on the following collaboration topic. Focus on how the two scholars complement each other through their research strengths and jointly create research value.
 
-【合作研究提案】
-**标题**: {proposal['title']}
-**描述**: {proposal['description']}
+[Collaboration Research Proposal]
+**Title**: {proposal['title']}
+**Description**: {proposal['description']}
 {template_block}
 
-【学者 {r1_name} 的研究专长】
-- 核心关注问题 (Level 3): {', '.join(r1_profile['goals'])}
-- 主要技术框架 (Level 2): {', '.join(r1_profile['frameworks'])}
-- 具体技术手段 (Level 1): {', '.join(r1_profile['techniques'])}
+[Scholar {r1_name}'s Research Strengths]
+- Core research problems (Level 3): {', '.join(r1_profile['goals'])}
+- Main technical frameworks (Level 2): {', '.join(r1_profile['frameworks'])}
+- Specific techniques (Level 1): {', '.join(r1_profile['techniques'])}
 
-在本提案中，{r1_name} 相关的关键节点包括：
+In this proposal, {r1_name}'s related connecting nodes include:
 {chr(10).join(f"- {node}" for node in r1_nodes[:15])}
 
-【学者 {r2_name} 的研究专长】
-- 核心关注问题 (Level 3): {', '.join(r2_profile['goals'])}
-- 主要技术框架 (Level 2): {', '.join(r2_profile['frameworks'])}
-- 具体技术手段 (Level 1): {', '.join(r2_profile['techniques'])}
+[Scholar {r2_name}'s Research Strengths]
+- Core research problems (Level 3): {', '.join(r2_profile['goals'])}
+- Main technical frameworks (Level 2): {', '.join(r2_profile['frameworks'])}
+- Specific techniques (Level 1): {', '.join(r2_profile['techniques'])}
 
-在本提案中，{r2_name} 相关的关键节点包括：
+In this proposal, {r2_name}'s related connecting nodes include:
 {chr(10).join(f"- {node}" for node in r2_nodes[:15])}
 
-【核心连接概念】
+[Core Bridging Concepts]
 {', '.join(sub_concepts)}
 
-请撰写一份研究合作提案，包含以下部分：
+Write a research collaboration proposal that includes the following sections:
 
-**标题**: {proposal['title']}
-**描述**: {proposal['description']}
+**Title**: {proposal['title']}
+**Description**: {proposal['description']}
 
-## 1. 合作价值与互补性
-阐述为什么 {r1_name} 和 {r2_name} 的合作是必要且有效的：
-- 双方的核心优势如何相互补充，形成协同效应
-- 通过哪些连接概念（{', '.join(sub_concepts[:3]) if len(sub_concepts) >= 3 else ', '.join(sub_concepts)}）实现知识融合
-- 这种跨学科合作能解决哪些单一学科无法解决的研究问题
-- 合作的独特价值和创新潜力
+## 1. Collaboration Value and Complementarity
+Explain why collaboration between {r1_name} and {r2_name} is necessary and effective:
+- How each side's core strengths complement the other and create synergy
+- Which bridging concepts ({', '.join(sub_concepts[:3]) if len(sub_concepts) >= 3 else ', '.join(sub_concepts)}) enable knowledge integration
+- Which research problems this interdisciplinary collaboration can address that a single discipline cannot
+- The unique value and innovation potential of the collaboration
 
-## 2. {r1_name} 的研究优势与贡献
-基于 {r1_name} 的研究专长，详细说明：
-- {r1_name} 在 {', '.join(r1_profile['frameworks'][:2]) if len(r1_profile['frameworks']) >= 2 else ', '.join(r1_profile['frameworks'])} 等方面的核心优势
-- 基于其专长节点（如：{', '.join(r1_nodes[:3]) if len(r1_nodes) >= 3 else ', '.join(r1_nodes)}），{r1_name} 能为合作项目带来哪些独特的理论、方法或技术
-- 这些优势如何为合作研究提供基础支撑
+## 2. {r1_name}'s Research Strengths and Contributions
+Based on {r1_name}'s research strengths, explain in detail:
+- {r1_name}'s core advantages in areas such as {', '.join(r1_profile['frameworks'][:2]) if len(r1_profile['frameworks']) >= 2 else ', '.join(r1_profile['frameworks'])}
+- Based on specialty nodes (e.g., {', '.join(r1_nodes[:3]) if len(r1_nodes) >= 3 else ', '.join(r1_nodes)}), what unique theories, methods, or techniques {r1_name} can bring to the collaboration
+- How these strengths provide foundational support for the joint research
 
-## 3. {r2_name} 的研究优势与贡献
-基于 {r2_name} 的研究专长，详细说明：
-- {r2_name} 在 {', '.join(r2_profile['frameworks'][:2]) if len(r2_profile['frameworks']) >= 2 else ', '.join(r2_profile['frameworks'])} 等方面的核心优势
-- 基于其专长节点（如：{', '.join(r2_nodes[:3]) if len(r2_nodes) >= 3 else ', '.join(r2_nodes)}），{r2_name} 能为合作项目带来哪些独特的理论、方法或技术
-- 这些优势如何为合作研究提供创新动力
+## 3. {r2_name}'s Research Strengths and Contributions
+Based on {r2_name}'s research strengths, explain in detail:
+- {r2_name}'s core advantages in areas such as {', '.join(r2_profile['frameworks'][:2]) if len(r2_profile['frameworks']) >= 2 else ', '.join(r2_profile['frameworks'])}
+- Based on specialty nodes (e.g., {', '.join(r2_nodes[:3]) if len(r2_nodes) >= 3 else ', '.join(r2_nodes)}), what unique theories, methods, or techniques {r2_name} can bring to the collaboration
+- How these strengths provide innovative momentum for the joint research
 
-## 4. 技术融合与协同创新
-详细说明双方技术专长如何融合产生协同效应：
-- 对于核心连接概念（{', '.join(sub_concepts)}），说明双方如何通过各自的技术节点实现对接和融合
-- 举例说明 2-3 个具体的技术融合场景，展示如何产生 1+1>2 的协同效应
-- 这种融合预期能产生哪些新的研究视角、方法或理论突破
+## 4. Technical Integration and Synergistic Innovation
+Explain in detail how both sides' technical strengths combine to create synergy:
+- For the core bridging concepts ({', '.join(sub_concepts)}), explain how each side connects and integrates through their technical nodes
+- Give 2-3 concrete technical integration scenarios that illustrate how 1+1>2 synergy can emerge
+- What new research perspectives, methods, or theoretical breakthroughs this integration is expected to produce
 
-## 5. 预期研究价值与影响
-阐述合作研究的预期价值和影响：
-- 学术价值：可能产生的理论创新、方法创新或概念突破
-- 应用价值：对相关研究领域或实际应用的潜在贡献
-- 学科发展：对推动跨学科研究发展的意义
+## 5. Expected Research Value and Impact
+Describe the expected value and impact of the collaborative research:
+- Academic value: possible theoretical, methodological, or conceptual breakthroughs
+- Application value: potential contributions to related research fields or practical applications
+- Disciplinary development: significance for advancing interdisciplinary research
 
-请确保提案：
-1. 重点突出双方专长的互补性和协同价值
-2. 具体说明如何通过技术融合创造研究价值
-3. 语言专业且具有说服力
-4. 避免空泛描述，要有具体的例子和说明
-"""
+Ensure the proposal:
+1. Emphasizes complementarity and synergistic value of both sides' strengths
+2. Concretely explains how technical integration creates research value
+3. Uses professional and persuasive language
+4. Avoids vague claims and includes concrete examples
+    """
     
     try:
         resolved_api_key = _resolve_api_key(api_key)
         if not resolved_api_key:
-            st.error("❌ API key not found. Set LLM_API_KEY (or ANTHROPIC_API_KEY / OPENROUTER_API_KEY).")
+            st.error("API key not found. Set LLM_API_KEY (or ANTHROPIC_API_KEY / OPENROUTER_API_KEY).")
             return None
 
         client = OpenAI(
@@ -505,11 +505,11 @@ def generate_detailed_collaboration_proposal(
         response = client.chat.completions.create(
             model=model,
             messages=[
-                {"role": "system", "content": "你是一位专业的跨学科研究合作规划专家，擅长撰写研究合作提案。请输出结构化的 Markdown 格式文档。"},
+                {"role": "system", "content": "You are a professional interdisciplinary research collaboration planner skilled at writing research collaboration proposals. Output a structured Markdown document."},
                 {"role": "user", "content": prompt}
             ],
             temperature=0.7,
-            timeout=180.0,  # Longer timeout for detailed generation
+            timeout=180.0, # Longer timeout for detailed generation
         )
         
         return response.choices[0].message.content
